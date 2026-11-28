@@ -284,8 +284,8 @@
         <div id="endrePakkeSeksjon" class="hidden bg-indigo-500/10 border border-indigo-500/40 rounded-lg p-3">
             <div class="flex justify-between items-center mb-2 gap-2">
                 <span class="text-xs font-black text-indigo-300 uppercase tracking-wider">📦 Samleboks <span id="endrePakkeAntall" class="text-indigo-200 normal-case font-bold"></span></span>
-                <button type="button" id="btnSjekkPakke" onclick="apnePakkeSjekk()" class="hidden text-[10px] bg-emerald-600/30 hover:bg-emerald-600/50 text-emerald-200 px-2 py-1 rounded border border-emerald-500/50 font-bold transition">📋 Sjekk filmene</button>
-                <button type="button" id="btnLeggTilPakke" onclick="leggTilFilmIPakke()" class="text-[10px] bg-indigo-600/30 hover:bg-indigo-600/50 text-indigo-200 px-2 py-1 rounded border border-indigo-500/50 font-bold transition">➕ Legg til film i boksen</button>
+                <button type="button" id="btnSjekkPakke" onclick="apnePakkeSjekk()" class="hidden text-[10px] bg-emerald-600/30 hover:bg-emerald-600/50 text-emerald-200 px-2 py-1 rounded border border-emerald-500/50 font-bold transition">📋 Sjekk film/serie</button>
+                <button type="button" id="btnLeggTilPakke" onclick="leggTilFilmIPakke()" class="text-[10px] bg-indigo-600/30 hover:bg-indigo-600/50 text-indigo-200 px-2 py-1 rounded border border-indigo-500/50 font-bold transition">➕ Legg til film/serie i boksen</button>
             </div>
             <div id="endrePakkeFelter" class="hidden grid grid-cols-3 gap-2 mb-2">
                 <div class="col-span-2"><label class="block text-[10px] text-slate-400 mb-0.5">Boksens navn</label><input type="text" id="endrePakkeNavnFelt" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2 py-1.5 text-white" /></div>
@@ -654,10 +654,10 @@
   <div id="pakkeSjekkModal" class="hidden fixed inset-0 bg-slate-950/95 backdrop-blur z-[235] flex flex-col items-center justify-center p-4">
     <div class="bg-slate-900 p-5 rounded-2xl border border-slate-700 max-w-lg w-full shadow-2xl">
       <div class="flex justify-between items-start gap-2 mb-1">
-        <h2 id="pakkeSjekkTittel" class="text-lg font-black text-indigo-300">📦 Sjekk filmene i boksen</h2>
+        <h2 id="pakkeSjekkTittel" class="text-lg font-black text-indigo-300">📦 Sjekk film/serie i boksen</h2>
         <button type="button" onclick="lukkPakkeSjekk()" class="text-slate-400 hover:text-white font-black text-xl px-2">✕</button>
       </div>
-      <p class="text-xs text-slate-400 mb-3">Sammenlign med coveret. Stemmer ikke en film, trykk <b class="text-amber-300">🔄 Bytt film</b> og velg riktig fra IMDb.</p>
+      <p class="text-xs text-slate-400 mb-3">Sammenlign med coveret. Stemmer ikke en film eller serie, trykk <b class="text-amber-300">🔄 Bytt</b> og velg riktig fra IMDb.</p>
       <div id="pakkeSjekkCover" class="hidden flex gap-2 mb-3"></div>
       <div id="pakkeSjekkListe" class="space-y-2 overflow-y-auto max-h-[60vh] pr-1"></div>
       <button type="button" onclick="lukkPakkeSjekk()" class="w-full mt-4 bg-emerald-600 hover:bg-emerald-500 text-white py-3 rounded-xl font-black transition">✓ Ferdig</button>
@@ -679,8 +679,27 @@
       </div>
       <div class="flex flex-wrap gap-2 mt-4 pt-3 border-t border-slate-800">
         <button type="button" id="filmValgFlereBtn" onclick="filmValgVisFlere()" class="hidden flex-1 bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 text-xs py-2 rounded-lg border border-amber-500/50 font-bold transition">📋 Nei, vis flere forslag</button>
-        <button type="button" onclick="filmValgNyttNavn()" class="flex-1 bg-slate-800 hover:bg-slate-700 text-sky-400 text-xs py-2 rounded-lg border border-slate-700 font-bold transition">🔎 Søk med annet navn</button>
+        <button type="button" onclick="filmValgNyttNavn()" class="flex-1 bg-slate-800 hover:bg-slate-700 text-sky-400 text-xs py-2 rounded-lg border border-slate-700 font-bold transition">🔎 Annet navn / film eller serie</button>
         <button type="button" onclick="lukkFilmValg(null)" class="flex-1 bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs py-2 rounded-lg border border-slate-700 font-bold transition">Hopp over TMDb</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- NAVN + TYPE (film/serie) for IMDb-søk -->
+  <div id="navnTypeModal" class="hidden fixed inset-0 bg-slate-950/95 backdrop-blur z-[230] flex items-center justify-center p-4">
+    <div class="bg-slate-900 p-5 rounded-2xl border border-sky-800/60 max-w-md w-full shadow-2xl">
+      <h3 id="navnTypeTittel" class="font-black text-sky-300 text-base mb-1">🔎 Søk i IMDb</h3>
+      <p id="navnTypeTekst" class="text-xs text-slate-400 mb-3 whitespace-pre-line"></p>
+      <label class="block text-[10px] font-bold text-slate-400 uppercase mb-1">Navn det søkes på</label>
+      <input id="navnTypeNavn" type="text" autocomplete="off" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2.5 text-white mb-3" onkeydown="if(event.key==='Enter'){event.preventDefault();lukkNavnType(true);}">
+      <label class="block text-[10px] font-bold text-slate-400 uppercase mb-1">Søk etter</label>
+      <div class="grid grid-cols-2 gap-2 mb-4">
+        <button type="button" id="navnTypeFilm" onclick="velgNavnType('Film')" class="py-2.5 rounded-lg border font-bold text-sm transition">🎬 Film</button>
+        <button type="button" id="navnTypeSerie" onclick="velgNavnType('Serie')" class="py-2.5 rounded-lg border font-bold text-sm transition">📺 Serie</button>
+      </div>
+      <div class="flex gap-2">
+        <button type="button" onclick="lukkNavnType(false)" class="flex-1 bg-slate-800 hover:bg-slate-700 text-slate-300 py-2.5 rounded-lg border border-slate-700 font-bold text-sm transition">Avbryt</button>
+        <button type="button" onclick="lukkNavnType(true)" class="flex-1 bg-sky-600 hover:bg-sky-500 text-white py-2.5 rounded-lg font-black text-sm transition">🔎 Søk</button>
       </div>
     </div>
   </div>
@@ -974,7 +993,7 @@
               <option value="min_har">Kun eide</option>
               <option value="min_mangler">Ønskeliste</option>
             </optgroup>
-            <optgroup label="Plante-Marked">
+            <optgroup id="planteMarkedGruppe" label="Plante-Marked">
               <option value="plante_marked">🌱 Til salgs / Bytte / Gis bort</option>
             </optgroup>
           </select>
@@ -1327,6 +1346,20 @@
     // GRUNNLEGGENDE VARIABLER & SUPABASE OPPTSETT
     // ==========================================
     let aktivKategori = 'film';
+    // "Plante-Marked" i Status-menyen gjelder bare planter (fjernes helt fra menyen for andre kategorier)
+    let planteMarkedGruppe = null;
+    function oppdaterStatusValg() {
+        const sel = document.getElementById('eieFilter');
+        if (!sel) return;
+        if (!planteMarkedGruppe) planteMarkedGruppe = document.getElementById('planteMarkedGruppe');
+        if (!planteMarkedGruppe) return;
+        if (aktivKategori === 'plante') { if (!planteMarkedGruppe.parentNode) sel.appendChild(planteMarkedGruppe); }
+        else {
+            if (sel.value === 'plante_marked') sel.value = 'min_alle';
+            if (planteMarkedGruppe.parentNode) planteMarkedGruppe.remove();
+        }
+    }
+    document.addEventListener('DOMContentLoaded', oppdaterStatusValg);
     let innloggetBruker = null;   // brukernavn til innlogget bruker (settes etter sikker innlogging)
     let minBrukerId = null;       // Supabase Auth-id
     let minEpost = null;
@@ -2027,12 +2060,41 @@
         const r = filmValgResolver; filmValgResolver = null;
         if (r) r({ nyttNavn: true });
     }
-    function spoerOmNyttNavn(sokeord, ingenTreff) {
+    // Lite vindu: skriv navn og velg film eller serie. Gir { navn, type } eller null (Avbryt)
+    let navnTypeResolver = null, navnTypeValgt = 'Film';
+    function velgNavnType(t) {
+        navnTypeValgt = t === 'Serie' ? 'Serie' : 'Film';
+        const på = 'bg-sky-600 border-sky-400 text-white', av = 'bg-slate-950 border-slate-700 text-slate-400';
+        document.getElementById('navnTypeFilm').className = 'py-2.5 rounded-lg border font-bold text-sm transition ' + (navnTypeValgt === 'Film' ? på : av);
+        document.getElementById('navnTypeSerie').className = 'py-2.5 rounded-lg border font-bold text-sm transition ' + (navnTypeValgt === 'Serie' ? på : av);
+    }
+    function spoerNavnOgType(tittel, tekst, navn, type) {
         skjulLaster();
-        const tekst = (ingenTreff ? 'Fant ingen film eller serie med navnet «' + sokeord + '» i TMDb/IMDb.\n\n' : '') +
-            'Vil du endre navnet det søkes på?\n(Cover-tittelen beholdes uansett – kun IMDb-tittelen blir det offisielle navnet.)\n\nSkriv inn nytt søkenavn, eller trykk Avbryt:';
-        const nytt = prompt(tekst, sokeord);
-        return (nytt && nytt.trim() && nytt.trim() !== sokeord) ? nytt.trim() : null;
+        return new Promise(resolve => {
+            if (navnTypeResolver) navnTypeResolver(null);
+            navnTypeResolver = resolve;
+            document.getElementById('navnTypeTittel').innerText = tittel;
+            document.getElementById('navnTypeTekst').innerText = tekst || '';
+            document.getElementById('navnTypeNavn').value = navn || '';
+            velgNavnType(type);
+            document.getElementById('navnTypeModal').classList.remove('hidden');
+            setTimeout(() => { const f = document.getElementById('navnTypeNavn'); f.focus(); f.select(); }, 50);
+        });
+    }
+    function lukkNavnType(ok) {
+        const navn = document.getElementById('navnTypeNavn').value.trim();
+        if (ok && !navn) { document.getElementById('navnTypeNavn').focus(); return; }
+        document.getElementById('navnTypeModal').classList.add('hidden');
+        const r = navnTypeResolver; navnTypeResolver = null;
+        if (r) r(ok ? { navn, type: navnTypeValgt } : null);
+    }
+    async function spoerOmNyttNavn(sokeord, ingenTreff, type = 'Film') {
+        const tekst = (ingenTreff ? 'Fant ingen ' + (type === 'Serie' ? 'serie' : 'film') + ' med navnet «' + sokeord + '» i TMDb/IMDb.\n\n' : '') +
+            'Endre navnet det søkes på, og/eller velg om det er en film eller en serie.\n(Cover-tittelen beholdes uansett – kun IMDb-tittelen blir det offisielle navnet.)';
+        const svar = await spoerNavnOgType('🔎 Søk med annet navn', tekst, sokeord, type);
+        if (!svar) return null;
+        if (svar.navn === sokeord && svar.type === type && !ingenTreff) return null;
+        return svar;
     }
 
     /**
@@ -2062,8 +2124,8 @@
             const svar = await visFilmValg([treff], '✅ Er dette riktig ' + typeTekst + '?',
                 'Fant «' + treff.tittel + '»' + (treff.dato ? ' (' + treff.dato.substring(0, 4) + ')' : '') + '. Sammenlign med coveret ditt og bekreft.', sokeord, true);
             if (svar && svar.nyttNavn) {
-                const nytt = spoerOmNyttNavn(sokeord, false);
-                return nytt ? finnTmdbTreff(nytt, aar, type, true, dybde + 1) : null;
+                const nytt = await spoerOmNyttNavn(sokeord, false, type);
+                return nytt ? finnTmdbTreff(nytt.navn, nytt.type === type ? aar : '', nytt.type, true, dybde + 1) : null;
             }
             if (!svar || !svar.flere) return svar;
             // "Nei, vis flere forslag" → opptil 10 forslag (med og uten årstall, begge språk)
@@ -2072,13 +2134,13 @@
             let flere = samleUnike(medNo, u1, u2.map(e => u1.find(k => k.id === e.id) || e)).filter(k => !(k.id === treff.id && k.type === treff.type));
             if (flere.length === 0) flere = await tmdbSok(sokeord, '', annenType, 'no-NO');
             if (flere.length === 0) {
-                const nytt = spoerOmNyttNavn(sokeord, true);
-                return nytt ? finnTmdbTreff(nytt, aar, type, true, dybde + 1) : null;
+                const nytt = await spoerOmNyttNavn(sokeord, true, type);
+                return nytt ? finnTmdbTreff(nytt.navn, nytt.type === type ? aar : '', nytt.type, true, dybde + 1) : null;
             }
             const v2 = await visFilmValg(sorterLikForst(flere).slice(0, 10), '📋 Velg riktig ' + typeTekst, 'Opptil 10 forslag for «' + sokeord + '». Cover-tittelen beholdes.', sokeord);
             if (v2 && v2.nyttNavn) {
-                const nytt = spoerOmNyttNavn(sokeord, false);
-                return nytt ? finnTmdbTreff(nytt, aar, type, true, dybde + 1) : null;
+                const nytt = await spoerOmNyttNavn(sokeord, false, type);
+                return nytt ? finnTmdbTreff(nytt.navn, nytt.type === type ? aar : '', nytt.type, true, dybde + 1) : null;
             }
             return v2;
         }
@@ -2111,14 +2173,14 @@
 
         if (kandidater.length === 0) {
             if (dybde > 5) return null;
-            const nytt = spoerOmNyttNavn(sokeord, true);
-            return nytt ? finnTmdbTreff(nytt, aar, type, true, dybde + 1) : null;
+            const nytt = await spoerOmNyttNavn(sokeord, true, type);
+            return nytt ? finnTmdbTreff(nytt.navn, nytt.type === type ? aar : '', nytt.type, true, dybde + 1) : null;
         }
 
         const valg = await visFilmValg(kandidater, overskrift, undertekst, sokeord);
         if (valg && valg.nyttNavn) {
-            const nytt = spoerOmNyttNavn(sokeord, false);
-            return nytt ? finnTmdbTreff(nytt, aar, type, true, dybde + 1) : null;
+            const nytt = await spoerOmNyttNavn(sokeord, false, type);
+            return nytt ? finnTmdbTreff(nytt.navn, nytt.type === type ? aar : '', nytt.type, true, dybde + 1) : null;
         }
         return valg;
     }
@@ -2930,7 +2992,7 @@
         document.getElementById('endrePakkeInfo').classList.toggle('hidden', !medl.length);
         const liste = document.getElementById('endrePakkeListe');
         document.getElementById('endrePakkeFelter').classList.toggle('hidden', !medl.length);
-        document.getElementById('endrePakkeAntall').innerText = medl.length ? '(' + medl.length + ' filmer)' : '';
+        document.getElementById('endrePakkeAntall').innerText = medl.length ? '(' + medl.length + ' titler)' : '';
         if (!medl.length) { liste.innerHTML = '<p class="text-[11px] text-slate-400">Ligger det flere filmer på denne disken eller i denne boksen? Legg dem til her, så får hver film sin egen IMDb-score.</p>'; return; }
         const navnFelt = document.getElementById('endrePakkeNavnFelt');
         navnFelt.value = erAutoPakkeNavn(item.pakke_navn) ? '' : (item.pakke_navn || '');
@@ -2987,7 +3049,7 @@
         if (!medl.length) { lukkPakkeSjekk(); return; }
         const erMin = medl[0].eier === innloggetBruker;
         const navn = erAutoPakkeNavn(medl[0].pakke_navn) ? 'Samleboks' : medl[0].pakke_navn;
-        document.getElementById('pakkeSjekkTittel').innerText = '📦 ' + navn + ' (' + medl.length + ' filmer)';
+        document.getElementById('pakkeSjekkTittel').innerText = '📦 ' + navn + ' (' + medl.length + ' titler)';
         // Boksens egne bilder øverst, til sammenligning
         const k = bildeKilder(medl[0]);
         const coverBoks = document.getElementById('pakkeSjekkCover');
@@ -3009,7 +3071,7 @@
                   '<p class="text-[11px] text-slate-400">' + (m.aar || 'Ukjent år') + ' · ⭐ ' + (m.rating || '-') + (m.sjanger ? ' · ' + esc(m.sjanger) : '') + '</p>' +
                   linje('🎬', m.regissor) + linje('🎭', skuesp) + linje('🌍', m.produksjonsland) +
                   '<div class="flex flex-wrap gap-1.5 mt-1.5">' +
-                    (erMin ? '<button type="button" onclick="byttPakkeFilm(' + m.id + ')" class="text-[11px] bg-amber-500/20 hover:bg-amber-500/40 text-amber-200 px-2 py-1 rounded border border-amber-500/50 font-bold transition">🔄 Bytt film</button>' : '') +
+                    (erMin ? '<button type="button" onclick="byttPakkeFilm(' + m.id + ')" class="text-[11px] bg-amber-500/20 hover:bg-amber-500/40 text-amber-200 px-2 py-1 rounded border border-amber-500/50 font-bold transition">🔄 Bytt</button>' : '') +
                     (erMin ? '<button type="button" onclick="lukkPakkeSjekk(); byttTilPakkeFilm(' + m.id + ')" class="text-[11px] bg-slate-800 hover:bg-slate-700 text-slate-300 px-2 py-1 rounded border border-slate-700 font-bold transition">✏️ Endre</button>' : '') +
                     (m.imdb ? '<a href="' + esc(m.imdb) + '" target="_blank" class="text-[11px] bg-slate-800 hover:bg-slate-700 text-sky-300 px-2 py-1 rounded border border-slate-700 font-bold">IMDb ↗</a>' : '') +
                   '</div>' +
@@ -3036,11 +3098,12 @@
     async function byttPakkeFilm(id) {
         const m = database.find(i => i.id === id);
         if (!m || m.eier !== innloggetBruker) return;
-        const sok = (prompt("Søk etter riktig film for «" + m.tittel + "».\nRett gjerne tittelen hvis den er lest feil:", m.tittel || m.imdb_tittel || '') || '').trim();
-        if (!sok) return;
+        const svar = await spoerNavnOgType('🔄 Bytt film/serie', 'Søk etter riktig film eller serie for «' + m.tittel + '».\nRett gjerne tittelen hvis den er lest feil.', m.tittel || m.imdb_tittel || '', m.mediatype || 'Film');
+        if (!svar) return;
+        const sok = svar.navn;
         try {
             visLaster("Søker i TMDb/IMDb...", sok);
-            const valg = await finnTmdbTreff(sok, '', m.mediatype || 'Film', true);
+            const valg = await finnTmdbTreff(sok, '', svar.type, true);
             if (!valg) { skjulLaster(); return; }
             visLaster("Henter detaljer...", valg.tittel || '');
             const d = await tmdbDetaljer(valg.id, valg.type);
@@ -3076,15 +3139,16 @@
         await hentFullRad(item);
         let medl = pakkeMedlemmer(item.pakke_id);
         if (medl.length >= MAKS_PAKKE) { alert("En boks kan ha maks " + MAKS_PAKKE + " filmer."); return; }
-        const tittel = (prompt("Cover-tittel på filmen som ligger i samme boks som «" + item.tittel + "»:") || '').trim();
-        if (!tittel) return;
+        const svar = await spoerNavnOgType('➕ Legg til film/serie i boksen', 'Cover-tittel på filmen eller serien som ligger i samme boks som «' + item.tittel + '»:', '', 'Film');
+        if (!svar) return;
+        const tittel = svar.navn;
 
         const pakkeId = item.pakke_id || ('pk' + Date.now());
         const ny = { ...item, id: Date.now(), tittel, tittel_eng: '', tittel_orig: '', aar: '', sjanger: '', rating: '', imdb: '',
-            imdb_tittel: '', imdb_bilde: '', verdi: 0, kommentar: '', mediatype: 'Film', registrert_dato: new Date().toISOString().split('T')[0], pakke_id: pakkeId };
+            imdb_tittel: '', imdb_bilde: '', verdi: 0, kommentar: '', mediatype: svar.type, registrert_dato: new Date().toISOString().split('T')[0], pakke_id: pakkeId };
         try {
             visLaster("Søker i TMDb/IMDb...", tittel);
-            const valg = await finnTmdbTreff(tittel, '', 'Film', true);
+            const valg = await finnTmdbTreff(tittel, '', svar.type, true);
             if (valg) { visLaster("Henter detaljer...", valg.tittel || ''); brukTmdbPaaItem(ny, await tmdbDetaljer(valg.id, valg.type)); }
         } catch (e) { console.error(e); }
 
@@ -4735,13 +4799,13 @@
             const kandidater = [...sett.values()].slice(0, 10);
             let valg;
             if (kandidater.length === 0) {
-                const nytt = spoerOmNyttNavn(tittel, true);
-                valg = nytt ? await finnTmdbTreff(nytt, aar, type, true) : null;
+                const nytt = await spoerOmNyttNavn(tittel, true, type);
+                valg = nytt ? await finnTmdbTreff(nytt.navn, nytt.type === type ? aar : '', nytt.type, true) : null;
             } else {
                 valg = await visFilmValg(kandidater, '🎬 Velg riktig ' + (type === 'Serie' ? 'serie' : 'film'), 'Velg riktig treff. Cover-tittelen «' + tittel + '» beholdes – kun IMDb-tittelen oppdateres.', tittel);
                 if (valg && valg.nyttNavn) {
-                    const nytt = spoerOmNyttNavn(tittel, false);
-                    valg = nytt ? await finnTmdbTreff(nytt, aar, type, true) : null;
+                    const nytt = await spoerOmNyttNavn(tittel, false, type);
+                    valg = nytt ? await finnTmdbTreff(nytt.navn, nytt.type === type ? aar : '', nytt.type, true) : null;
                 }
             }
             if (valg) {
@@ -4898,6 +4962,7 @@
     
     function velgKategori(kat) {
       aktivKategori = kat;
+      oppdaterStatusValg();
       
       document.getElementById('filmFelter').classList.toggle('hidden', kat !== 'film');
       document.getElementById('tegneserieFelter').classList.toggle('hidden', kat !== 'tegneserie');
@@ -5040,7 +5105,7 @@
             }
             if (item.pakke_id && pakkeMedlemmer(item.pakke_id).length > 1) {
                 const medl = pakkeMedlemmer(item.pakke_id);
-                lokalHtml += flis('📦 Samleboks', (erAutoPakkeNavn(item.pakke_navn) ? 'Samleboks' : item.pakke_navn) + ' (' + medl.length + ' filmer)', 'text-indigo-300', true);
+                lokalHtml += flis('📦 Samleboks', (erAutoPakkeNavn(item.pakke_navn) ? 'Samleboks' : item.pakke_navn) + ' (' + medl.length + ' titler)', 'text-indigo-300', true);
                 lokalHtml += '<button type="button" onclick="apnePakkeSjekk(\'' + item.pakke_id + '\')" class="col-span-2 bg-indigo-600/20 hover:bg-indigo-600/40 text-indigo-200 text-xs font-bold py-2 rounded border border-indigo-500/50 transition">📋 Se alle filmene i boksen med info</button>';
                 lokalHtml += flis('Disk nr.', item.disk_nr || 'Ikke oppgitt', 'text-indigo-200');
                 lokalHtml += flis('Pris for boksen', item.pakke_pris ? item.pakke_pris + ' kr' : 'Ikke oppgitt', 'text-emerald-400');
@@ -5125,16 +5190,19 @@
           return;
       }
 
-      let grupperteElementer = {};
+      // Samme tittel grupperes som eksemplarer av samme film – men ikke hvis det tydelig er
+      // forskjellige verk (ulik IMDb-lenke, film vs serie, ulik regissør eller ulikt årstall)
+      const tittelKlynger = new Map();
+      const alleGrupper = [];
       elementer.forEach(item => {
-        let gruppeNokkel = (item.tittel || 'Uten tittel').toLowerCase().trim() + '_' + item.eier;
-        if (!grupperteElementer[gruppeNokkel]) {
-          grupperteElementer[gruppeNokkel] = [];
-        }
-        grupperteElementer[gruppeNokkel].push(item);
+        const gruppeNokkel = (item.tittel || 'Uten tittel').toLowerCase().trim() + '_' + item.eier;
+        let klynger = tittelKlynger.get(gruppeNokkel);
+        if (!klynger) { klynger = []; tittelKlynger.set(gruppeNokkel, klynger); }
+        let gruppe = klynger.find(g => g.every(annen => sammeVerk(annen, item)));
+        if (!gruppe) { gruppe = []; klynger.push(gruppe); alleGrupper.push(gruppe); }
+        gruppe.push(item);
       });
 
-      const alleGrupper = Object.values(grupperteElementer);
       const synligeGrupper = alleGrupper.slice(0, visGrense);
       const fragment = document.createDocumentFragment();   // bygges ferdig før den settes inn (én oppdatering av siden)
       synligeGrupper.forEach(gruppe => {
@@ -5268,6 +5336,21 @@
       }
     }
     
+    // Er to registreringer med samme tittel samme film/serie? (brukes for å vise "N stk")
+    function imdbNr(url) { const m = String(url || '').match(/tt\d{5,}/); return m ? m[0] : ''; }
+    function normRegissor(r) { return String(r || '').split(/[,;&]| og /)[0].toLowerCase().replace(/[^a-z0-9æøåäöüé]/g, ''); }
+    function sammeVerk(a, b) {
+        if (a.kategori !== 'film' || b.kategori !== 'film') return true;
+        const ia = imdbNr(a.imdb), ib = imdbNr(b.imdb);
+        if (ia && ib) return ia === ib;
+        if ((a.mediatype === 'Serie') !== (b.mediatype === 'Serie')) return false;
+        const ra = normRegissor(a.regissor), rb = normRegissor(b.regissor);
+        if (ra && rb && ra !== rb) return false;
+        const ya = parseInt(a.aar, 10), yb = parseInt(b.aar, 10);
+        if (ya && yb && Math.abs(ya - yb) > 1) return false;   // 1 års slingring (kinoår vs. utgivelsesår)
+        return true;
+    }
+
     function toggleKopier(id) {
         const div = document.getElementById(id);
         if(div) {
