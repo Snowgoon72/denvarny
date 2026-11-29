@@ -4,7 +4,16 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#0f172a" />
-  <title>Samlerregister - Skyversjon (Supabase)</title>
+  <!-- Installerbar app (hjemskjerm / skrivebord) -->
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" type="image/png" href="favicon.png" />
+  <link rel="apple-touch-icon" href="apple-touch-icon.png" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Samlerbasen" />
+  <meta name="application-name" content="Samlerbasen" />
+  <title>Samlerbasen</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- SUPABASE BIBLIOTEK -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -17,6 +26,7 @@
 
     /* (7) Innhold holdes unna hakk og avrundede hjørner (iPhone m.fl.) */
     body {
+      padding-top: env(safe-area-inset-top);
       padding-left: env(safe-area-inset-left);
       padding-right: env(safe-area-inset-right);
       padding-bottom: env(safe-area-inset-bottom);
@@ -92,6 +102,7 @@
 
   <!-- DATALIST FOR LAGRINGSPLASSER (Auto-utfylling) -->
   <datalist id="lagringsPlasserListe"></datalist>
+  <datalist id="digitalePlasserListe"></datalist>
 
   <!-- DATALISTER FOR BILDEFORMAT OG UTGAVE (Forslag) -->
   <datalist id="bildeformatListe">
@@ -474,14 +485,14 @@
           <div class="grid grid-cols-3 gap-2">
             <div id="endreHovedtypeBoks">
               <label class="block font-semibold text-amber-400 mb-1">💿 Hovedtype</label>
-              <select id="endreHovedtype" class="w-full bg-slate-900 border border-amber-500/40 rounded-lg px-3 py-2 text-amber-300 font-bold"><option value="">Ikke valgt</option><option value="DVD">DVD</option><option value="Blu-ray">Blu-ray</option><option value="4K UHD">4K UHD</option><option value="3D">3D</option><option value="VHS">VHS</option><option value="LaserDisc">LaserDisc</option><option value="UMD Video">UMD Video</option></select>
+              <select id="endreHovedtype" onchange="oppdaterPlassFelt('endre')" class="w-full bg-slate-900 border border-amber-500/40 rounded-lg px-3 py-2 text-amber-300 font-bold"><option value="">Ikke valgt</option><option value="DVD">DVD</option><option value="Blu-ray">Blu-ray</option><option value="4K UHD">4K UHD</option><option value="3D">3D</option><option value="VHS">VHS</option><option value="LaserDisc">LaserDisc</option><option value="UMD Video">UMD Video</option><option value="Digital">💻 Digital</option></select>
             </div>
             <div id="endreDiskerBoks"><label class="block font-semibold text-slate-400 mb-1">Antall disker</label><input type="number" min="1" id="endreAntallDisker" placeholder="1" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-white" /></div>
             <div id="endreStrekkodeBoks"><label class="block font-semibold text-slate-400 mb-1">Strekkode (EAN)</label><input type="text" inputmode="numeric" id="endreStrekkode" placeholder="—" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-white font-mono" /></div>
           </div>
           <div id="endreEkstraFormatBoks">
             <label class="block font-semibold text-slate-400 mb-1">Inneholder også (kombipakke)</label>
-            <div id="endreFormatValg" class="flex flex-wrap gap-3 text-slate-300"><label class="flex items-center gap-1 cursor-pointer"><input type="checkbox" value="DVD" class="endreFmtCb rounded"> <span>DVD</span></label><label class="flex items-center gap-1 cursor-pointer"><input type="checkbox" value="Blu-ray" class="endreFmtCb rounded"> <span>Blu-ray</span></label><label class="flex items-center gap-1 cursor-pointer"><input type="checkbox" value="4K UHD" class="endreFmtCb rounded"> <span>4K UHD</span></label><label class="flex items-center gap-1 cursor-pointer"><input type="checkbox" value="3D" class="endreFmtCb rounded"> <span>3D</span></label><label class="flex items-center gap-1 cursor-pointer"><input type="checkbox" value="VHS" class="endreFmtCb rounded"> <span>VHS</span></label><label class="flex items-center gap-1 cursor-pointer"><input type="checkbox" value="LaserDisc" class="endreFmtCb rounded"> <span>LaserDisc</span></label><label class="flex items-center gap-1 cursor-pointer"><input type="checkbox" value="UMD Video" class="endreFmtCb rounded"> <span>UMD Video</span></label></div>
+            <div id="endreFormatValg" class="flex flex-wrap gap-3 text-slate-300"><label class="flex items-center gap-1 cursor-pointer"><input type="checkbox" value="DVD" class="endreFmtCb rounded"> <span>DVD</span></label><label class="flex items-center gap-1 cursor-pointer"><input type="checkbox" value="Blu-ray" class="endreFmtCb rounded"> <span>Blu-ray</span></label><label class="flex items-center gap-1 cursor-pointer"><input type="checkbox" value="4K UHD" class="endreFmtCb rounded"> <span>4K UHD</span></label><label class="flex items-center gap-1 cursor-pointer"><input type="checkbox" value="3D" class="endreFmtCb rounded"> <span>3D</span></label><label class="flex items-center gap-1 cursor-pointer"><input type="checkbox" value="VHS" class="endreFmtCb rounded"> <span>VHS</span></label><label class="flex items-center gap-1 cursor-pointer"><input type="checkbox" value="LaserDisc" class="endreFmtCb rounded"> <span>LaserDisc</span></label><label class="flex items-center gap-1 cursor-pointer"><input type="checkbox" value="UMD Video" class="endreFmtCb rounded"> <span>UMD Video</span></label><label class="flex items-center gap-1 cursor-pointer" title="Digital kopi/kode som følger med disken"><input type="checkbox" value="Digital" class="endreFmtCb rounded"> <span>💻 Digital kopi</span></label></div>
           </div>
           <div class="grid grid-cols-2 gap-2 pt-2">
             <div>
@@ -515,7 +526,7 @@
           </div>
 
           <div>
-            <label class="block font-semibold text-slate-400 mb-1">📦 Lagringsplass</label>
+            <label id="endreLagretEtikett" class="block font-semibold text-slate-400 mb-1">📦 Lagringsplass</label>
             <input type="text" id="endreLagret" list="lagringsPlasserListe" placeholder="F.eks. Hylle stue, rad 2" class="w-full bg-slate-900 border border-indigo-500/40 rounded-lg px-4 py-3 text-base font-bold text-indigo-200 focus:border-indigo-400 outline-none" />
           </div>
           <div class="grid grid-cols-1 gap-2">
@@ -880,7 +891,7 @@
           <h3 class="font-bold text-white mb-2">6. Utforming / Format</h3>
           <div>
              <label class="block text-xs font-bold text-slate-400 uppercase mb-1">Hovedtype</label>
-             <select id="wizFormat" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white focus:border-indigo-500 outline-none">
+             <select id="wizFormat" onchange="oppdaterPlassFelt('wiz')" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white focus:border-indigo-500 outline-none">
                 <!-- Fylles med JS avhengig av kategori -->
              </select>
           </div>
@@ -912,7 +923,7 @@
                 </select>
               </div>
           </div>
-          <div><label class="block text-xs font-bold text-slate-400 uppercase mb-1">📦 Lagringsplass</label><input type="text" id="wizLagret" list="lagringsPlasserListe" placeholder="F.eks. Hylle stue, rad 2" class="w-full bg-slate-950 border border-indigo-500/40 rounded-lg px-4 py-3 text-base font-bold text-indigo-200 focus:border-indigo-400 outline-none"></div>
+          <div><label id="wizLagretEtikett" class="block text-xs font-bold text-slate-400 uppercase mb-1">📦 Lagringsplass</label><input type="text" id="wizLagret" list="lagringsPlasserListe" placeholder="F.eks. Hylle stue, rad 2" class="w-full bg-slate-950 border border-indigo-500/40 rounded-lg px-4 py-3 text-base font-bold text-indigo-200 focus:border-indigo-400 outline-none"></div>
           <div><label class="block text-xs font-bold text-slate-400 uppercase mb-1">Kommentar</label><input type="text" id="wizKommentar" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white focus:border-indigo-500 outline-none"></div>
        </div>
 
@@ -947,6 +958,7 @@
             <p class="text-[10px] text-slate-400 uppercase font-bold tracking-wider leading-none">Innlogget</p>
             <p class="text-sm font-bold text-emerald-400 leading-none mt-0.5" id="innloggetBrukerNavn">Gjest</p>
           </div>
+          <button id="btnInstallerApp" onclick="installerApp()" class="hidden bg-indigo-700 hover:bg-indigo-600 text-white font-semibold text-xs px-3 py-1.5 rounded border border-indigo-500 transition" title="Legg Samlerbasen på hjemskjermen eller skrivebordet som en app">📲 Installer app</button>
           <button onclick="aapneProfil()" class="bg-slate-800 hover:bg-slate-700 text-amber-400 font-semibold text-xs px-3 py-1.5 rounded border border-slate-700 transition">⚙️ Profil</button>
           <button onclick="loggUt()" class="bg-slate-800 hover:bg-rose-900 hover:text-rose-400 text-slate-300 text-xs px-3 py-1.5 rounded border border-slate-700 transition">Logg ut</button>
         </div>
@@ -1107,7 +1119,7 @@
               <div class="grid grid-cols-2 gap-2">
                 <div>
                   <label class="block font-semibold text-amber-500 uppercase tracking-wider mb-1">💿 Hovedtype</label>
-                  <select id="feltHovedtype" class="w-full bg-slate-900 border border-amber-500/40 rounded-lg px-3 py-2 text-amber-300 font-bold"><option value="">Velg type...</option><option value="DVD">DVD</option><option value="Blu-ray">Blu-ray</option><option value="4K UHD">4K UHD</option><option value="3D">3D</option><option value="VHS">VHS</option><option value="LaserDisc">LaserDisc</option><option value="UMD Video">UMD Video</option></select>
+                  <select id="feltHovedtype" onchange="oppdaterPlassFelt('felt')" class="w-full bg-slate-900 border border-amber-500/40 rounded-lg px-3 py-2 text-amber-300 font-bold"><option value="">Velg type...</option><option value="DVD">DVD</option><option value="Blu-ray">Blu-ray</option><option value="4K UHD">4K UHD</option><option value="3D">3D</option><option value="VHS">VHS</option><option value="LaserDisc">LaserDisc</option><option value="UMD Video">UMD Video</option><option value="Digital">💻 Digital</option></select>
                 </div>
                 <div><label class="block font-semibold text-slate-400 uppercase tracking-wider mb-1">Antall disker</label><input type="number" min="1" id="feltAntallDisker" placeholder="1" class="w-full bg-slate-900 border border-slate-800 rounded-lg px-3 py-2 text-slate-100" /></div>
               </div>
@@ -1141,6 +1153,7 @@
                   <label class="flex items-center space-x-1 cursor-pointer"><input type="checkbox" value="LaserDisc" class="rounded text-amber-500"> <span>LaserDisc</span></label>
                   <label class="flex items-center space-x-1 cursor-pointer"><input type="checkbox" value="UMD Video" class="rounded text-amber-500"> <span>UMD (PSP)</span></label>
                   <label class="flex items-center space-x-1 cursor-pointer"><input type="checkbox" value="VHS" class="rounded text-amber-500"> <span>VHS</span></label>
+                  <label class="flex items-center space-x-1 cursor-pointer" title="Digital kopi/kode som følger med disken"><input type="checkbox" value="Digital" class="rounded text-amber-500"> <span>💻 Digital kopi</span></label>
                 </div>
               </div>
               <div class="space-y-2 pt-1">
@@ -1274,7 +1287,7 @@
               </div>
 
               <div>
-                <label class="block font-semibold text-slate-400 uppercase tracking-wider mb-1">📦 Lagringsplass</label>
+                <label id="feltLagretEtikett" class="block font-semibold text-slate-400 uppercase tracking-wider mb-1">📦 Lagringsplass</label>
                 <input type="text" id="feltLagret" list="lagringsPlasserListe" placeholder="F.eks. Hylle stue, rad 2" class="w-full bg-slate-900 border border-indigo-500/40 rounded-lg px-4 py-3 text-base font-bold text-indigo-200 focus:border-indigo-400 outline-none" />
               </div>
               <div class="grid grid-cols-1 gap-2">
@@ -1345,6 +1358,35 @@
     // ==========================================
     // GRUNNLEGGENDE VARIABLER & SUPABASE OPPTSETT
     // ==========================================
+
+    // ==========================================
+    // INSTALLERBAR APP (PWA)
+    // ==========================================
+    let installerHendelse = null;
+    function kjorerSomApp() { return window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true; }
+    function oppdaterInstallerKnapp() {
+        const b = document.getElementById('btnInstallerApp');
+        if (b) b.classList.toggle('hidden', kjorerSomApp());
+    }
+    window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); installerHendelse = e; oppdaterInstallerKnapp(); });
+    window.addEventListener('appinstalled', () => { installerHendelse = null; oppdaterInstallerKnapp(); });
+    async function installerApp() {
+        if (installerHendelse) {
+            installerHendelse.prompt();
+            try { await installerHendelse.userChoice; } catch (e) {}
+            installerHendelse = null; oppdaterInstallerKnapp();
+            return;
+        }
+        const ua = navigator.userAgent || '';
+        const ios = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+        if (ios) alert("📲 Legg Samlerbasen på Hjem-skjermen (iPhone/iPad):\n\n1. Åpne siden i Safari\n2. Trykk Del-knappen (firkanten med pil opp)\n3. Velg «Legg til på Hjem-skjerm»\n4. Trykk «Legg til»\n\nDa åpnes Samlerbasen som en egen app, uten nettleserlinjer.");
+        else if (/Android/.test(ua)) alert("📲 Installer Samlerbasen (Android):\n\n1. Åpne siden i Chrome\n2. Trykk menyen ⋮ øverst til høyre\n3. Velg «Installer app» eller «Legg til på startskjermen»");
+        else alert("💻 Installer Samlerbasen på PC/Mac:\n\nI Chrome eller Edge: trykk installer-ikonet (skjerm med pil) helt til høyre i adressefeltet, eller menyen ⋮ → «Lagre og del» / «Apper» → «Installer Samlerbasen».");
+    }
+    document.addEventListener('DOMContentLoaded', oppdaterInstallerKnapp);
+    if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
+        window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(e => console.warn('Service worker:', e)));
+    }
     let aktivKategori = 'film';
     // "Plante-Marked" i Status-menyen gjelder bare planter (fjernes helt fra menyen for andre kategorier)
     let planteMarkedGruppe = null;
@@ -1613,16 +1655,66 @@
     // (1) FORRIGE LAGRINGSPLASS
     // ==========================================
     function lagringsNokkel(kat) { return 'samler_sist_lagret_' + (innloggetBruker || '') + '_' + (kat || aktivKategori); }
+
+    // ---------- Digital som hovedtype: «Hvor ligger den digitale kopien?» ----------
+    // Bruker lagringsplass-feltet (så filter og sortering på lagringsplass virker for digitale også),
+    // men husker forrige digitale plass for seg, adskilt fra forrige hylle.
+    const DIGITALE_TJENESTER = ['Apple TV / iTunes', 'Google Play / YouTube', 'Movies Anywhere', 'Amazon Prime Video', 'Plex', 'Viaplay Store', 'SF Anytime', 'Blockbuster', 'Rakuten TV', 'Microsoft Store', 'Fandango at Home (Vudu)', 'Kaleidescape', 'Lokal harddisk / NAS'];
+    const PLASS_SKJEMA = { felt: ['feltHovedtype', 'feltLagret', 'feltLagretEtikett'], endre: ['endreHovedtype', 'endreLagret', 'endreLagretEtikett'], wiz: ['wizFormat', 'wizLagret', 'wizLagretEtikett'] };
+    function digitalNokkel(kat) { return 'samler_sist_digital_' + (innloggetBruker || '') + '_' + (kat || aktivKategori); }
+    function hentForrigeDigitalPlass(kat) {
+        kat = kat || aktivKategori;
+        try { const v = localStorage.getItem(digitalNokkel(kat)); if (v) return v; } catch (e) {}
+        const siste = database.filter(i => i.eier === innloggetBruker && i.kategori === kat && i.lagret && hovedtypeFor(i) === 'Digital').sort((a, b) => b.id - a.id)[0];
+        return siste ? siste.lagret : '';
+    }
+    function huskPlassFor(item) {
+        if (!item || !item.lagret) return;
+        if (hovedtypeFor(item) === 'Digital') { try { localStorage.setItem(digitalNokkel(item.kategori), item.lagret); } catch (e) {} }
+        else huskLagringsplass(item.lagret, item.kategori);
+    }
+    // byttVerdi=false: bare oppdater etikett/forslag (brukes når feltet fylles med en lagret verdi)
+    function oppdaterPlassFelt(hvilken, byttVerdi = true) {
+        const [hId, lId, eId] = PLASS_SKJEMA[hvilken] || [];
+        const h = document.getElementById(hId), l = document.getElementById(lId), et = document.getElementById(eId);
+        if (!h || !l) return;
+        const digital = h.value === 'Digital' && aktivKategori === 'film';
+        const varDigital = l.dataset.digital === '1';
+        if (digital !== varDigital && byttVerdi) {
+            if (digital) { l.dataset.fysisk = l.value; l.value = hentForrigeDigitalPlass(); }
+            else { l.value = (l.dataset.fysisk !== undefined && l.dataset.fysisk !== '') ? l.dataset.fysisk : hentForrigeLagringsplass(); }
+        }
+        l.dataset.digital = digital ? '1' : '';
+        if (et) et.innerHTML = digital ? '💻 Hvor ligger den digitale kopien? <span class="text-rose-400">*</span>' : '📦 Lagringsplass';
+        l.placeholder = digital ? 'F.eks. Apple TV / iTunes, Plex, Movies Anywhere' : 'F.eks. Hylle stue, rad 2';
+        if (digital && !document.querySelector('#digitalePlasserListe option')) { try { byggLagringsplasserListe(); } catch (e) {} }
+        l.setAttribute('list', digital ? 'digitalePlasserListe' : 'lagringsPlasserListe');
+        l.classList.toggle('border-sky-400', digital);
+    }
+    function nullstillPlassFelt(hvilken) {
+        const l = document.getElementById((PLASS_SKJEMA[hvilken] || [])[1]);
+        if (l) { l.dataset.digital = ''; delete l.dataset.fysisk; }
+        oppdaterPlassFelt(hvilken, false);
+    }
+    // Hovedtype Digital krever at man skriver hvor kopien ligger (ikke nødvendig når digital bare er et tillegg til disken)
+    function manglerDigitalPlass(hvilken) {
+        const [hId, lId] = PLASS_SKJEMA[hvilken] || [];
+        const h = document.getElementById(hId), l = document.getElementById(lId);
+        if (!h || !l || aktivKategori !== 'film' || h.value !== 'Digital' || l.value.trim()) return false;
+        alert("💻 Hovedtypen er Digital.\n\nSkriv inn hvor den digitale kopien ligger (f.eks. Apple TV / iTunes, Plex eller Movies Anywhere) før du lagrer.");
+        setTimeout(() => { try { l.focus(); } catch (e) {} }, 50);
+        return true;
+    }
     function hentForrigeLagringsplass(kat) {
         kat = kat || aktivKategori;
         try { const v = localStorage.getItem(lagringsNokkel(kat)); if (v) return v; } catch (e) {}
-        const siste = database.filter(i => i.eier === innloggetBruker && i.kategori === kat && i.lagret).sort((a, b) => b.id - a.id)[0];
+        const siste = database.filter(i => i.eier === innloggetBruker && i.kategori === kat && i.lagret && hovedtypeFor(i) !== 'Digital').sort((a, b) => b.id - a.id)[0];
         return siste ? siste.lagret : '';
     }
     function huskLagringsplass(plass, kat) { if (!plass) return; try { localStorage.setItem(lagringsNokkel(kat), plass); } catch (e) {} }
     function settForrigeLagringsplass(overskriv = false) {
         const f = document.getElementById('feltLagret');
-        if (f && (overskriv || !f.value)) f.value = hentForrigeLagringsplass();
+        if (f && (overskriv || !f.value)) { f.value = hentForrigeLagringsplass(); nullstillPlassFelt('felt'); }
     }
 
     // Nullstiller hovedskjemaet helt (form.reset() tømmer IKKE skjulte felt)
@@ -2310,6 +2402,7 @@
       skjulLaster();
       samlingVisningKat = null;
       sjekkInnlogging();
+      try { byggLagringsplasserListe(); } catch (e) {}
       // Når appen er klar: forhåndslast verktøy i bakgrunnen og tilby å flytte bilder til rask lagring
       setTimeout(() => {
           ['cropper', 'qr', 'papa'].forEach(n => lastBibliotek(n).catch(() => {}));
@@ -2756,6 +2849,7 @@
     // ==========================================
     async function lagreNyttElement(e) {
       e.preventDefault();
+      if (manglerDigitalPlass('felt')) return;
       if (aktivKategori === 'film' && !document.getElementById('feltImdbBilde').value && !document.getElementById('feltImdbTittel').value) {
           if (confirm("Filmen er ikke koblet til IMDb ennå, så IMDb-bilde og info mangler.\n\nVil du søke den opp før du lagrer?")) {
               await simulerApiOppslag(document.getElementById('feltTittel').value.trim(), false, document.getElementById('feltAar').value.trim());
@@ -2768,7 +2862,7 @@
       database.unshift(nyttElement);
       supabaseDb.from('samlerbase_data').insert([nyttElement]).then(res => { if(res.error) { console.error("Klarte ikke lagre:", res.error); alert("🚨 Supabase nektet å lagre: " + supabaseFeil(res.error)); } });
 
-      huskLagringsplass(nyttElement.lagret);
+      huskPlassFor(nyttElement);
       nullstillHovedSkjema();   // fyller automatisk inn forrige lagringsplass igjen
       byggLagringsplasserListe();
       document.getElementById('eieFilter').value = 'min_alle'; sikreMinSamlingVises();
@@ -3215,6 +3309,7 @@
       document.getElementById('endreAar').value = item.aar || '';
       document.getElementById('endreVerdi').value = item.verdi || '';
       document.getElementById('endreLagret').value = item.lagret || '';
+      { const el = document.getElementById('endreLagret'); el.dataset.digital = ''; delete el.dataset.fysisk; }
       document.getElementById('endreTilstand').value = item.tilstand || 'Ok';
       document.getElementById('endreStatus').value = item.status || 'Har';
       document.getElementById('endreSynlighet').value = item.synlighet || 'standard';
@@ -3228,6 +3323,7 @@
         document.getElementById('endreEkstraFormatBoks').classList.toggle('hidden', !erFilmK);
         const hovedSel = document.getElementById('endreHovedtype');
         hovedSel.value = fmt[0] && [...hovedSel.options].some(o => o.value === fmt[0]) ? fmt[0] : '';
+        oppdaterPlassFelt('endre', false);
         document.querySelectorAll('.endreFmtCb').forEach(cb => cb.checked = fmt.slice(1).includes(cb.value));
         document.getElementById('endreAntallDisker').value = item.antall_disker || '';
       }
@@ -3373,6 +3469,7 @@
 
     function lagreEndring(e) {
       e.preventDefault();
+      if (manglerDigitalPlass('endre')) return;
       const id = Number(document.getElementById('endreId').value);
       const index = database.findIndex(i => i.id === id);
       if (index === -1) return;
@@ -3446,7 +3543,7 @@
       }
 
       database[index] = item;
-      huskLagringsplass(item.lagret, item.kategori);
+      huskPlassFor(item);
 
       // Samleboks: felles felt (og oppdatert pakkenavn) gjelder alle filmene i boksen
       if (item.pakke_id) {
@@ -3553,7 +3650,7 @@
         try {
             const data = await tolkTegneserieBilde(lagAiBilde(kuttetCanvas), 'ekstra');
             const funnet = fyllTegneserieFraAi(data, 'wiz');
-            if (data.format && !document.getElementById('wizFormat').value) document.getElementById('wizFormat').value = vaskFormatVerdi(data.format);
+            if (data.format && !document.getElementById('wizFormat').value) { document.getElementById('wizFormat').value = vaskFormatVerdi(data.format); oppdaterPlassFelt('wiz'); }
             document.getElementById('wizEkstraResultat').innerText = funnet.length ? '✅ ' + funnet.join('\n') : 'Bildet er lagret, men AI-en fant ingen utgivelsesinfo.';
         } catch (err) {
             console.error(err);
@@ -3949,7 +4046,7 @@
             ? 'Baksiden kan gi pris, strekkode, forlag og nummer.'
             : 'Fanger opp lydspor, undertekster, bildeformat og aldersgrense.';
         document.getElementById('wizAarFilm').value = '';
-        document.getElementById('wizFormat').value = '';
+        document.getElementById('wizFormat').value = ''; nullstillPlassFelt('wiz');
         document.getElementById('wizSider').value = '';
         document.getElementById('wizTekstSpraak').value = '';
         document.getElementById('wizLydSpraak').value = '';
@@ -3968,11 +4065,12 @@
         
         let formatValg = '<option value="">Ikke spesifisert</option>';
         if (aktivKategori === 'film') {
-            ['DVD', 'Blu-ray', '4K UHD', '3D', 'VHS', 'LaserDisc', 'UMD Video'].forEach(f => formatValg += `<option value="${f}">${f}</option>`);
+            ['DVD', 'Blu-ray', '4K UHD', '3D', 'VHS', 'LaserDisc', 'UMD Video', 'Digital'].forEach(f => formatValg += `<option value="${f}">${f === 'Digital' ? '💻 Digital' : f}</option>`);
         } else {
             ['Amerikansk hefte (Comic)', 'Norsk hefte', 'Julehefte', 'Pocket', 'Trade Paperback (TPB)', 'Hardcover (HC)', 'Tegneserieroman', 'Album', 'Manga'].forEach(f => formatValg += `<option value="${f}">${f}</option>`);
         }
         document.getElementById('wizFormat').innerHTML = formatValg;
+        nullstillPlassFelt('wiz');
         document.getElementById('wizAntallDisker').value = '';
         document.getElementById('wizDiskerBoks').classList.toggle('hidden', aktivKategori !== 'film');
         
@@ -4079,7 +4177,7 @@
                     let renTittel = (erAiPakke ? (aiBoksNavn || aiTitler[0]) : data.tittel).replace(/"/g, ''); 
                     document.getElementById('wizAiResultat').innerText = "Fant: " + renTittel;
                     
-                    if (data.format) document.getElementById('wizFormat').value = vaskFormatVerdi(data.format);
+                    if (data.format) { document.getElementById('wizFormat').value = vaskFormatVerdi(data.format); oppdaterPlassFelt('wiz'); }
                     if (data.pris && !isNaN(parseFloat(data.pris))) document.getElementById('wizCoverPris').value = parseFloat(data.pris);
                     
                     document.getElementById('wizTittel').value = renTittel;
@@ -4129,7 +4227,7 @@
                 if (lydListe) document.getElementById('wizLydSpraak').value = lydListe;
                 // Legger til årstall fra back-cover (hvis funnet):
                 if (data.aar) { document.getElementById('wizAarFilm').value = data.aar; document.getElementById('wizAar').value = data.aar; }
-                if (data.format && !document.getElementById('wizFormat').value) document.getElementById('wizFormat').value = vaskFormatVerdi(data.format);
+                if (data.format && !document.getElementById('wizFormat').value) { document.getElementById('wizFormat').value = vaskFormatVerdi(data.format); oppdaterPlassFelt('wiz'); }
                 if (data.tittel_orig && !document.getElementById('wizTittelOrig').value) document.getElementById('wizTittelOrig').value = data.tittel_orig;
                 if (aktivKategori === 'film') {
                     // Samlebokser lister ofte alle filmene på baksiden
@@ -4231,7 +4329,7 @@
     function wizKopierFraTreff(item) {
         const sett = (id, v) => { const el = document.getElementById(id); if (el && v !== undefined && v !== null && v !== '') el.value = v; };
         const fmt = Array.isArray(item.format) ? item.format[0] : item.format;
-        if (fmt && [...document.getElementById('wizFormat').options].some(o => o.value === fmt)) document.getElementById('wizFormat').value = fmt;
+        if (fmt && [...document.getElementById('wizFormat').options].some(o => o.value === fmt)) { document.getElementById('wizFormat').value = fmt; oppdaterPlassFelt('wiz'); }
         sett('wizAntallDisker', item.antall_disker);
         sett('wizTekstSpraak', item.tekst_spraak);
         sett('wizLydSpraak', item.lyd_spraak);
@@ -4397,6 +4495,7 @@
         
         document.getElementById('feltTilstand').value = document.getElementById('wizTilstand').value || 'Ok';
         document.getElementById('feltLagret').value = document.getElementById('wizLagret').value;
+        { const fl = document.getElementById('feltLagret'); fl.dataset.digital = document.getElementById('wizLagret').dataset.digital || ''; }
         document.getElementById('feltKommentar').value = document.getElementById('wizKommentar').value;
         
         if (aktivKategori === 'film') {
@@ -4411,6 +4510,7 @@
             document.getElementById('feltUtgave').value = document.getElementById('wizUtgave').value;
 
             document.getElementById('feltHovedtype').value = document.getElementById('wizFormat').value || '';
+            oppdaterPlassFelt('felt', false);
             document.getElementById('feltAntallDisker').value = document.getElementById('wizAntallDisker').value || '';
             document.getElementById('feltVerdi').value = document.getElementById('wizKjopsPris').value;
         } else {
@@ -4448,6 +4548,11 @@
             alert("Mangler cover-tittel, så registreringen ble ikke lagret.\nSkjemaet er fylt ut – skriv inn tittel og trykk «Lagre på min profil».");
             return;
         }
+        if (aktivKategori === 'film' && document.getElementById('feltHovedtype').value === 'Digital' && !document.getElementById('feltLagret').value.trim()) {
+            visManueltSkjema(true);
+            manglerDigitalPlass('felt');
+            return;
+        }
 
         // Lagre direkte, og vis registreringen etterpå (Kanseller / Oppdater)
         const nyttElement = byggElementFraSkjema();
@@ -4469,7 +4574,7 @@
             return;
         }
         database.unshift(...alle);
-        huskLagringsplass(nyttElement.lagret);
+        huskPlassFor(nyttElement);
         nullstillHovedSkjema();
         byggLagringsplasserListe();
         document.getElementById('eieFilter').value = 'min_alle'; sikreMinSamlingVises();
@@ -4943,10 +5048,14 @@
     function byggLagringsplasserListe() {
         if (!innloggetBruker) return;
         let mineTing = database.filter(i => i.eier === innloggetBruker && i.kategori === aktivKategori);
-        let plasser = [...new Set(mineTing.map(i => i.lagret ? i.lagret.trim() : ''))].filter(Boolean).sort();
+        let plasser = [...new Set(mineTing.filter(i => hovedtypeFor(i) !== 'Digital').map(i => i.lagret ? i.lagret.trim() : ''))].filter(Boolean).sort();
         let dlHtml = '';
-        plasser.forEach(p => dlHtml += `<option value="${p}">`);
+        plasser.forEach(p => dlHtml += `<option value="${esc(p)}">`);
         document.getElementById('lagringsPlasserListe').innerHTML = dlHtml;
+        const brukteDigitale = mineTing.filter(i => hovedtypeFor(i) === 'Digital' && i.lagret).map(i => i.lagret.trim());
+        const digitale = [...new Set([...brukteDigitale, ...DIGITALE_TJENESTER])];
+        const dlD = document.getElementById('digitalePlasserListe');
+        if (dlD) dlD.innerHTML = digitale.map(p => `<option value="${esc(p)}">`).join('');
     }
 
     function oppdaterKategoriMeny() {
