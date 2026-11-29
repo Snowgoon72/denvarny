@@ -16,6 +16,7 @@ Returner ALLTID et JSON-objekt med disse feltene:
 - "utgave": KUN hvis coveret tydelig sier en spesiell utgave, f.eks. "Director's Cut", "Extended Edition", "Theatrical Cut", "Unrated", "Special Edition", "Collector's Edition", "Limited Edition", "Steelbook", "Anniversary Edition", "Remastered", "Criterion Collection". Ellers "".
 - "mediatype": "Serie" hvis det står Season, Sesong, Series, Complete Series, Miniserie e.l., ellers "Film".
 - "antall_disker": antall disker hvis det står på coveret (f.eks. "2-Disc", "2 disker", "3 Disc Set"), som et tall. Ellers "".
+- "sone": regionkoden KUN hvis den tydelig står på forsiden (f.eks. et lite "B"-merke på Blu-ray, "Region 2" eller "PAL"). DVD: tall 0–8, Blu-ray/4K: A, B, C (flere → "A/B", alle → "ABC"), VHS/LaserDisc: PAL/NTSC/SECAM. Ellers "".
 - "pris": kun tall hvis du ser en cover-pris, ellers "".
 VIKTIG: Ikke gjett. Står noe ikke tydelig på bildet, svar "".`;
 
@@ -33,6 +34,11 @@ Returner ALLTID et JSON-objekt med disse feltene:
 - "format": f.eks. "Blu-ray", "4K UHD", "DVD", "Hardcover" hvis det står på baksiden, ellers "".
 - "mediatype": "Serie" hvis det står episoder, sesong, season e.l., ellers "Film".
 - "antall_disker": antall disker hvis det står (f.eks. "2 disker", "Disc 1 + Disc 2", "3-Disc"), som et tall. Ellers "".
+- "sone": regionkoden (sonen) hvis den er merket på baksiden. Den står oftest som et lite ikon i den tekniske stripa nederst, ved siden av aldersgrense, spilletid og lyd.
+  DVD: et tall 0–8, ofte et tall inni en liten jordklode, eller "Region 2", "Sone 2", "Zone 2". Flere tall, f.eks. 2 og 4 → "2/4". "ALL", "Region 0" eller "Region free" → "0".
+  Blu-ray / 4K UHD: bokstaven A, B eller C, ofte inni en liten sekskant eller sirkel. Flere bokstaver, f.eks. A og B → "A/B". Alle tre, eller "Region free" → "ABC".
+  VHS / LaserDisc: "PAL", "NTSC" eller "SECAM" hvis det står.
+  Ikke forveksle med aldersgrensen (f.eks. "15", "18", "A" for alle aldre i aldersmerket) eller disk-nummer. Står det ikke tydelig, svar "".
 - "tittel_orig": originaltittel hvis den er nevnt, ellers "".
 - "boks_navn": navnet på samleboksen hvis baksiden viser at det er en samleboks, ellers "".
 - "titler": er det en SAMLEBOKS, en LISTE med ALLE filmtitlene som står oppført på baksiden, i rekkefølge (f.eks. ["Dr. No","From Russia with Love","Goldfinger"]). Maks 50. Står det disknummer, skriv det som "Disk 3: Goldfinger". Er det bare én film, returner [].
