@@ -926,7 +926,7 @@
           <h3 class="font-bold text-white mb-2">6. Utforming / Format</h3>
           <div>
              <label class="block text-xs font-bold text-slate-400 uppercase mb-1">Hovedtype</label>
-             <select id="wizFormat" onchange="oppdaterPlassFelt('wiz')" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white focus:border-indigo-500 outline-none">
+             <select id="wizFormat" onchange="this.dataset.ai='';oppdaterPlassFelt('wiz')" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white focus:border-indigo-500 outline-none">
                 <!-- Fylles med JS avhengig av kategori -->
              </select>
              <select id="wizSone" class="hidden w-full mt-1.5 bg-slate-950 border border-sky-500/40 rounded-lg px-3 py-2 text-sky-300 font-bold text-sm" title="Sone / region"></select>
@@ -3940,7 +3940,7 @@
         try {
             const data = await tolkTegneserieBilde(lagAiBilde(kuttetCanvas), 'ekstra');
             const funnet = fyllTegneserieFraAi(data, 'wiz');
-            if (data.format && !document.getElementById('wizFormat').value) { document.getElementById('wizFormat').value = vaskFormatVerdi(data.format); oppdaterPlassFelt('wiz'); }
+            if (data.format && !document.getElementById('wizFormat').value) { document.getElementById('wizFormat').value = vaskFormatVerdi(data.format); document.getElementById('wizFormat').dataset.ai = '1'; oppdaterPlassFelt('wiz'); }
             document.getElementById('wizEkstraResultat').innerText = funnet.length ? '✅ ' + funnet.join('\n') : 'Bildet er lagret, men AI-en fant ingen utgivelsesinfo.';
         } catch (err) {
             console.error(err);
@@ -4282,6 +4282,20 @@
         if (!utFelt.value || utFelt.value.trim().toLowerCase() === 'ukjent') utFelt.value = 'Standard';
         const mt = vaskMediatype(data.mediatype || data.type || '');
         if (mt) document.getElementById('wizMediatype').value = mt;
+        // LaserDisc: ordet "Laser" et sted på omslaget, eller PAL/NTSC uten annen disk-type
+        if (aktivKategori === 'film') {
+            const wf = document.getElementById('wizFormat');
+            const tekst = Object.entries(data).filter(([k]) => !/^(tittel|titler|tittel_orig|boks_navn)$/.test(k)).map(([, v]) => Array.isArray(v) ? v.join(' ') : String(v ?? '')).join(' ').toLowerCase();
+            const fmtTekst = String(data.format || '').toLowerCase();
+            const sys = normaliserSone(data.sone || data.region || '');
+            const kanOverstyre = !wf.value || !!wf.dataset.ai;   // aldri overstyr noe brukeren har valgt selv
+            const annenDiskIAiSvar = /dvd|blu|4k|uhd|vhs|umd/.test(fmtTekst) || (wf.dataset.ai && wf.value === 'VHS');
+            const erLaser = /laser/.test(tekst) || /\b(ld|cav|clv)\b/.test(fmtTekst);
+            const palNtsc = /^(PAL|NTSC)$/.test(sys) && !annenDiskIAiSvar;
+            if (kanOverstyre && (erLaser || palNtsc) && wf.value !== 'LaserDisc' && [...wf.options].some(o => o.value === 'LaserDisc')) {
+                wf.value = 'LaserDisc'; wf.dataset.ai = '1'; oppdaterPlassFelt('wiz');
+            }
+        }
         const sone = normaliserSone(data.sone || data.region || data.regionkode || '');
         if (sone) {
             const ws = document.getElementById('wizSone');
@@ -4348,7 +4362,7 @@
             ? 'Baksiden kan gi pris, strekkode, forlag og nummer.'
             : 'Fanger opp lydspor, undertekster, bildeformat og aldersgrense.';
         document.getElementById('wizAarFilm').value = '';
-        document.getElementById('wizFormat').value = ''; delete document.getElementById('wizSone').dataset.ai; nullstillPlassFelt('wiz');
+        document.getElementById('wizFormat').value = ''; document.getElementById('wizFormat').dataset.ai = ''; delete document.getElementById('wizSone').dataset.ai; nullstillPlassFelt('wiz');
         document.getElementById('wizSider').value = '';
         document.getElementById('wizTekstSpraak').value = '';
         document.getElementById('wizLydSpraak').value = '';
@@ -4479,7 +4493,7 @@
                     let renTittel = (erAiPakke ? (aiBoksNavn || aiTitler[0]) : data.tittel).replace(/"/g, ''); 
                     document.getElementById('wizAiResultat').innerText = "Fant: " + renTittel;
                     
-                    if (data.format) { document.getElementById('wizFormat').value = vaskFormatVerdi(data.format); oppdaterPlassFelt('wiz'); }
+                    if (data.format) { document.getElementById('wizFormat').value = vaskFormatVerdi(data.format); document.getElementById('wizFormat').dataset.ai = '1'; oppdaterPlassFelt('wiz'); }
                     if (data.pris && !isNaN(parseFloat(data.pris))) document.getElementById('wizCoverPris').value = parseFloat(data.pris);
                     
                     document.getElementById('wizTittel').value = renTittel;
@@ -4529,7 +4543,7 @@
                 if (lydListe) document.getElementById('wizLydSpraak').value = lydListe;
                 // Legger til årstall fra back-cover (hvis funnet):
                 if (data.aar) { document.getElementById('wizAarFilm').value = data.aar; document.getElementById('wizAar').value = data.aar; }
-                if (data.format && !document.getElementById('wizFormat').value) { document.getElementById('wizFormat').value = vaskFormatVerdi(data.format); oppdaterPlassFelt('wiz'); }
+                if (data.format && !document.getElementById('wizFormat').value) { document.getElementById('wizFormat').value = vaskFormatVerdi(data.format); document.getElementById('wizFormat').dataset.ai = '1'; oppdaterPlassFelt('wiz'); }
                 if (data.tittel_orig && !document.getElementById('wizTittelOrig').value) document.getElementById('wizTittelOrig').value = data.tittel_orig;
                 if (aktivKategori === 'film') {
                     // Samlebokser lister ofte alle filmene på baksiden
@@ -4569,6 +4583,9 @@
         if(text.includes("tpb") || text.includes("trade")) return ops.find(o => o.includes("Trade")) || "";
         if(text.includes("pocket")) return ops.find(o => o.includes("Pocket")) || "";
         if(text.includes("4k") || text.includes("uhd") || text.includes("ultra hd")) return ops.find(o => o.includes("4K")) || "";
+        if (/laser|\bld\b|\bcav\b|\bclv\b/.test(text)) return ops.find(o => o === "LaserDisc") || "";
+        if (text.includes("vhs")) return ops.find(o => o === "VHS") || "";
+        if (text.includes("umd")) return ops.find(o => o === "UMD Video") || "";
         if(text.includes("3d")) return ops.find(o => o === "3D") || "";
         if(text.includes("blu-ray") || text.includes("bluray") || text.includes("blu ray")) return ops.find(o => o.includes("Blu-ray")) || "";
         if(text.includes("dvd")) return ops.find(o => o.includes("DVD")) || "";
