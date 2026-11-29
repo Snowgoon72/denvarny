@@ -487,7 +487,7 @@
           <div class="grid grid-cols-3 gap-2">
             <div id="endreHovedtypeBoks">
               <label class="block font-semibold text-amber-400 mb-1">💿 Hovedtype</label>
-              <select id="endreHovedtype" onchange="oppdaterPlassFelt('endre')" class="w-full bg-slate-900 border border-amber-500/40 rounded-lg px-3 py-2 text-amber-300 font-bold"><option value="">Ikke valgt</option><option value="DVD">DVD</option><option value="Blu-ray">Blu-ray</option><option value="4K UHD">4K UHD</option><option value="3D">3D</option><option value="VHS">VHS</option><option value="LaserDisc">LaserDisc</option><option value="UMD Video">UMD Video</option><option value="Digital">💻 Digital</option></select>
+              <select id="endreHovedtype" onchange="oppdaterPlassFelt('endre')" class="w-full bg-slate-900 border border-amber-500/40 rounded-lg px-3 py-2 text-amber-300 font-bold"><option value="">Ikke valgt</option><option value="DVD">DVD</option><option value="Blu-ray">Blu-ray</option><option value="4K UHD">4K UHD</option><option value="3D">3D</option><option value="VHS">VHS</option><option value="LaserDisc">LaserDisc</option><option value="UMD Video">UMD Video</option><option value="Digital">💻 Digital</option></select><select id="endreSone" class="hidden w-full mt-1.5 bg-slate-900 border border-sky-500/40 rounded-lg px-3 py-2 text-sky-300 font-bold text-sm" title="Sone / region"></select>
             </div>
             <div id="endreDiskerBoks"><label class="block font-semibold text-slate-400 mb-1">Antall disker</label><input type="number" min="1" id="endreAntallDisker" placeholder="1" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-white" /></div>
             <div id="endreStrekkodeBoks"><label class="block font-semibold text-slate-400 mb-1">Strekkode (EAN)</label><input type="text" inputmode="numeric" id="endreStrekkode" placeholder="—" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-white font-mono" /></div>
@@ -929,6 +929,7 @@
              <select id="wizFormat" onchange="oppdaterPlassFelt('wiz')" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white focus:border-indigo-500 outline-none">
                 <!-- Fylles med JS avhengig av kategori -->
              </select>
+             <select id="wizSone" class="hidden w-full mt-1.5 bg-slate-950 border border-sky-500/40 rounded-lg px-3 py-2 text-sky-300 font-bold text-sm" title="Sone / region"></select>
           </div>
           <div id="wizDiskerBoks"><label class="block text-xs font-bold text-slate-400 uppercase mb-1">Antall disker</label><input type="number" min="1" id="wizAntallDisker" placeholder="1" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white focus:border-indigo-500 outline-none"></div>
           <div id="wizSiderBoks"><label class="block text-xs font-bold text-slate-400 uppercase mb-1">Antall sider</label><input type="number" id="wizSider" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white focus:border-indigo-500 outline-none"></div>
@@ -1155,7 +1156,7 @@
               <div class="grid grid-cols-2 gap-2">
                 <div>
                   <label class="block font-semibold text-amber-500 uppercase tracking-wider mb-1">💿 Hovedtype</label>
-                  <select id="feltHovedtype" onchange="oppdaterPlassFelt('felt')" class="w-full bg-slate-900 border border-amber-500/40 rounded-lg px-3 py-2 text-amber-300 font-bold"><option value="">Velg type...</option><option value="DVD">DVD</option><option value="Blu-ray">Blu-ray</option><option value="4K UHD">4K UHD</option><option value="3D">3D</option><option value="VHS">VHS</option><option value="LaserDisc">LaserDisc</option><option value="UMD Video">UMD Video</option><option value="Digital">💻 Digital</option></select>
+                  <select id="feltHovedtype" onchange="oppdaterPlassFelt('felt')" class="w-full bg-slate-900 border border-amber-500/40 rounded-lg px-3 py-2 text-amber-300 font-bold"><option value="">Velg type...</option><option value="DVD">DVD</option><option value="Blu-ray">Blu-ray</option><option value="4K UHD">4K UHD</option><option value="3D">3D</option><option value="VHS">VHS</option><option value="LaserDisc">LaserDisc</option><option value="UMD Video">UMD Video</option><option value="Digital">💻 Digital</option></select><select id="feltSone" class="hidden w-full mt-1.5 bg-slate-900 border border-sky-500/40 rounded-lg px-3 py-2 text-sky-300 font-bold text-sm" title="Sone / region"></select>
                 </div>
                 <div><label class="block font-semibold text-slate-400 uppercase tracking-wider mb-1">Antall disker</label><input type="number" min="1" id="feltAntallDisker" placeholder="1" class="w-full bg-slate-900 border border-slate-800 rounded-lg px-3 py-2 text-slate-100" /></div>
               </div>
@@ -1570,11 +1571,14 @@
         const kjor = () => lovnad || (lovnad = (async () => {
             const liste = Array.isArray(verdier) ? verdier : [verdier];
             for (const r of liste) if (r && typeof r === 'object') await flyttBilderIRad(r);
-            if (kjenteKolonner && !kjenteKolonner.has('utlant_til') && liste.some(r => r && ('utlant_til' in r || 'utlant_dato' in r))) {
-                const harUtlan = liste.some(r => r && r.utlant_til);
-                const vask = r => { if (!r || typeof r !== 'object') return r; const k = { ...r }; delete k.utlant_til; delete k.utlant_dato; return k; };
-                verdier = Array.isArray(verdier) ? verdier.map(vask) : vask(verdier);
-                if (harUtlan && !utlanAdvart) { utlanAdvart = true; setTimeout(() => alert("🤝 Utlån kan ikke lagres ennå.\n\nKjør filen supabase_v049_utlan.sql i Supabase (SQL Editor) én gang – så lagres utlånet."), 0); }
+            if (kjenteKolonner) {
+                const mangler = Object.keys(VALGFRIE_KOLONNER).filter(k => !kjenteKolonner.has(k) && liste.some(r => r && k in r));
+                if (mangler.length) {
+                    const vask = r => { if (!r || typeof r !== 'object') return r; const k = { ...r }; mangler.forEach(m => delete k[m]); return k; };
+                    const filer = [...new Set(mangler.filter(m => liste.some(r => r && r[m])).map(m => VALGFRIE_KOLONNER[m]))].filter(f => !advartFiler.has(f));
+                    verdier = Array.isArray(verdier) ? verdier.map(vask) : vask(verdier);
+                    if (filer.length) { filer.forEach(f => advartFiler.add(f)); setTimeout(() => alert("ℹ️ Noen nye felt kan ikke lagres ennå (resten ble lagret).\n\nKjør " + filer.join(' og ') + " i Supabase (SQL Editor) én gang – så lagres de også."), 0); }
+                }
             }
             let q = bygg(verdier);
             for (const [metode, args] of kjede) q = q[metode](...args);
@@ -1658,7 +1662,9 @@
     const delviseRader = new WeakSet();
     let listeKolonner = null;   // kolonnene i tabellen minus de tunge
     let kjenteKolonner = null;  // alle kolonnene i tabellen (når vi vet dem)
-    let utlanAdvart = false;
+    // Felt som krever en SQL-oppdatering i Supabase. Mangler kolonnen, hoppes feltet over i stedet for at lagringen feiler.
+    const VALGFRIE_KOLONNER = { utlant_til: 'supabase_v049_utlan.sql', utlant_dato: 'supabase_v049_utlan.sql', sone: 'supabase_v050_sone.sql' };
+    const advartFiler = new Set();
     async function finnListeKolonner() {
         if (listeKolonner !== null) return listeKolonner;
         const { data, error } = await _opprinneligFrom('samlerbase_data').select('*').limit(1);
@@ -1781,11 +1787,85 @@
         if (digital && !document.querySelector('#digitalePlasserListe option')) { try { byggLagringsplasserListe(); } catch (e) {} }
         l.setAttribute('list', digital ? 'digitalePlasserListe' : 'lagringsPlasserListe');
         l.classList.toggle('border-sky-400', digital);
+        if (byttVerdi) oppdaterSoneValg(hvilken);
     }
     function nullstillPlassFelt(hvilken) {
         const l = document.getElementById((PLASS_SKJEMA[hvilken] || [])[1]);
         if (l) { l.dataset.digital = ''; delete l.dataset.fysisk; }
         oppdaterPlassFelt(hvilken, false);
+        oppdaterSoneValg(hvilken);
+    }
+
+    // ---------- Sone / region for hovedtypen (DVD 0–6, Blu-ray A/B/C, LaserDisc/VHS PAL/NTSC) ----------
+    const SONER = {
+        'DVD':       { etikett: 'Sone', valg: [['2', 'Sone 2 (Europa, Japan)'], ['1', 'Sone 1 (USA, Canada)'], ['3', 'Sone 3 (Sørøst-Asia)'], ['4', 'Sone 4 (Australia, Latin-Amerika)'], ['5', 'Sone 5 (Russland, Afrika, India)'], ['6', 'Sone 6 (Kina)'], ['0', 'Sone 0 / Regionfri (alle)'], ['1/2', 'Sone 1 + 2'], ['2/4', 'Sone 2 + 4']] },
+        'Blu-ray':   { etikett: 'Sone', valg: [['B', 'Sone B (Europa, Afrika, Australia)'], ['A', 'Sone A (Amerika, Japan, Sørøst-Asia)'], ['C', 'Sone C (Kina, Russland, India)'], ['A/B', 'Sone A + B'], ['B/C', 'Sone B + C'], ['A/C', 'Sone A + C'], ['ABC', 'Regionfri (A/B/C)']] },
+        '4K UHD':    { etikett: 'Sone', valg: [['ABC', 'Regionfri (vanligst for 4K)'], ['B', 'Sone B'], ['A', 'Sone A'], ['C', 'Sone C']] },
+        'LaserDisc': { etikett: 'System', valg: [['NTSC', 'NTSC (USA, Japan)'], ['PAL', 'PAL (Europa)']] },
+        'VHS':       { etikett: 'System', valg: [['PAL', 'PAL (Europa)'], ['NTSC', 'NTSC (USA, Japan)'], ['SECAM', 'SECAM (Frankrike, Øst-Europa)']] },
+        'UMD Video': { etikett: 'Sone', valg: [['2', 'Sone 2 (Europa, Japan)'], ['1', 'Sone 1 (USA, Canada)'], ['3', 'Sone 3'], ['4', 'Sone 4'], ['5', 'Sone 5'], ['6', 'Sone 6'], ['ALL', 'Regionfri']] }
+    };
+    SONER['3D'] = SONER['Blu-ray'];
+    const SONE_SKJEMA = { felt: ['feltHovedtype', 'feltSone'], endre: ['endreHovedtype', 'endreSone'], wiz: ['wizFormat', 'wizSone'] };
+    function soneNokkel(type) { return 'samler_sist_sone_' + (innloggetBruker || '') + '_' + type; }
+    // verdi: undefined = behold nåværende (ellers sist brukte for typen), '' = ukjent, ellers den lagrede sonen
+    function oppdaterSoneValg(hvilken, verdi) {
+        const [hId, sId] = SONE_SKJEMA[hvilken] || [];
+        const h = document.getElementById(hId), sel = document.getElementById(sId);
+        if (!h || !sel) return;
+        const type = h.value, def = aktivKategori === 'film' ? SONER[type] : null;
+        if (!def) { sel.classList.add('hidden'); sel.innerHTML = ''; sel.dataset.type = ''; return; }
+        let onsket = verdi;
+        if (onsket === undefined) {
+            onsket = soneForType(sel.dataset.ai || '', type) || (sel.dataset.type === type ? sel.value : '');
+            if (!onsket) { try { onsket = localStorage.getItem(soneNokkel(type)) || ''; } catch (e) {} }
+        }
+        const valg = def.valg.slice();
+        if (onsket && !valg.some(v => v[0] === onsket)) valg.push([onsket, def.etikett + ' ' + onsket]);
+        sel.innerHTML = '<option value="">' + (def.etikett === 'System' ? '📺 System: ukjent' : '🌍 Sone: ukjent') + '</option>' +
+            valg.map(v => '<option value="' + esc(v[0]) + '">' + (def.etikett === 'System' ? '📺 ' : '🌍 ') + esc(v[1]) + '</option>').join('');
+        sel.value = onsket || '';
+        sel.dataset.type = type;
+        sel.classList.remove('hidden');
+    }
+    // Tolker sonen fra bildeanalysen ("Region 2", "B", "A,B", "Region free", "PAL" ...)
+    function normaliserSone(raa) {
+        let t = String(raa || '').toUpperCase().replace(/REGION|SONE|ZONE|CODE|KODE|:/g, ' ').trim();
+        if (!t) return '';
+        if (/FREE|FRI|ALL|ALLE/.test(t)) return 'FRI';
+        const sys = t.match(/PAL|NTSC|SECAM/); if (sys) return sys[0];
+        const tall = [...new Set(t.match(/[0-8]/g) || [])].sort();
+        const bokst = [...new Set((t.replace(/[^ABC\s,\/+&]/g, ' ').match(/\b[ABC]\b|[ABC](?=[\/,+&]|$)/g) || []))].sort();
+        if (bokst.length && !tall.length) return bokst.length === 3 ? 'ABC' : bokst.join('/');
+        if (tall.length && !bokst.length) return tall.includes('0') ? '0' : tall.join('/');
+        return '';
+    }
+    function soneForType(sone, type) {
+        if (!sone || !SONER[type]) return '';
+        const bd = ['Blu-ray', '3D', '4K UHD'].includes(type), dvd = ['DVD', 'UMD Video'].includes(type), sys = ['VHS', 'LaserDisc'].includes(type);
+        if (sone === 'FRI') return bd ? 'ABC' : type === 'UMD Video' ? 'ALL' : dvd ? '0' : '';
+        if (bd && /^(ABC|[ABC](\/[ABC])*)$/.test(sone)) return sone;
+        if (dvd && /^[0-8](\/[0-8])*$/.test(sone)) return sone;
+        if (sys && /^(PAL|NTSC|SECAM)$/.test(sone)) return sone;
+        return '';
+    }
+    function lesSone(hvilken) {
+        const [hId, sId] = SONE_SKJEMA[hvilken] || [];
+        const h = document.getElementById(hId), sel = document.getElementById(sId);
+        if (!h || !sel || sel.classList.contains('hidden') || !SONER[h.value]) return null;
+        const v = sel.value || null;
+        if (v) { try { localStorage.setItem(soneNokkel(h.value), v); } catch (e) {} }
+        return v;
+    }
+    function soneTekst(item) {
+        if (!item || !item.sone) return '';
+        return ['PAL', 'NTSC', 'SECAM'].includes(item.sone) ? ' ' + item.sone : (item.sone === 'ABC' || item.sone === 'ALL' || item.sone === '0' ? ' · Regionfri' : ' · Sone ' + item.sone);
+    }
+    // Formatliste for visning: hovedtypen får sonen bak seg, f.eks. "Blu-ray · Sone B + DVD"
+    function formatMedSone(item, skille) {
+        const f = Array.isArray(item.format) ? item.format.slice() : (item.format ? [item.format] : []);
+        if (f.length && item.sone && item.kategori === 'film') f[0] = f[0] + soneTekst(item);
+        return f.join(skille);
     }
     // Hovedtype Digital krever at man skriver hvor kopien ligger (ikke nødvendig når digital bare er et tillegg til disken)
     function manglerDigitalPlass(hvilken) {
@@ -3166,6 +3246,7 @@
         let valgteFmt = hovedtype ? [hovedtype] : [];
         document.querySelectorAll('#formatValg input:checked').forEach(cb => { if (!valgteFmt.includes(cb.value)) valgteFmt.push(cb.value); });
         nyttElement.format = valgteFmt;
+        if (aktivKategori === 'film') nyttElement.sone = lesSone('felt');
         nyttElement.antall_disker = document.getElementById('feltAntallDisker').value || null;
         nyttElement.skuespillere = document.getElementById('feltSkuespillere').value.trim();
         nyttElement.regissor = document.getElementById('feltRegissor').value.trim();
@@ -3526,6 +3607,7 @@
         const hovedSel = document.getElementById('endreHovedtype');
         hovedSel.value = fmt[0] && [...hovedSel.options].some(o => o.value === fmt[0]) ? fmt[0] : '';
         oppdaterPlassFelt('endre', false);
+        oppdaterSoneValg('endre', item.sone || '');
         document.querySelectorAll('.endreFmtCb').forEach(cb => cb.checked = fmt.slice(1).includes(cb.value));
         document.getElementById('endreAntallDisker').value = item.antall_disker || '';
       }
@@ -3710,6 +3792,7 @@
         const fmtE = hovedtypeE ? [hovedtypeE] : [];
         document.querySelectorAll('.endreFmtCb:checked').forEach(cb => { if (!fmtE.includes(cb.value)) fmtE.push(cb.value); });
         item.format = fmtE;
+        item.sone = lesSone('endre');
         item.antall_disker = document.getElementById('endreAntallDisker').value || null;
         item.skuespillere = document.getElementById('endreSkuespillere').value.trim();
         item.regissor = document.getElementById('endreRegissor').value.trim();
@@ -4199,6 +4282,16 @@
         if (!utFelt.value || utFelt.value.trim().toLowerCase() === 'ukjent') utFelt.value = 'Standard';
         const mt = vaskMediatype(data.mediatype || data.type || '');
         if (mt) document.getElementById('wizMediatype').value = mt;
+        const sone = normaliserSone(data.sone || data.region || data.regionkode || '');
+        if (sone) {
+            const ws = document.getElementById('wizSone');
+            ws.dataset.ai = sone;
+            const wf = document.getElementById('wizFormat');
+            // Ingen hovedtype ennå? Bokstav-sone betyr Blu-ray, PAL/NTSC på film betyr som regel VHS
+            if (!wf.value && /^(ABC|[ABC](\/[ABC])*)$/.test(sone) && [...wf.options].some(o => o.value === 'Blu-ray')) wf.value = 'Blu-ray';
+            oppdaterPlassFelt('wiz', false);
+            oppdaterSoneValg('wiz', soneForType(sone, wf.value) || undefined);
+        }
     }
 
     // Kjører søk + godkjenning mot TMDb for veiviseren. Cover tittel (wizTittel) endres aldri.
@@ -4255,7 +4348,7 @@
             ? 'Baksiden kan gi pris, strekkode, forlag og nummer.'
             : 'Fanger opp lydspor, undertekster, bildeformat og aldersgrense.';
         document.getElementById('wizAarFilm').value = '';
-        document.getElementById('wizFormat').value = ''; nullstillPlassFelt('wiz');
+        document.getElementById('wizFormat').value = ''; delete document.getElementById('wizSone').dataset.ai; nullstillPlassFelt('wiz');
         document.getElementById('wizSider').value = '';
         document.getElementById('wizTekstSpraak').value = '';
         document.getElementById('wizLydSpraak').value = '';
@@ -4450,6 +4543,7 @@
                     if (tekstListe) deler.push('Tekst: ' + tekstListe);
                     if (lydListe) deler.push('Lyd: ' + lydListe);
                     if (data.alder) deler.push('Alder: ' + data.alder);
+                    { const sn = normaliserSone(data.sone || data.region || ''); if (sn) deler.push('Sone: ' + (sn === 'FRI' ? 'Regionfri' : sn)); }
                     if (wizErPakkeModus()) deler.push('📦 Filmer i boksen: ' + wizPakkeFilmer().length);
                     document.getElementById('wizBaksideResultat').innerText = '✅ ' + deler.join('\n');
                 }
@@ -4721,6 +4815,7 @@
 
             document.getElementById('feltHovedtype').value = document.getElementById('wizFormat').value || '';
             oppdaterPlassFelt('felt', false);
+            { const ws = document.getElementById('wizSone'); oppdaterSoneValg('felt', ws.classList.contains('hidden') ? undefined : ws.value); }
             document.getElementById('feltAntallDisker').value = document.getElementById('wizAntallDisker').value || '';
             document.getElementById('feltVerdi').value = document.getElementById('wizKjopsPris').value;
         } else {
@@ -5437,14 +5532,14 @@
                 lokalHtml += flis('Disk nr.', item.disk_nr || 'Ikke oppgitt', 'text-indigo-200');
                 lokalHtml += flis('Pris for boksen', item.pakke_pris ? item.pakke_pris + ' kr' : 'Ikke oppgitt', 'text-emerald-400');
             }
-            lokalHtml += '<div class="bg-slate-950 p-3 rounded border border-slate-800"><span class="block text-[10px] text-slate-500 uppercase tracking-wider">Hovedtype & Tilstand</span><span class="font-bold text-amber-400">' + (item.format && item.format.length > 0 ? item.format.join(', ') : 'Standard') + ' • ' + (item.tilstand || 'Ok') + '</span></div>';
+            lokalHtml += '<div class="bg-slate-950 p-3 rounded border border-slate-800"><span class="block text-[10px] text-slate-500 uppercase tracking-wider">Hovedtype & Tilstand</span><span class="font-bold text-amber-400">' + (item.format && item.format.length > 0 ? esc(formatMedSone(item, ', ')) : 'Standard') + ' • ' + (item.tilstand || 'Ok') + '</span></div>';
             lokalHtml += '<div class="bg-slate-950 p-3 rounded border border-slate-800"><span class="block text-[10px] text-slate-500 uppercase tracking-wider">Sjanger / Rating</span><span class="font-bold text-slate-300">' + (item.sjanger || '-') + ' ⭐ ' + (item.rating || '-') + '</span></div>';
             lokalHtml += '<div class="bg-slate-950 p-3 rounded border border-slate-800"><span class="block text-[10px] text-slate-500 uppercase tracking-wider">Tekstspråk</span><span class="font-bold text-slate-300">' + (item.tekst_spraak || 'Ikke oppgitt') + '</span></div>';
             lokalHtml += '<div class="bg-slate-950 p-3 rounded border border-slate-800"><span class="block text-[10px] text-slate-500 uppercase tracking-wider">Lydspor</span><span class="font-bold text-slate-300">' + (item.lyd_spraak || 'Ikke oppgitt') + '</span></div>';
             lokalHtml += '<div class="bg-slate-950 p-3 rounded border border-slate-800"><span class="block text-[10px] text-slate-500 uppercase tracking-wider">Aldersgrense</span><span class="font-bold text-rose-400">' + (item.alder || '-') + '</span></div>';
             lokalHtml += '<div class="bg-slate-950 p-3 rounded border border-slate-800"><span class="block text-[10px] text-slate-500 uppercase tracking-wider">Strekkode (EAN)</span><span class="font-bold font-mono text-slate-400">' + (item.strekkode || '-') + '</span></div>';
         } else {
-            lokalHtml += '<div class="bg-slate-950 p-3 rounded border border-slate-800"><span class="block text-[10px] text-slate-500 uppercase tracking-wider">Format & Tilstand</span><span class="font-bold text-amber-400">' + (item.format && item.format.length > 0 ? item.format.join(', ') : 'Standard') + ' • ' + (item.tilstand || 'Ok') + '</span></div>';
+            lokalHtml += '<div class="bg-slate-950 p-3 rounded border border-slate-800"><span class="block text-[10px] text-slate-500 uppercase tracking-wider">Format & Tilstand</span><span class="font-bold text-amber-400">' + (item.format && item.format.length > 0 ? esc(formatMedSone(item, ', ')) : 'Standard') + ' • ' + (item.tilstand || 'Ok') + '</span></div>';
             lokalHtml += '<div class="bg-slate-950 p-3 rounded border border-slate-800"><span class="block text-[10px] text-slate-500 uppercase tracking-wider">Strekkode (EAN)</span><span class="font-bold font-mono text-slate-400">' + (item.strekkode || '-') + '</span></div>';
         }
 
@@ -5578,7 +5673,7 @@
             let filmStatus = item.status === 'Har ikke' ? '📝 Ønskeliste' : '✅ I samling';
             let filmLagret = item.lagret ? '📦 ' + item.lagret : '📦 Uspesifisert plass';
             let filmRating = item.rating ? '⭐ ' + item.rating : '⭐ -';
-            let filmFormat = (item.format && item.format.length > 0) ? '💿 ' + (Array.isArray(item.format) ? item.format.join(' + ') : item.format) : '💿 Ukjent type';
+            let filmFormat = (item.format && item.format.length > 0) ? '💿 ' + formatMedSone(item, ' + ') : '💿 Ukjent type';
             if (item.antall_disker && Number(item.antall_disker) > 1) filmFormat += ' (' + item.antall_disker + ' disker)';
             let filmType = item.mediatype === 'Serie' ? '📺 Serie' : '🎬 Film';
             let filmUtgave = item.utgave ? ' | 🏷️ ' + item.utgave : '';
@@ -5640,7 +5735,7 @@
                 let kopiEndreKnapp = erMin ? '<button onclick="apneEndreModal(' + kopi.id + ')" class="text-amber-400 text-[10px] px-2 py-1 border border-slate-800 rounded hover:bg-slate-900 transition">✏️ Endre</button>' : '';
                 let kopiSlettKnapp = erMin ? '<button onclick="slettElement(' + kopi.id + ')" class="text-slate-500 hover:text-rose-400 text-[10px] px-2 py-1 border border-slate-800 rounded hover:bg-slate-900 transition">Slett</button>' : '';
                 
-                let formatTags = kopi.format && kopi.format.length > 0 ? `<span class="bg-blue-500/20 text-blue-400 px-1.5 py-0.5 rounded font-bold">${kopi.format.join(', ')}</span>` : '';
+                let formatTags = kopi.format && kopi.format.length > 0 ? `<span class="bg-blue-500/20 text-blue-400 px-1.5 py-0.5 rounded font-bold">${esc(formatMedSone(kopi, ', '))}</span>` : '';
                 if (kopi.utgave) formatTags += ` <span class="bg-purple-500/20 text-purple-300 px-1.5 py-0.5 rounded font-bold">${esc(kopi.utgave)}</span>`;
                 if (kopi.bildeformat) formatTags += ` <span class="bg-slate-700/40 text-slate-300 px-1.5 py-0.5 rounded">${esc(kopi.bildeformat)}</span>`;
                 
