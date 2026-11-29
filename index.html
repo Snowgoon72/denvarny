@@ -103,6 +103,7 @@
   <!-- DATALIST FOR LAGRINGSPLASSER (Auto-utfylling) -->
   <datalist id="lagringsPlasserListe"></datalist>
   <datalist id="digitalePlasserListe"></datalist>
+  <datalist id="utlantTilListe"></datalist>
 
   <!-- DATALISTER FOR BILDEFORMAT OG UTGAVE (Forslag) -->
   <datalist id="bildeformatListe">
@@ -541,6 +542,15 @@
                 <option value="Ikke relevant">Ikke relevant</option>
               </select>
             </div>
+          </div>
+
+          <div id="endreUtlanBoks" class="bg-orange-500/10 border border-orange-500/40 rounded-lg p-3">
+            <label class="block font-semibold text-orange-300 mb-1">🤝 Lånt ut til</label>
+            <div class="grid grid-cols-1 sm:grid-cols-[1fr_auto] gap-2">
+              <input type="text" id="endreUtlantTil" list="utlantTilListe" autocomplete="off" placeholder="Navn – la stå tomt hvis ikke utlånt" oninput="utlanNavnEndret()" class="w-full min-w-0 bg-slate-900 border border-orange-500/40 rounded-lg px-3 py-2.5 text-base font-bold text-orange-200 focus:border-orange-400 outline-none">
+              <input type="date" id="endreUtlantDato" title="Utlånt siden" class="w-full sm:w-40 bg-slate-900 border border-slate-700 rounded-lg px-3 py-2.5 text-white">
+            </div>
+            <button type="button" id="endreLevertBtn" onclick="document.getElementById('endreUtlantTil').value='';document.getElementById('endreUtlantDato').value='';utlanNavnEndret()" class="hidden mt-2 w-full bg-emerald-600/20 border border-emerald-500/50 text-emerald-200 hover:bg-emerald-600/40 py-2 rounded-lg font-bold text-xs transition">↩️ Levert tilbake (fjern utlån)</button>
           </div>
 
           <div>
@@ -1029,6 +1039,7 @@
               <option value="min_alle">Vis alt</option>
               <option value="min_har">Kun eide</option>
               <option value="min_mangler">Ønskeliste</option>
+              <option value="min_utlant">🤝 Utlånt</option>
             </optgroup>
             <optgroup id="planteMarkedGruppe" label="Plante-Marked">
               <option value="plante_marked">🌱 Til salgs / Bytte / Gis bort</option>
@@ -1412,6 +1423,52 @@
     if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
         window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(e => console.warn('Service worker:', e)));
     }
+
+    // ==========================================
+    // UTLÅN (film, tegneserie, brettspill)
+    // ==========================================
+    function iDag() { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+    function utlanTekst(item) {
+        if (!item || !item.utlant_til) return '';
+        if (item.eier !== innloggetBruker) return 'Utlånt';
+        let t = 'Utlånt til ' + item.utlant_til;
+        if (item.utlant_dato) {
+            const d = new Date(item.utlant_dato + 'T12:00:00');
+            if (!isNaN(d)) {
+                const dager = Math.max(0, Math.round((Date.now() - d.getTime()) / 86400000));
+                t += ' · siden ' + d.toLocaleDateString('nb-NO', { day: 'numeric', month: 'short', year: 'numeric' }) + ' (' + (dager === 0 ? 'i dag' : dager === 1 ? '1 dag' : dager + ' dager') + ')';
+            }
+        }
+        return t;
+    }
+    function utlanMerke(item, liten) {
+        const t = utlanTekst(item);
+        if (!t) return '';
+        const knapp = item.eier === innloggetBruker ? ' <button type="button" onclick="event.stopPropagation();levertTilbake(' + item.id + ')" title="Registrer at den er levert tilbake" class="ml-1 underline text-emerald-300 hover:text-emerald-200">↩️ Levert</button>' : '';
+        return '<span class="merkelapp inline-block bg-orange-500/15 text-orange-300 border border-orange-500/40 px-2 py-0.5 rounded ' + (liten ? 'text-[10px]' : 'text-[11px] mt-1') + ' font-bold">🤝 ' + esc(t) + knapp + '</span>';
+    }
+    function byggUtlantListe() {
+        const navn = [...new Set(database.filter(i => i.eier === innloggetBruker && i.utlant_til).map(i => i.utlant_til.trim()))].sort((a, b) => a.localeCompare(b, 'nb'));
+        const dl = document.getElementById('utlantTilListe');
+        if (dl) dl.innerHTML = navn.map(n => '<option value="' + esc(n) + '">').join('');
+    }
+    function utlanNavnEndret() {
+        const til = document.getElementById('endreUtlantTil').value.trim();
+        const dato = document.getElementById('endreUtlantDato');
+        if (til && !dato.value) dato.value = iDag();
+        if (!til) dato.value = '';
+        document.getElementById('endreLevertBtn').classList.toggle('hidden', !til);
+    }
+    async function levertTilbake(id) {
+        const item = database.find(i => i.id === id);
+        if (!item || !item.utlant_til) return;
+        if (!confirm('Er «' + (item.tittel || 'Uten tittel') + '» levert tilbake fra ' + item.utlant_til + '?')) return;
+        const forrige = { til: item.utlant_til, dato: item.utlant_dato };
+        item.utlant_til = null; item.utlant_dato = null;
+        utforSok();
+        const { error } = await supabaseDb.from('samlerbase_data').update({ utlant_til: null, utlant_dato: null }).eq('id', id);
+        if (error) { item.utlant_til = forrige.til; item.utlant_dato = forrige.dato; utforSok(); alert('🚨 Klarte ikke lagre: ' + supabaseFeil(error)); }
+    }
     let aktivKategori = 'film';
     // "Plante-Marked" i Status-menyen gjelder bare planter (fjernes helt fra menyen for andre kategorier)
     let planteMarkedGruppe = null;
@@ -1513,6 +1570,12 @@
         const kjor = () => lovnad || (lovnad = (async () => {
             const liste = Array.isArray(verdier) ? verdier : [verdier];
             for (const r of liste) if (r && typeof r === 'object') await flyttBilderIRad(r);
+            if (kjenteKolonner && !kjenteKolonner.has('utlant_til') && liste.some(r => r && ('utlant_til' in r || 'utlant_dato' in r))) {
+                const harUtlan = liste.some(r => r && r.utlant_til);
+                const vask = r => { if (!r || typeof r !== 'object') return r; const k = { ...r }; delete k.utlant_til; delete k.utlant_dato; return k; };
+                verdier = Array.isArray(verdier) ? verdier.map(vask) : vask(verdier);
+                if (harUtlan && !utlanAdvart) { utlanAdvart = true; setTimeout(() => alert("🤝 Utlån kan ikke lagres ennå.\n\nKjør filen supabase_v049_utlan.sql i Supabase (SQL Editor) én gang – så lagres utlånet."), 0); }
+            }
             let q = bygg(verdier);
             for (const [metode, args] of kjede) q = q[metode](...args);
             return await q;
@@ -1594,11 +1657,14 @@
     const TUNGE_FELT = ['bakside_bilde', 'ekstra_bilde', 'bruker_bilde', 'episoder'];
     const delviseRader = new WeakSet();
     let listeKolonner = null;   // kolonnene i tabellen minus de tunge
+    let kjenteKolonner = null;  // alle kolonnene i tabellen (når vi vet dem)
+    let utlanAdvart = false;
     async function finnListeKolonner() {
         if (listeKolonner !== null) return listeKolonner;
         const { data, error } = await _opprinneligFrom('samlerbase_data').select('*').limit(1);
         if (error || !data || !data.length) return (listeKolonner = '*');
         const alle = Object.keys(data[0]);
+        kjenteKolonner = new Set(alle);
         const lette = alle.filter(k => !TUNGE_FELT.includes(k));
         return (listeKolonner = lette.length === alle.length ? '*' : lette.join(','));
     }
@@ -3446,6 +3512,10 @@
       document.getElementById('endreStatus').value = item.status || 'Har';
       document.getElementById('endreSynlighet').value = item.synlighet || 'standard';
       document.getElementById('endreKommentar').value = item.kommentar || '';
+      document.getElementById('endreUtlanBoks').classList.toggle('hidden', item.kategori === 'plante');
+      document.getElementById('endreUtlantTil').value = item.utlant_til || '';
+      document.getElementById('endreUtlantDato').value = item.utlant_dato || '';
+      byggUtlantListe(); utlanNavnEndret();
       document.getElementById('endreStrekkode').value = item.strekkode || '';
       {
         const erFilmK = item.kategori === 'film';
@@ -3616,6 +3686,11 @@
       item.status = document.getElementById('endreStatus').value;
       item.synlighet = document.getElementById('endreSynlighet').value;
       item.kommentar = document.getElementById('endreKommentar').value.trim();
+      if (item.kategori !== 'plante') {
+          const til = document.getElementById('endreUtlantTil').value.trim();
+          item.utlant_til = til || null;
+          item.utlant_dato = til ? (document.getElementById('endreUtlantDato').value || iDag()) : null;
+      }
       item.strekkode = document.getElementById('endreStrekkode').value.replace(/\s/g, '');
 
       const nyttBilde = document.getElementById('endreNyttBildeBase64').value;
@@ -5292,6 +5367,7 @@
         if (item.kategori === 'film' && item.imdb_tittel) document.getElementById('detSub').innerText += ' | IMDb: ' + item.imdb_tittel;
 
         let lokalHtml = '<div class="grid grid-cols-2 gap-4">';
+        if (item.utlant_til) lokalHtml += '<div class="col-span-2">' + utlanMerke(item) + '</div>';
         
         const k = bildeKilder(item);
         const bildeKort = (url, etikett) => '<div class="flex-1 min-w-[140px]"><span class="block text-[10px] text-slate-500 uppercase tracking-wider mb-1">' + etikett + '</span><a href="' + url + '" target="_blank" title="Klikk for stor versjon"><img src="' + url + '" class="w-full h-40 sm:h-48 object-cover rounded-xl border border-slate-700 shadow-lg hover:opacity-90 transition cursor-pointer"></a></div>';
@@ -5523,6 +5599,13 @@
             metaTekst = esc('År: ' + (item.aar || '-') + (item.lagret ? ' | 📦 ' + item.lagret : ''));
         }
 
+        // Utlån: ett eksemplar → merke med navn/dato, flere → "1 av 3 utlånt"
+        let utlanKortMerke = '';
+        const utlante = gruppe.filter(x => x.utlant_til);
+        if (utlante.length && antallKopier === 1) utlanKortMerke = '<div>' + utlanMerke(item) + '</div>';
+        else if (utlante.length) utlanKortMerke = '<div><span class="merkelapp inline-block mt-1 bg-orange-500/15 text-orange-300 border border-orange-500/40 px-2 py-0.5 rounded text-[11px] font-bold">🤝 ' + utlante.length + ' av ' + antallKopier + ' utlånt' + (erMin ? ' (' + esc([...new Set(utlante.map(x => x.utlant_til))].join(', ')) + ')' : '') + '</span></div>';
+        if (utlante.length) rad.classList.add('border-l-4', 'border-l-orange-500');
+
         let pakkeMerke = '';
         if (item.pakke_id) {
             const medl = pakkeMedlemmer(item.pakke_id);
@@ -5542,6 +5625,7 @@
                   '<a href="' + linkUrl + '" target="_blank" class="truncate flex-1 group block hover:opacity-80 transition">' + tittelString + tittelSub + '</a>' + eierBadge +
                 '</div>' +
                 '<div class="text-[11px] text-slate-400 mt-1">' + metaTekst + '</div>' +
+                utlanKortMerke +
                 pakkeMerke +
               '</div>' +
             '</div>' + adminKnapper +
@@ -5564,6 +5648,7 @@
                    '<div class="text-xs text-slate-300 w-full flex-1">' +
                      '<div class="flex justify-between items-center mb-1"><span class="font-bold text-amber-500">Eksemplar ' + (index+1) + '</span><span class="text-[9px] font-mono text-slate-500 bg-slate-950 px-1 rounded border border-slate-800">ID: ' + kopi.id + '</span></div>' +
                      '<div class="flex flex-wrap items-center gap-2 mt-1">Tilstand: <span class="text-white">' + (kopi.tilstand || 'Ok') + '</span> | Lagret: <span class="text-white">' + (kopi.lagret || 'Ikke oppgitt') + '</span> ' + formatTags + '</div>' +
+                     (kopi.utlant_til ? '<div class="mt-1">' + utlanMerke(kopi, true) + '</div>' : '') +
                      (kopi.kommentar ? '<div class="mt-1.5 italic text-[10px] text-slate-400 bg-slate-950/50 p-1.5 rounded">💬 ' + kopi.kommentar + '</div>' : '') +
                    '</div>' +
                    '<div class="flex gap-1 shrink-0">' + kopiEndreKnapp + kopiOppdaterKnapp + kopiSlettKnapp + '</div>' +
@@ -5781,6 +5866,7 @@
             if (!visesEier(item.eier)) return false;
             if (filt === 'min_har' && item.status !== 'Har') return false;
             if (filt === 'min_mangler' && item.status !== 'Har ikke') return false;
+            if (filt === 'min_utlant' && !(item.utlant_til && item.eier === innloggetBruker)) return false;
         }
         const fritekst = ((item.tittel||'') + ' ' + typerFor(item).join(' ') + ' ' + (item.skuespillere||'') + ' ' + (item.regissor||'') + ' ' + (item.produksjonsland||'') + ' ' + (item.pakke_navn||'') + ' ' + (item.imdb_tittel||'') + ' ' + (item.utgave||'') + ' ' + (item.kommentar||'') + ' ' + (item.tittel_eng||'') + ' ' + (item.tittel_orig||'') + ' ' + (item.sjanger||'') + ' ' + (item.bladserie||'') + ' ' + (item.forfatter||'') + ' ' + (item.oversatt_av||'') + ' ' + (item.forlag||'') + ' ' + (item.eier||'')).toLowerCase();
         return fritekst.includes(q);
