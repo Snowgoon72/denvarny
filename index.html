@@ -387,6 +387,7 @@
                 <div><label class="block font-semibold text-slate-400 mb-1">Opplag</label><input type="text" id="endreOpplag" placeholder="F.eks. 1. opplag" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-white" /></div>
                 <div><label class="block font-semibold text-slate-400 mb-1">Språk</label><input type="text" id="endreSpraak" list="spraakListe" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-white" /></div>
                 <div><label class="block font-semibold text-slate-400 mb-1">Utgitt i land</label><input type="text" id="endreLand" list="landListe" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-white" /></div>
+                <button type="button" onclick="sokTegneserieInteraktiv('endre')" class="col-span-2 w-full mt-1 bg-sky-600/20 border border-sky-500/50 text-sky-200 hover:bg-sky-600/40 py-2 rounded-lg font-bold text-xs transition">🔎 Søk opp info (Nasjonalbiblioteket / GCD)</button>
             </div>
 
             <!-- Plante felter -->
@@ -715,6 +716,30 @@
     </div>
   </div>
 
+  <!-- TEGNESERIE-SØK: rediger søket (NB / GCD) før og etter søk -->
+  <div id="tegneSokModal" class="hidden fixed inset-0 bg-slate-950/95 backdrop-blur z-[230] flex items-center justify-center p-4">
+    <div class="bg-slate-900 p-5 rounded-2xl border border-sky-800/60 max-w-md w-full shadow-2xl max-h-[90vh] overflow-y-auto">
+      <h3 class="font-black text-sky-300 text-base mb-1">🔎 Søk i Nasjonalbiblioteket / GCD</h3>
+      <p id="tegneSokTekst" class="text-xs text-slate-400 mb-3 whitespace-pre-line"></p>
+      <label class="block text-[10px] font-bold text-slate-400 uppercase mb-1">Bladserie / tittel det søkes på</label>
+      <input id="tegneSokOrd" type="text" autocomplete="off" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2.5 text-white mb-3" onkeydown="if(event.key==='Enter'){event.preventDefault();lukkTegneSok('sok');}">
+      <div class="grid grid-cols-2 gap-2 mb-3">
+        <div><label class="block text-[10px] font-bold text-slate-400 uppercase mb-1">Nummer</label><input id="tegneSokNr" type="text" autocomplete="off" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2.5 text-white" onkeydown="if(event.key==='Enter'){event.preventDefault();lukkTegneSok('sok');}"></div>
+        <div><label class="block text-[10px] font-bold text-slate-400 uppercase mb-1">År</label><input id="tegneSokAar" type="number" autocomplete="off" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2.5 text-white" onkeydown="if(event.key==='Enter'){event.preventDefault();lukkTegneSok('sok');}"></div>
+      </div>
+      <label class="block text-[10px] font-bold text-slate-400 uppercase mb-1">Strekkode / ISBN (valgfri)</label>
+      <input id="tegneSokKode" type="text" inputmode="numeric" autocomplete="off" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2.5 text-white mb-1" onkeydown="if(event.key==='Enter'){event.preventDefault();lukkTegneSok('sok');}">
+      <p class="text-[10px] text-slate-500 mb-3">Med strekkode søkes det på den først, deretter på bladserie + nummer + år. Tomt nummer eller år gir bredere søk.</p>
+      <div id="tegneSokResultat" class="hidden bg-emerald-500/10 border border-emerald-500/40 rounded-lg p-3 mb-3 text-xs text-emerald-200 whitespace-pre-line"></div>
+      <div class="flex gap-2">
+        <button type="button" onclick="lukkTegneSok('avbryt')" class="flex-1 bg-slate-800 hover:bg-slate-700 text-slate-300 py-2.5 rounded-lg border border-slate-700 font-bold text-sm transition">Hopp over</button>
+        <button type="button" id="tegneSokSokBtn" onclick="lukkTegneSok('sok')" class="flex-1 bg-sky-600 hover:bg-sky-500 text-white py-2.5 rounded-lg font-black text-sm transition">🔎 Søk</button>
+      </div>
+      <button type="button" id="tegneSokBrukBtn" onclick="lukkTegneSok('bruk')" class="hidden w-full mt-2 bg-emerald-600 hover:bg-emerald-500 text-white py-2.5 rounded-lg font-black text-sm transition">✅ Bruk denne infoen</button>
+      <p class="text-[10px] text-slate-500 mt-2">Data fra Grand Comics Database (comics.org) er lisensiert CC BY-SA 4.0.</p>
+    </div>
+  </div>
+
   <!-- ADMIN-MODAL -->
   <div id="adminModal" class="hidden fixed inset-0 bg-slate-950/95 backdrop-blur z-[160] flex flex-col items-center justify-center p-4">
     <div class="bg-slate-900 p-6 rounded-2xl border border-rose-900/50 max-w-lg w-full shadow-2xl relative flex flex-col max-h-[90vh]">
@@ -857,7 +882,7 @@
                   <div><label class="block text-xs font-bold text-slate-400 uppercase mb-1">Språk</label><input type="text" id="wizSpraak" list="spraakListe" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white focus:border-indigo-500 outline-none"></div>
                   <div><label class="block text-xs font-bold text-slate-400 uppercase mb-1">Utgitt i land</label><input type="text" id="wizLand" list="landListe" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white focus:border-indigo-500 outline-none"></div>
               </div>
-              <button type="button" onclick="wizSokTegneserieInfo()" class="w-full mt-3 bg-sky-600/20 border border-sky-500/50 text-sky-200 hover:bg-sky-600/40 py-2.5 rounded-lg font-bold text-sm transition">🔎 Søk opp info (Nasjonalbiblioteket / GCD)</button>
+              <button type="button" onclick="sokTegneserieInteraktiv('wiz')" class="w-full mt-3 bg-sky-600/20 border border-sky-500/50 text-sky-200 hover:bg-sky-600/40 py-2.5 rounded-lg font-bold text-sm transition">🔎 Søk opp info (Nasjonalbiblioteket / GCD)</button>
               <p id="wizSokInfoResultat" class="text-sky-300 text-xs font-bold mt-2 whitespace-pre-line"></p>
               <p class="text-[10px] text-slate-500 mt-1">Data fra Grand Comics Database (comics.org) er lisensiert CC BY-SA 4.0.</p>
           </div>
@@ -1811,17 +1836,124 @@
         } catch (e) { return null; }
     }
 
-    // Knapp i veiviseren: søk på bladserie + nummer når feltene er fylt ut
-    async function wizSokTegneserieInfo() {
-        const serie = document.getElementById('wizBladserie').value.trim() || document.getElementById('wizTittel').value.trim();
-        const res = document.getElementById('wizSokInfoResultat');
-        if (!serie) { res.innerText = 'Skriv inn bladserie først.'; return; }
-        res.innerText = 'Søker i Nasjonalbiblioteket og GCD...';
-        const info = await hentTegneserieInfo({ sokeord: serie, nr: document.getElementById('wizNummer').value.trim(), aar: document.getElementById('wizAar').value.trim() });
-        if (!info) { res.innerText = 'Fant ingenting. Prøv uten nummer, eller ta et extra bilde av utgivelsesinfoen.'; return; }
-        const funnet = fyllTegneserieFraAi(info, 'wiz');
-        res.innerText = '✅ ' + info.kilder.join(' + ') + (funnet.length ? '\n' + funnet.join(' · ') : '\n(alle felt var allerede fylt ut)');
+    // ==========================================
+    // TEGNESERIE-SØK MED MULIGHET TIL Å ENDRE SØKET (som for film)
+    // ==========================================
+    let tegneSokResolver = null;
+    function aapneTegneSok(st) {
+        skjulLaster();
+        return new Promise(resolve => {
+            if (tegneSokResolver) tegneSokResolver({ handling: 'avbryt' });
+            tegneSokResolver = resolve;
+            document.getElementById('tegneSokTekst').innerText = st.tekst || '';
+            document.getElementById('tegneSokOrd').value = st.sokeord || '';
+            document.getElementById('tegneSokNr').value = st.nr || '';
+            document.getElementById('tegneSokAar').value = st.aar || '';
+            document.getElementById('tegneSokKode').value = st.kode || '';
+            const res = document.getElementById('tegneSokResultat');
+            res.classList.toggle('hidden', !st.resultatTekst);
+            res.innerText = st.resultatTekst || '';
+            document.getElementById('tegneSokBrukBtn').classList.toggle('hidden', !st.info);
+            document.getElementById('tegneSokSokBtn').innerText = st.harSokt ? '🔎 Søk på nytt' : '🔎 Søk';
+            document.getElementById('tegneSokModal').classList.remove('hidden');
+            setTimeout(() => { const f = document.getElementById('tegneSokOrd'); f.focus(); f.select(); }, 50);
+        });
     }
+    function lukkTegneSok(handling) {
+        const felter = {
+            sokeord: document.getElementById('tegneSokOrd').value.trim(),
+            nr: document.getElementById('tegneSokNr').value.trim(),
+            aar: document.getElementById('tegneSokAar').value.trim(),
+            kode: document.getElementById('tegneSokKode').value.replace(/[^0-9Xx]/g, '')
+        };
+        if (handling === 'sok' && !felter.sokeord && !felter.kode) { document.getElementById('tegneSokOrd').focus(); return; }
+        document.getElementById('tegneSokModal').classList.add('hidden');
+        const r = tegneSokResolver; tegneSokResolver = null;
+        if (r) r({ handling, ...felter });
+    }
+    // Feltnavn per skjema: wiz = veiviseren, felt = manuelt skjema, endre = redigeringsvinduet
+    function tegneSokFelt(prefiks) {
+        return {
+            serie: prefiks + 'Bladserie', tittel: prefiks + 'Tittel', nr: prefiks + 'Nummer',
+            aar: prefiks + 'Aar', kode: prefiks + 'Strekkode'
+        };
+    }
+    function tegneSokVerdi(id) { const el = document.getElementById(id); return el ? String(el.value || '').trim() : ''; }
+    // Beskriver hva som ble funnet, og hva som faktisk fylles ut (bare tomme felt fylles)
+    function tegneSokOppsummering(info, prefiks) {
+        const etiketter = [['bladserie', 'Bladserie', 'Bladserie'], ['tittel', 'Tittel', 'Tittel'], ['nr', 'Nr', 'Nummer'], ['aar', 'År', 'Aar'],
+            ['forfatter', 'Skrevet av', 'Forfatter'], ['oversatt_av', 'Oversatt av', 'OversattAv'], ['forlag', 'Forlag', 'Forlag'],
+            ['opplag', 'Opplag', 'Opplag'], ['spraak', 'Språk', 'Spraak'], ['land', 'Land', 'Land'], ['antall_sider', 'Sider', prefiks === 'wiz' ? 'Sider' : 'AntallSider']];
+        const linjer = [];
+        etiketter.forEach(([k, navn, suf]) => {
+            let v = info[k]; if (Array.isArray(v)) v = v.join(', ');
+            v = v == null ? '' : String(v).trim(); if (!v) return;
+            const harFra = k === 'tittel' ? '' : tegneSokVerdi(prefiks + suf);
+            const merke = !harFra ? '+ ' : (harFra.toLowerCase() === v.toLowerCase() ? '✓ ' : '• ');
+            linjer.push(merke + navn + ': ' + v + (merke === '• ' ? '  (beholder «' + harFra + '»)' : ''));
+        });
+        return '✅ Funnet i ' + (info.kilder || []).join(' + ') + '\n' + linjer.join('\n') +
+            '\n\n+ fylles ut · ✓ stemmer allerede · • annen verdi i skjemaet, beholdes';
+    }
+    async function kjorTegneserieSok(f) {
+        let info = null;
+        if (f.kode) info = await hentTegneserieInfo({ strekkode: f.kode, nr: f.nr, aar: f.aar });
+        if (!info && f.sokeord) info = await hentTegneserieInfo({ sokeord: f.sokeord, nr: f.nr, aar: f.aar });
+        return info;
+    }
+    /**
+     * Viser søket (bladserie, nummer, år, strekkode) slik at det kan rettes før søk,
+     * søker i NB/GCD, viser treffet og fyller ut tomme felt når du trykker «Bruk».
+     * auto=true brukes når veiviseren lagrer og ingen har søkt ennå.
+     * Returnerer info-objektet, eller null hvis du hopper over.
+     */
+    async function sokTegneserieInteraktiv(prefiks, auto = false) {
+        const id = tegneSokFelt(prefiks);
+        const st = {
+            sokeord: tegneSokVerdi(id.serie) || tegneSokVerdi(id.tittel),
+            nr: tegneSokVerdi(id.nr), aar: tegneSokVerdi(id.aar), kode: tegneSokVerdi(id.kode).replace(/[^0-9Xx]/g, ''),
+            tekst: (auto ? 'Tegneserien er ikke slått opp ennå.\n' : '') + 'Sjekk og rett det som søkes på. Nummer og år kan fjernes for et bredere søk.',
+            info: null, resultatTekst: '', harSokt: false
+        };
+        // Har vi nok til å søke med en gang, søker vi først og viser treffet (som for film)
+        if (st.sokeord || st.kode) {
+            visLaster('Søker i Nasjonalbiblioteket og GCD...', st.sokeord || st.kode);
+            st.info = await kjorTegneserieSok(st);
+            skjulLaster();
+            st.harSokt = true;
+            st.resultatTekst = st.info ? tegneSokOppsummering(st.info, prefiks) : '';
+            if (!st.info) st.tekst = 'Fant ingenting på «' + [st.sokeord, st.nr && 'nr ' + st.nr, st.aar].filter(Boolean).join(' ') + '».\nEndre søket, f.eks. fjern nummer eller år, eller rett bladserien.';
+        }
+        while (true) {
+            const svar = await aapneTegneSok(st);
+            if (svar.handling === 'avbryt') { if (prefiks === 'wiz') wizTegneserieSokt = true; return null; }
+            if (svar.handling === 'bruk' && st.info) {
+                // Rettede søkefelt skrives tilbake til skjemaet (bare hvis de var tomme eller ble endret her)
+                const settHvis = (elId, v) => { const el = document.getElementById(elId); if (el && v) el.value = v; };
+                if (svar.sokeord && !tegneSokVerdi(id.serie)) settHvis(id.serie, svar.sokeord);
+                settHvis(id.nr, svar.nr); settHvis(id.aar, svar.aar);
+                if (svar.kode && !tegneSokVerdi(id.kode)) settHvis(id.kode, svar.kode);
+                if (!tegneSokVerdi(id.tittel)) settHvis(id.tittel, st.info.tittel || st.info.bladserie || svar.sokeord);
+                fyllTegneserieFraAi(st.info, prefiks);
+                if (prefiks === 'wiz') {
+                    wizTegneserieSokt = true;
+                    const r = document.getElementById('wizSokInfoResultat'); if (r) r.innerText = '✅ Fylt ut fra ' + st.info.kilder.join(' + ');
+                }
+                return st.info;
+            }
+            // Nytt søk med det som står i vinduet
+            Object.assign(st, { sokeord: svar.sokeord, nr: svar.nr, aar: svar.aar, kode: svar.kode });
+            visLaster('Søker i Nasjonalbiblioteket og GCD...', st.sokeord || st.kode);
+            st.info = await kjorTegneserieSok(st);
+            skjulLaster();
+            st.harSokt = true;
+            st.resultatTekst = st.info ? tegneSokOppsummering(st.info, prefiks) : '';
+            st.tekst = st.info ? 'Stemmer dette? Trykk «Bruk», eller endre søket og søk på nytt.'
+                : 'Fant ingenting på «' + [st.sokeord, st.nr && 'nr ' + st.nr, st.aar].filter(Boolean).join(' ') + '».\nEndre søket, f.eks. fjern nummer eller år, eller rett bladserien.';
+        }
+    }
+    // Beholdt for eldre kall
+    function wizSokTegneserieInfo() { return sokTegneserieInteraktiv('wiz'); }
     function hovedBilde(item) {
         const b = bildeKilder(item);
         if (b.cover) return { url: b.cover, kilde: 'Cover' };
@@ -3779,6 +3911,7 @@
     let wizAktivtSteg = 0;
     const wizMaxSteg = 7;
     let wizErAktiv = false;
+    let wizTegneserieSokt = false; // true når tegneserien er slått opp (eller søket ble hoppet over) i veiviseren
     let wizTmdbDetaljer = null;   // TMDb-treffet som er valgt/godkjent i veiviseren
     let wizKjenteDetaljer = {};   // kjente IMDb-detaljer for pakkefilmer (fra egen database), nøkkel = normalisert tittel
 
@@ -4010,6 +4143,7 @@
         wizAktivtSteg = 0;
         wizErAktiv = true;
         
+        wizTegneserieSokt = false;
         wizTmdbDetaljer = null;
         wizKjenteDetaljer = {};
         wizKjenteValg = {};
@@ -4449,6 +4583,7 @@
                 if (info) {
                     if (!document.getElementById('wizTittel').value) document.getElementById('wizTittel').value = info.tittel || info.bladserie || '';
                     fyllTegneserieFraAi(info, 'wiz');
+                    wizTegneserieSokt = true;
                     treffNavn = (info.tittel || info.bladserie || '') + '\n📚 ' + info.kilder.join(' + ');
                 }
                 // 2) Google Books fyller hullene (mest for ISBN)
@@ -4541,6 +4676,9 @@
             fyllSkjemaFraTmdb(wizTmdbDetaljer);
         } else if (aktivKategori === 'film' && document.getElementById('feltTittel').value) {
             await simulerApiOppslag(document.getElementById('feltTittel').value, false, document.getElementById('feltAar').value);
+        } else if (aktivKategori === 'tegneserie' && !wizTegneserieSokt &&
+                   (document.getElementById('feltBladserie').value.trim() || document.getElementById('feltTittel').value.trim() || document.getElementById('feltStrekkode').value.trim())) {
+            try { await sokTegneserieInteraktiv('felt', true); } catch (e) { console.error(e); }
         }
 
         if (!document.getElementById('feltTittel').value.trim()) {
@@ -5103,6 +5241,10 @@
           } else if (kat === 'film') {
               btnAngre.innerText = "🔙 Feil film? Velg en annen";
               btnAngre.onclick = sokEtterFilmAlternativer;
+              btnAngre.style.display = 'block';
+          } else if (kat === 'tegneserie') {
+              btnAngre.innerText = "🔎 Søk opp info (NB / GCD)";
+              btnAngre.onclick = () => sokTegneserieInteraktiv('felt');
               btnAngre.style.display = 'block';
           } else {
               btnAngre.style.display = 'none';
