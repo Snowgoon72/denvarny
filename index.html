@@ -2243,7 +2243,7 @@
         const erSerie = type === 'Serie';
         const base = 'https://api.themoviedb.org/3/' + (erSerie ? 'tv' : 'movie') + '/' + id;
         const [no, en] = await Promise.all([
-            fetch(base + '?language=no-NO&append_to_response=external_ids,' + (erSerie ? 'aggregate_credits' : 'credits'), tmdbOptions()).then(r => r.json()),
+            fetch(base + '?language=no-NO&append_to_response=external_ids,' + (erSerie ? 'aggregate_credits,content_ratings' : 'credits,release_dates'), tmdbOptions()).then(r => r.json()),
             fetch(base + '?language=en-US', tmdbOptions()).then(r => r.json())
         ]);
         const imdbId = no.imdb_id || (no.external_ids && no.external_ids.imdb_id) || '';
@@ -2260,8 +2260,22 @@
             imdbUrl: imdbId ? 'https://www.imdb.com/title/' + imdbId + '/' : '',
             sjanger: sjangre,
             poster: poster ? 'https://image.tmdb.org/t/p/w500' + poster : '',
+            alder: norskAldersgrense(no, erSerie),
             ...personerOgLand(no, erSerie)
         };
+    }
+    // Norsk aldersgrense fra TMDb (Medietilsynet): "A", "6", "9", "12", "15", "18". Tom hvis ikke registrert.
+    function norskAldersgrense(d, erSerie) {
+        try {
+            let k = '';
+            if (erSerie) k = ((d.content_ratings && d.content_ratings.results) || []).find(r => r.iso_3166_1 === 'NO')?.rating || '';
+            else {
+                const no = ((d.release_dates && d.release_dates.results) || []).find(r => r.iso_3166_1 === 'NO');
+                k = ((no && no.release_dates) || []).map(r => r.certification).find(c => c && c.trim()) || '';
+            }
+            k = String(k).trim().toUpperCase();
+            return /^(A|6|7|9|11|12|15|18)$/.test(k) ? k : '';
+        } catch (e) { return ''; }
     }
     // Skuespillere, regissør, produsent og produksjonsland fra TMDb-svaret
     function landNavn(kode) {
@@ -2558,8 +2572,8 @@
     // Fyller hovedskjemaet med TMDb-data. Cover tittel (feltTittel) røres ALDRI.
     function fyllSkjemaFraTmdb(d) {
         if (!d) return;
-        document.getElementById('feltTittelEng').value = d.tittelEn || '';
-        document.getElementById('feltTittelOrig').value = d.orig || '';
+        if (d.tittelEn) document.getElementById('feltTittelEng').value = d.tittelEn;
+        if (d.orig) document.getElementById('feltTittelOrig').value = d.orig;
         document.getElementById('feltImdbTittel').value = imdbTittelFra(d);
         if (d.aar) document.getElementById('feltAar').value = d.aar;
         document.getElementById('feltRating').value = d.rating || '';
@@ -2567,7 +2581,7 @@
         if (d.sjanger) document.getElementById('feltSjanger').value = d.sjanger;
         document.getElementById('feltImdbBilde').value = d.poster || '';
         document.getElementById('feltMediatype').value = d.type || 'Film';
-        [['skuespillere', 'feltSkuespillere'], ['regissor', 'feltRegissor'], ['produsent', 'feltProdusent'], ['produksjonsland', 'feltProduksjonsland']]
+        [['skuespillere', 'feltSkuespillere'], ['regissor', 'feltRegissor'], ['produsent', 'feltProdusent'], ['produksjonsland', 'feltProduksjonsland'], ['alder', 'feltAlder']]
             .forEach(([k, id]) => { if (d[k]) document.getElementById(id).value = d[k]; });
         oppdaterRegBilder();   // viser ditt cover + bakside + IMDb-plakaten side om side
     }
@@ -2586,7 +2600,7 @@
             if (erTmdbBilde(item.cover)) item.cover = '';   // flytter gammel TMDb-plakat ut av cover-feltet
         }
         item.mediatype = d.type || item.mediatype || 'Film';
-        ['skuespillere', 'regissor', 'produsent', 'produksjonsland'].forEach(k => { if (d[k]) item[k] = d[k]; });
+        ['skuespillere', 'regissor', 'produsent', 'produksjonsland', 'alder'].forEach(k => { if (d[k]) item[k] = d[k]; });
     }
 
     async function hentAlleFraSkyen(tabell) {
@@ -4281,7 +4295,7 @@
         if (!bfFelt.value) bfFelt.value = 'Ukjent';
         if (!utFelt.value || utFelt.value.trim().toLowerCase() === 'ukjent') utFelt.value = 'Standard';
         const mt = vaskMediatype(data.mediatype || data.type || '');
-        if (mt) document.getElementById('wizMediatype').value = mt;
+        if (mt && !wizTmdbDetaljer) document.getElementById('wizMediatype').value = mt;   // IMDb-treff vinner
         // LaserDisc: ordet "Laser" et sted på omslaget, eller PAL/NTSC uten annen disk-type
         if (aktivKategori === 'film') {
             const wf = document.getElementById('wizFormat');
@@ -4318,6 +4332,7 @@
         document.getElementById('wizTittelEng').value = d.tittelEn || '';
         document.getElementById('wizTittelOrig').value = d.orig || document.getElementById('wizTittelOrig').value;
         document.getElementById('wizMediatype').value = d.type;
+        if (d.alder) document.getElementById('wizAlder').value = d.alder;
         return d;
     }
 
@@ -4535,14 +4550,14 @@
                 }
             } else {
                 document.getElementById('wizBaksideResultat').innerText = "✅ Suksess! Fant data.";
-                if (data.alder) document.getElementById('wizAlder').value = data.alder;
+                if (data.alder && !(wizTmdbDetaljer && wizTmdbDetaljer.alder)) document.getElementById('wizAlder').value = data.alder;
                 // Alle tekst- og lydspråk fra baksiden (AI kan svare med tekst eller liste)
                 const tekstListe = formaterSpraakListe(data.tekst || data.undertekster || data.subtitles || data.tekst_spraak);
                 const lydListe = formaterSpraakListe(data.lyd || data.lydspor || data.audio || data.lyd_spraak, true);
                 if (tekstListe) document.getElementById('wizTekstSpraak').value = tekstListe;
                 if (lydListe) document.getElementById('wizLydSpraak').value = lydListe;
                 // Legger til årstall fra back-cover (hvis funnet):
-                if (data.aar) { document.getElementById('wizAarFilm').value = data.aar; document.getElementById('wizAar').value = data.aar; }
+                if (data.aar && !(wizTmdbDetaljer && wizTmdbDetaljer.aar)) { document.getElementById('wizAarFilm').value = data.aar; document.getElementById('wizAar').value = data.aar; }
                 if (data.format && !document.getElementById('wizFormat').value) { document.getElementById('wizFormat').value = vaskFormatVerdi(data.format); document.getElementById('wizFormat').dataset.ai = '1'; oppdaterPlassFelt('wiz'); }
                 if (data.tittel_orig && !document.getElementById('wizTittelOrig').value) document.getElementById('wizTittelOrig').value = data.tittel_orig;
                 if (aktivKategori === 'film') {
@@ -4670,6 +4685,7 @@
                 if (d.aar) document.getElementById('wizAarFilm').value = d.aar;
                 document.getElementById('wizTittelEng').value = d.tittelEn || document.getElementById('wizTittelEng').value;
                 document.getElementById('wizMediatype').value = d.type;
+                if (d.alder) document.getElementById('wizAlder').value = d.alder;
             } else {
                 await wizKobleTilTmdb(item.imdb_tittel || item.tittel);
             }
