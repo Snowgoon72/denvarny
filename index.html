@@ -665,9 +665,10 @@
     <div class="bg-slate-900 p-5 rounded-2xl border border-slate-700 max-w-md w-full shadow-2xl">
       <h2 class="text-lg font-black text-amber-400 mb-1">🔍 Gå gjennom usikre treff <span id="usikreAntall" class="text-sm text-slate-400"></span></h2>
       <p class="text-xs text-slate-400 mb-3">Disse fant jeg ikke med nøyaktig samme navn i TMDb. Velg riktig film for hver – eller «uten IMDb-kobling».</p>
+      <p id="usikreAuto" class="text-[11px] text-emerald-300 mb-2"></p>
       <div id="usikreListe" class="space-y-2 overflow-y-auto max-h-[55vh] pr-1"></div>
       <div class="flex gap-2 mt-4 pt-3 border-t border-slate-800">
-        <button type="button" onclick="lukkUsikre(false)" class="flex-1 bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs py-2.5 rounded-lg border border-slate-700 font-bold transition">Hopp over alle (uten IMDb)</button>
+        <button type="button" onclick="lukkUsikre(false)" class="flex-1 bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs py-2.5 rounded-lg border border-slate-700 font-bold transition">✖ Avbryt – lagre boksen uten IMDb</button>
         <button type="button" onclick="lukkUsikre(true)" class="flex-1 bg-emerald-600 hover:bg-emerald-500 text-white text-sm py-2.5 rounded-lg font-black transition">✓ Lagre med valgene</button>
       </div>
     </div>
@@ -4189,13 +4190,15 @@
 
     // ---------- Gå gjennom usikre treff samlet ----------
     let usikreResolver = null, usikreForslag = [];
-    async function visUsikreListe(titler) {
+    async function visUsikreListe(titler, antallAutomatisk = 0) {
         visLaster("Henter forslag for usikre treff...", titler.length + ' filmer');
-        const forslag = await Promise.all(titler.map(t => tmdbSok(t, '', 'Film').then(r => r.slice(0, 20)).catch(() => [])));
+        const sokType = (document.getElementById('wizMediatype') || {}).value === 'Serie' ? 'Serie' : 'Film';
+        const forslag = await Promise.all(titler.map(t => tmdbSok(t, '', sokType).then(r => r.slice(0, 20)).catch(() => [])));
         skjulLaster();
         return new Promise(resolve => {
             usikreResolver = resolve; usikreForslag = forslag;
             document.getElementById('usikreAntall').innerText = '(' + titler.length + ')';
+            document.getElementById('usikreAuto').innerText = antallAutomatisk ? '✅ ' + antallAutomatisk + ' andre ble funnet automatisk. Trykker du Avbryt, lagres hele boksen uten IMDb – også de.' : '';
             document.getElementById('usikreListe').innerHTML = titler.map((t, i) => {
                 const valg = forslag[i].map((f, k) => '<option value="' + k + '">' + esc(f.tittel) + ' (' + ((f.dato || '').substring(0, 4) || '?') + ') ⭐ ' + (f.rating ? Number(f.rating).toFixed(1) : '-') + '</option>').join('');
                 return '<div class="bg-slate-950 p-2 rounded-lg border border-slate-800 flex gap-2 items-center">' +
@@ -4216,8 +4219,8 @@
     }
     function lukkUsikre(ok) {
         document.getElementById('usikreModal').classList.add('hidden');
-        const valg = usikreForslag.map((liste, i) => {
-            if (!ok) return null;
+        // Avbryt = hele boksen lagres uten IMDb (også de som ble funnet automatisk)
+        const valg = !ok ? null : usikreForslag.map((liste, i) => {
             const v = document.getElementById('usikkerValg_' + i).value;
             return v === '' ? null : liste[Number(v)];
         });
@@ -4228,6 +4231,7 @@
     // Kobler mange titler til TMDb: eksakte navnetreff automatisk (5 om gangen), usikre gjennomgås samlet
     async function lostPakkeTitler(titler) {
         const res = new Array(titler.length).fill(null);
+        const pakkeSokType = (document.getElementById('wizMediatype') || {}).value === 'Serie' ? 'Serie' : 'Film';
         const usikre = [];
         for (let start = 0; start < titler.length; start += 5) {
             visLaster("Kobler filmer til IMDb...", Math.min(start + 5, titler.length) + ' av ' + titler.length);
@@ -4236,7 +4240,7 @@
                 try {
                     if (wizKjenteDetaljer[nokkel]) { res[i] = wizKjenteDetaljer[nokkel]; return; }
                     if (wizKjenteValg[nokkel]) { res[i] = await tmdbDetaljer(wizKjenteValg[nokkel].id, wizKjenteValg[nokkel].type); return; }
-                    const valg = await finnTmdbTreff(t, '', 'Film', false);
+                    const valg = await finnTmdbTreff(t, '', pakkeSokType, false);
                     if (valg) res[i] = await tmdbDetaljer(valg.id, valg.type); else usikre.push(i);
                 } catch (e) { console.error(e); usikre.push(i); }
             }));
@@ -4244,7 +4248,8 @@
         skjulLaster();
         if (usikre.length) {
             usikre.sort((a, b) => a - b);
-            const valg = await visUsikreListe(usikre.map(i => titler[i]));
+            const valg = await visUsikreListe(usikre.map(i => titler[i]), titler.length - usikre.length);
+            if (valg === null) return new Array(titler.length).fill(null);   // avbrutt: ingen IMDb-treff brukes
             for (let j = 0; j < usikre.length; j++) {
                 if (!valg[j]) continue;
                 visLaster("Henter detaljer...", titler[usikre[j]]);
@@ -4501,11 +4506,19 @@
 
             if (!erBakside) {
                 // Samleboks: AI returnerer "titler" med 2–5 filmer
-                const aiTitler = (aktivKategori === 'film' && Array.isArray(data.titler)) ? data.titler.map(t => String(t || '').replace(/"/g, '').trim()).filter(Boolean).slice(0, MAKS_PAKKE) : [];
+                let aiTitler = (aktivKategori === 'film' && Array.isArray(data.titler)) ? data.titler.map(t => String(t || '').replace(/"/g, '').trim()).filter(Boolean).slice(0, MAKS_PAKKE) : [];
                 const aiBoksNavn = aktivKategori === 'film' ? String(data.boks_navn || '').replace(/"/g, '').trim() : '';
-                const erAiPakke = aiTitler.length >= 2 || !!aiBoksNavn;
+                // TV-serie: titlene på coveret er episoder/sesonger av samme serie – ikke en samleboks.
+                // Da brukes bare boksens/coverets navn, og det søkes etter serien.
+                const erSerieAi = aktivKategori === 'film' && (vaskMediatype(data.mediatype || '') === 'Serie' || vaskMediatype(data.tittel || '') === 'Serie' || vaskMediatype(aiBoksNavn) === 'Serie');
+                if (erSerieAi) {
+                    if (!data.tittel && !aiBoksNavn && aiTitler.length) data.tittel = aiTitler[0];
+                    aiTitler = [];
+                    document.getElementById('wizMediatype').value = 'Serie';
+                }
+                const erAiPakke = !erSerieAi && (aiTitler.length >= 2 || !!aiBoksNavn);
                 if (data.tittel || erAiPakke) {
-                    let renTittel = (erAiPakke ? (aiBoksNavn || aiTitler[0]) : data.tittel).replace(/"/g, ''); 
+                    let renTittel = (erAiPakke ? (aiBoksNavn || aiTitler[0]) : (erSerieAi ? (aiBoksNavn || data.tittel) : data.tittel)).replace(/"/g, ''); 
                     document.getElementById('wizAiResultat').innerText = "Fant: " + renTittel;
                     
                     if (data.format) { document.getElementById('wizFormat').value = vaskFormatVerdi(data.format); document.getElementById('wizFormat').dataset.ai = '1'; oppdaterPlassFelt('wiz'); }
@@ -4525,6 +4538,7 @@
                     if (aktivKategori === 'film') {
                         wizFyllAiFelter(data);
                         if (!data.mediatype && vaskMediatype(renTittel) === 'Serie') document.getElementById('wizMediatype').value = 'Serie';
+                        if (erSerieAi) document.getElementById('wizMediatype').value = 'Serie';
                         if (data.aar && !document.getElementById('wizAarFilm').value) document.getElementById('wizAarFilm').value = data.aar;
                         if (erAiPakke) {
                             // Hver film søkes opp og bekreftes når du lagrer
@@ -4563,7 +4577,11 @@
                 if (aktivKategori === 'film') {
                     // Samlebokser lister ofte alle filmene på baksiden
                     const bakTitler = Array.isArray(data.titler) ? data.titler.map(t => String(t || '').replace(/"/g, '').trim()).filter(Boolean).slice(0, MAKS_PAKKE) : [];
-                    if (bakTitler.length >= 2 || data.boks_navn) settWizPakke(bakTitler.length >= 2 ? bakTitler : [], String(data.boks_navn || '').trim(), true);
+                    const serieBak = vaskMediatype(data.mediatype || '') === 'Serie' || document.getElementById('wizMediatype').value === 'Serie';
+                    if (serieBak) {
+                        // Episodelister på baksiden av en serie er ikke filmer i en samleboks
+                        if (wizErPakkeModus()) { settWizPakke([]); document.getElementById('wizErPakke').checked = false; wizTogglePakke(); }
+                    } else if (bakTitler.length >= 2 || data.boks_navn) settWizPakke(bakTitler.length >= 2 ? bakTitler : [], String(data.boks_navn || '').trim(), true);
                     wizFyllAiFelter(data, true);   // bildeformat / utgave / type fra baksiden
                     const raa = data.bildeformat || data.aspect_ratio || '';
                     const tolket = normaliserBildeformat(raa);

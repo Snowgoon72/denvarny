@@ -10,6 +10,7 @@ Returner ALLTID et JSON-objekt med disse feltene:
 - "boks_navn": navnet på samleboksen hvis det er en samleboks med eget navn, f.eks. "Ultimate Collection James Bond", "Harry Potter – The Complete 8-Film Collection". Ellers "".
 - "titler": en LISTE med tittelen til HVER film som står på coveret, i rekkefølge, f.eks. ["Down to You","Boys and Girls"]. Maks 50.
   Er det bare én film, returner en liste med én tittel. Ikke ta med samlenavnet som en egen film. Står ikke filmene på forsiden, returner [].
+  Er det en TV-SERIE (f.eks. "Season 1", "Sesong 2", "The Complete Series", "Miniserie"), er episoder og sesonger IKKE egne filmer: returner da "titler": [] og "boks_navn": "", og bruk seriens navn som "tittel".
 - "tittel_orig": originaltittel hvis den står på coveret, ellers "".
 - "aar": utgivelsesår hvis det står tydelig på coveret, ellers "".
 - "format": f.eks. "Blu-ray", "4K UHD", "DVD", "3D", "LaserDisc", "VHS", "Manga", "Pocket", "Hardcover". Står både 4K og Blu-ray på en kombipakke, svar "4K UHD".
@@ -44,6 +45,7 @@ Returner ALLTID et JSON-objekt med disse feltene:
 - "tittel_orig": originaltittel hvis den er nevnt, ellers "".
 - "boks_navn": navnet på samleboksen hvis baksiden viser at det er en samleboks, ellers "".
 - "titler": er det en SAMLEBOKS, en LISTE med ALLE filmtitlene som står oppført på baksiden, i rekkefølge (f.eks. ["Dr. No","From Russia with Love","Goldfinger"]). Maks 50. Står det disknummer, skriv det som "Disk 3: Goldfinger". Er det bare én film, returner [].
+  Er det en TV-SERIE (sesong, komplett serie, miniserie), er episodelisten IKKE en samleboks: returner da "titler": [] og "boks_navn": "". Svar "mediatype": "Serie" hvis baksiden viser at det er en serie.
 VIKTIG: Ikke gjett. Ta bare med det som faktisk står på bildet.`;
 
 // Tegneserier: samme felt for forside, bakside og "extra bilde" (typisk siden med utgivelsesinfo / kolofon).
