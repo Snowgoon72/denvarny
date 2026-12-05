@@ -691,7 +691,11 @@
     <div class="bg-slate-900 p-6 rounded-2xl border border-slate-700 max-w-md w-full shadow-2xl relative">
       <button onclick="lukkFilmValg(null)" class="absolute top-4 right-4 text-slate-400 hover:text-white font-black text-xl px-2">✕</button>
       <h2 id="filmValgTittel" class="text-xl font-black text-amber-400 mb-2">🎬 Velg riktig film</h2>
-      <p id="filmValgUndertekst" class="text-sm text-slate-400 mb-4">TMDb fant flere filmer som passet. Hvilken mente du?</p>
+      <p id="filmValgUndertekst" class="text-sm text-slate-400 mb-2">TMDb fant flere filmer som passet. Hvilken mente du?</p>
+      <button type="button" id="filmValgSokenavn" onclick="filmValgNyttNavn()" class="hidden w-full text-left mb-3 bg-slate-950 border border-sky-800/60 hover:border-sky-500 rounded-lg px-3 py-2 transition">
+        <span class="block text-[10px] text-sky-400 uppercase font-bold tracking-wider">🔎 Søkenavn – trykk for å endre</span>
+        <span id="filmValgSokenavnTekst" class="block text-sm font-bold text-white truncate"></span>
+      </button>
       <div id="filmValgMittCover" class="hidden flex items-center gap-3 mb-3 p-2 bg-slate-950 rounded-lg border border-amber-700/40">
         <img id="filmValgMittCoverBilde" src="" class="w-12 h-16 object-cover rounded border border-slate-700 shrink-0">
         <div><span class="block text-[10px] text-amber-500 uppercase font-bold tracking-wider">Ditt skannede cover</span><span class="text-xs text-slate-400">Sammenlign med plakatene under</span></div>
@@ -709,7 +713,7 @@
   </div>
 
   <!-- NAVN + TYPE (film/serie) for IMDb-søk -->
-  <div id="navnTypeModal" class="hidden fixed inset-0 bg-slate-950/95 backdrop-blur z-[230] flex items-center justify-center p-4">
+  <div id="navnTypeModal" class="hidden fixed inset-0 bg-slate-950/95 backdrop-blur z-[260] flex items-start sm:items-center justify-center p-4 pt-[max(1rem,env(safe-area-inset-top))] overflow-y-auto">
     <div class="bg-slate-900 p-5 rounded-2xl border border-sky-800/60 max-w-md w-full shadow-2xl">
       <h3 id="navnTypeTittel" class="font-black text-sky-300 text-base mb-1">🔎 Søk i IMDb</h3>
       <p id="navnTypeTekst" class="text-xs text-slate-400 mb-3 whitespace-pre-line"></p>
@@ -1164,7 +1168,7 @@
               <div class="grid grid-cols-3 gap-2">
                 <div>
                   <label class="block font-semibold text-slate-400 uppercase tracking-wider mb-1">Type</label>
-                  <select id="feltMediatype" class="w-full bg-slate-900 border border-slate-800 rounded-lg px-3 py-2 text-slate-100">
+                  <input type="hidden" id="feltEpisoder"><select id="feltMediatype" class="w-full bg-slate-900 border border-slate-800 rounded-lg px-3 py-2 text-slate-100">
                     <option value="Film">🎬 Film</option>
                     <option value="Serie">📺 Serie</option>
                   </select>
@@ -1892,7 +1896,7 @@
     // Nullstiller hovedskjemaet helt (form.reset() tømmer IKKE skjulte felt)
     function nullstillHovedSkjema() {
         document.getElementById('hovedSkjema').reset();
-        ['feltCover', 'feltBrukerBilde', 'feltBaksideBilde', 'feltEkstraBilde', 'feltImdbTittel', 'feltImdbBilde'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
+        ['feltCover', 'feltBrukerBilde', 'feltBaksideBilde', 'feltEkstraBilde', 'feltImdbTittel', 'feltImdbBilde', 'feltEpisoder'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
         document.getElementById('regEkstraSlot').classList.add('hidden');
         document.getElementById('regBildeBoks').classList.add('hidden');
         document.getElementById('regCoverSlot').classList.remove('hidden');
@@ -2341,6 +2345,8 @@
             if (mittCover) document.getElementById('filmValgMittCoverBilde').src = mittCover;
             document.getElementById('filmValgTittel').innerText = overskrift;
             document.getElementById('filmValgUndertekst').innerText = undertekst;
+            document.getElementById('filmValgSokenavn').classList.toggle('hidden', !sokeord);
+            document.getElementById('filmValgSokenavnTekst').innerText = sokeord ? '«' + sokeord + '»' : '';
             document.getElementById('filmValgListe').innerHTML = html;
             skjulLaster();
             document.getElementById('filmValgModal').classList.remove('hidden');
@@ -3250,6 +3256,7 @@
         nyttElement.lyd_spraak = document.getElementById('feltLydSpraak').value.trim();
         nyttElement.alder = document.getElementById('feltAlder').value.trim();
         nyttElement.mediatype = document.getElementById('feltMediatype').value || 'Film';
+        if (nyttElement.mediatype === 'Serie' && document.getElementById('feltEpisoder').value.trim()) nyttElement.episoder = document.getElementById('feltEpisoder').value.trim();
         nyttElement.bildeformat = ellerUkjent(document.getElementById('feltBildeformat').value);
         nyttElement.utgave = ellerStandard(document.getElementById('feltUtgave').value);
         nyttElement.imdb_tittel = document.getElementById('feltImdbTittel').value.trim();
@@ -4188,6 +4195,70 @@
         } catch (e) { console.error(e); skjulLaster(); alert("Kunne ikke hente samlingen fra TMDb."); }
     }
 
+
+    // ==========================================
+    // EPISODER FRA COVERET → SLÅS OPP I SERIEN SOM BLE FUNNET I IMDb/TMDb
+    // ==========================================
+    let wizSerieEpisoder = [];   // episodenavn lest fra forside/bakside
+    function leggTilWizEpisoder(liste) {
+        const finnes = new Set(wizSerieEpisoder.map(t => t.toLowerCase()));
+        (liste || []).map(t => String(t || '').replace(/"/g, '').trim()).filter(Boolean).forEach(t => { if (!finnes.has(t.toLowerCase())) { finnes.add(t.toLowerCase()); wizSerieEpisoder.push(t); } });
+    }
+    function epNorm(t) {
+        return String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+            .replace(/^\s*(?:s\d+\s*e\d+|\d+\s*x\s*\d+|ep(?:isode|isoden)?\.?\s*\d+|\d+[.)])\s*[-–:.]?\s*/, '')
+            .replace(/[^a-z0-9æøå ]+/g, ' ').replace(/\b(the|a|an)\b/g, ' ').replace(/\s+/g, ' ').trim();
+    }
+    function epLikhet(a, b) {
+        if (!a || !b) return 0;
+        if (a === b) return 1;
+        if (a.length >= 5 && b.length >= 5 && (a.includes(b) || b.includes(a))) return 0.9;
+        const A = new Set(a.split(' ')), B = new Set(b.split(' '));
+        const felles = [...A].filter(x => B.has(x)).length;
+        return felles / Math.max(A.size, B.size);
+    }
+    // Henter alle episodene i serien (norsk + engelsk navn)
+    async function hentAlleSerieEpisoder(tvId) {
+        const serie = await (await fetch('https://api.themoviedb.org/3/tv/' + tvId + '?language=no-NO', tmdbOptions())).json();
+        const sesonger = (serie.seasons || []).filter(se => se.season_number > 0).slice(0, 40);
+        const alle = [];
+        for (let i = 0; i < sesonger.length; i += 4) {
+            const del = await Promise.all(sesonger.slice(i, i + 4).map(se => Promise.all([
+                fetch('https://api.themoviedb.org/3/tv/' + tvId + '/season/' + se.season_number + '?language=no-NO', tmdbOptions()).then(r => r.json()).catch(() => ({})),
+                fetch('https://api.themoviedb.org/3/tv/' + tvId + '/season/' + se.season_number + '?language=en-US', tmdbOptions()).then(r => r.json()).catch(() => ({}))
+            ]).then(([no, en]) => (en.episodes || no.episodes || []).map((ep, k) => {
+                const noNavn = (no.episodes && no.episodes[k] && no.episodes[k].name) || '';
+                return { s: se.season_number, e: ep.episode_number, en: ep.name || '', no: /^(episode|episoden?)\s*\d+$/i.test(noNavn) ? '' : noNavn };
+            }))));
+            del.forEach(l => alle.push(...l));
+        }
+        return alle;
+    }
+    // Slår opp hver episodetittel fra coveret i seriens episodeliste. Gir tekst for episode-feltet.
+    async function finnEpisoderISerie(tvId, titler) {
+        const alle = await hentAlleSerieEpisoder(tvId);
+        const kode = (s, e) => 'S' + String(s).padStart(2, '0') + 'E' + String(e).padStart(2, '0');
+        const funnet = new Map(), ikke = [];
+        for (const t of titler) {
+            // "S01E03", "1x03" eller "Episode 3" (i sesong 1) står ofte direkte på coveret
+            const m = t.match(/s(\d+)\s*e(\d+)/i) || t.match(/\b(\d+)\s*x\s*(\d+)\b/i);
+            let treff = m ? alle.find(x => x.s === +m[1] && x.e === +m[2]) : null;
+            if (!treff) {
+                const n = epNorm(t);
+                let best = null, score = 0;
+                for (const x of alle) {
+                    const sc = Math.max(epLikhet(n, epNorm(x.en)), epLikhet(n, epNorm(x.no)));
+                    if (sc > score) { score = sc; best = x; }
+                }
+                if (score >= 0.6) treff = best;
+            }
+            if (treff) funnet.set(kode(treff.s, treff.e), treff); else ikke.push(t);
+        }
+        const linjer = [...funnet.entries()].sort((a, b) => a[0].localeCompare(b[0])).map(([k, x]) => k + ' – ' + (x.en || x.no) + (x.no && x.en && epNorm(x.no) !== epNorm(x.en) ? ' (' + x.no + ')' : ''));
+        ikke.forEach(t => linjer.push('S??E?? – ' + t + ' (ikke funnet i serien)'));
+        return { tekst: linjer.join('\n'), antallFunnet: funnet.size, antallIkke: ikke.length };
+    }
+
     // ---------- Gå gjennom usikre treff samlet ----------
     let usikreResolver = null, usikreForslag = [];
     async function visUsikreListe(titler, antallAutomatisk = 0) {
@@ -4347,6 +4418,7 @@
         
         wizTegneserieSokt = false;
         wizTmdbDetaljer = null;
+        wizSerieEpisoder = [];
         wizKjenteDetaljer = {};
         wizKjenteValg = {};
         document.getElementById('wizPakkeNavn').value = '';
@@ -4511,8 +4583,10 @@
                 // TV-serie: titlene på coveret er episoder/sesonger av samme serie – ikke en samleboks.
                 // Da brukes bare boksens/coverets navn, og det søkes etter serien.
                 const erSerieAi = aktivKategori === 'film' && (vaskMediatype(data.mediatype || '') === 'Serie' || vaskMediatype(data.tittel || '') === 'Serie' || vaskMediatype(aiBoksNavn) === 'Serie');
+                if (aktivKategori === 'film') leggTilWizEpisoder(Array.isArray(data.episoder) ? data.episoder : []);
                 if (erSerieAi) {
                     if (!data.tittel && !aiBoksNavn && aiTitler.length) data.tittel = aiTitler[0];
+                    else leggTilWizEpisoder(aiTitler);
                     aiTitler = [];
                     document.getElementById('wizMediatype').value = 'Serie';
                 }
@@ -4578,7 +4652,9 @@
                     // Samlebokser lister ofte alle filmene på baksiden
                     const bakTitler = Array.isArray(data.titler) ? data.titler.map(t => String(t || '').replace(/"/g, '').trim()).filter(Boolean).slice(0, MAKS_PAKKE) : [];
                     const serieBak = vaskMediatype(data.mediatype || '') === 'Serie' || document.getElementById('wizMediatype').value === 'Serie';
+                    leggTilWizEpisoder(Array.isArray(data.episoder) ? data.episoder : []);
                     if (serieBak) {
+                        leggTilWizEpisoder(bakTitler);
                         // Episodelister på baksiden av en serie er ikke filmer i en samleboks
                         if (wizErPakkeModus()) { settWizPakke([]); document.getElementById('wizErPakke').checked = false; wizTogglePakke(); }
                     } else if (bakTitler.length >= 2 || data.boks_navn) settWizPakke(bakTitler.length >= 2 ? bakTitler : [], String(data.boks_navn || '').trim(), true);
@@ -4592,6 +4668,7 @@
                     if (data.alder) deler.push('Alder: ' + data.alder);
                     { const sn = normaliserSone(data.sone || data.region || ''); if (sn) deler.push('Sone: ' + (sn === 'FRI' ? 'Regionfri' : sn)); }
                     if (wizErPakkeModus()) deler.push('📦 Filmer i boksen: ' + wizPakkeFilmer().length);
+                    if (wizSerieEpisoder.length && document.getElementById('wizMediatype').value === 'Serie') deler.push('📺 Episoder på coveret: ' + wizSerieEpisoder.length + ' (slås opp i serien når du lagrer)');
                     document.getElementById('wizBaksideResultat').innerText = '✅ ' + deler.join('\n');
                 }
                 if (erTegneserie) {
@@ -4900,6 +4977,21 @@
         } else if (aktivKategori === 'tegneserie' && !wizTegneserieSokt &&
                    (document.getElementById('feltBladserie').value.trim() || document.getElementById('feltTittel').value.trim() || document.getElementById('feltStrekkode').value.trim())) {
             try { await sokTegneserieInteraktiv('felt', true); } catch (e) { console.error(e); }
+        }
+
+        if (aktivKategori === 'film' && !erPakke && document.getElementById('feltMediatype').value === 'Serie' && wizSerieEpisoder.length) {
+            try {
+                visLaster("Slår opp episodene i serien...", wizSerieEpisoder.length + ' episoder');
+                let tvId = wizTmdbDetaljer && wizTmdbDetaljer.type === 'Serie' && wizTmdbDetaljer.id ? wizTmdbDetaljer.id : null;
+                if (!tvId) { const t = await tmdbIdFraImdb(document.getElementById('feltImdb').value); if (t && t.type === 'Serie') tvId = t.id; }
+                if (tvId) {
+                    const r = await finnEpisoderISerie(tvId, wizSerieEpisoder);
+                    document.getElementById('feltEpisoder').value = r.tekst;
+                } else {
+                    document.getElementById('feltEpisoder').value = wizSerieEpisoder.join('\n');   // ingen serie funnet: lagres slik de står på coveret
+                }
+            } catch (e) { console.error(e); document.getElementById('feltEpisoder').value = wizSerieEpisoder.join('\n'); }
+            finally { skjulLaster(); }
         }
 
         if (!document.getElementById('feltTittel').value.trim()) {

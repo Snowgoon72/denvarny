@@ -11,6 +11,7 @@ Returner ALLTID et JSON-objekt med disse feltene:
 - "titler": en LISTE med tittelen til HVER film som står på coveret, i rekkefølge, f.eks. ["Down to You","Boys and Girls"]. Maks 50.
   Er det bare én film, returner en liste med én tittel. Ikke ta med samlenavnet som en egen film. Står ikke filmene på forsiden, returner [].
   Er det en TV-SERIE (f.eks. "Season 1", "Sesong 2", "The Complete Series", "Miniserie"), er episoder og sesonger IKKE egne filmer: returner da "titler": [] og "boks_navn": "", og bruk seriens navn som "tittel".
+  Står det episodenavn på coveret, list dem i "episoder": en LISTE med episodenavnene NØYAKTIG slik de står (ta med "S01E03", "1x03" e.l. hvis det står). Ellers "episoder": [].
 - "tittel_orig": originaltittel hvis den står på coveret, ellers "".
 - "aar": utgivelsesår hvis det står tydelig på coveret, ellers "".
 - "format": f.eks. "Blu-ray", "4K UHD", "DVD", "3D", "LaserDisc", "VHS", "Manga", "Pocket", "Hardcover". Står både 4K og Blu-ray på en kombipakke, svar "4K UHD".
@@ -46,6 +47,7 @@ Returner ALLTID et JSON-objekt med disse feltene:
 - "boks_navn": navnet på samleboksen hvis baksiden viser at det er en samleboks, ellers "".
 - "titler": er det en SAMLEBOKS, en LISTE med ALLE filmtitlene som står oppført på baksiden, i rekkefølge (f.eks. ["Dr. No","From Russia with Love","Goldfinger"]). Maks 50. Står det disknummer, skriv det som "Disk 3: Goldfinger". Er det bare én film, returner [].
   Er det en TV-SERIE (sesong, komplett serie, miniserie), er episodelisten IKKE en samleboks: returner da "titler": [] og "boks_navn": "". Svar "mediatype": "Serie" hvis baksiden viser at det er en serie.
+  List i stedet episodenavnene i "episoder": en LISTE med hvert episodenavn NØYAKTIG slik det står (ta med "S01E03", "1x03", "Episode 3" e.l. hvis det står). Maks 200. Ingen episoder → [].
 VIKTIG: Ikke gjett. Ta bare med det som faktisk står på bildet.`;
 
 // Tegneserier: samme felt for forside, bakside og "extra bilde" (typisk siden med utgivelsesinfo / kolofon).
@@ -102,7 +104,7 @@ export default async function handler(req, res) {
                         ]
                     }
                 ],
-                max_tokens: 1500         // nok til lange språk- og filmlister (samlebokser med mange filmer)
+                max_tokens: 3000         // nok til lange språk-, film- og episodelister
             })
         });
 
