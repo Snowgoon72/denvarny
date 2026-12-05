@@ -487,14 +487,14 @@
           <div class="grid grid-cols-3 gap-2">
             <div id="endreHovedtypeBoks">
               <label class="block font-semibold text-amber-400 mb-1">💿 Hovedtype</label>
-              <select id="endreHovedtype" onchange="oppdaterPlassFelt('endre')" class="w-full bg-slate-900 border border-amber-500/40 rounded-lg px-3 py-2 text-amber-300 font-bold"><option value="">Ikke valgt</option><option value="DVD">DVD</option><option value="Blu-ray">Blu-ray</option><option value="4K UHD">4K UHD</option><option value="3D">3D</option><option value="VHS">VHS</option><option value="LaserDisc">LaserDisc</option><option value="UMD Video">UMD Video</option><option value="Digital">💻 Digital</option></select><select id="endreSone" class="hidden w-full mt-1.5 bg-slate-900 border border-sky-500/40 rounded-lg px-3 py-2 text-sky-300 font-bold text-sm" title="Sone / region"></select>
+              <select id="endreHovedtype" onchange="oppdaterPlassFelt('endre')" class="w-full bg-slate-900 border border-amber-500/40 rounded-lg px-3 py-2 text-amber-300 font-bold"><option value="">Ikke valgt</option><option value="DVD">DVD</option><option value="Blu-ray">Blu-ray</option><option value="4K UHD">4K UHD</option><option value="Blu-ray 3D">Blu-ray 3D</option><option value="HD DVD">HD DVD</option><option value="VHS">VHS</option><option value="Betamax">Betamax</option><option value="LaserDisc">LaserDisc</option><option value="UMD Video">UMD Video</option><option value="Digital">💻 Digital</option></select><select id="endreSone" class="hidden w-full mt-1.5 bg-slate-900 border border-sky-500/40 rounded-lg px-3 py-2 text-sky-300 font-bold text-sm" title="Sone / region"></select>
             </div>
             <div id="endreDiskerBoks"><label class="block font-semibold text-slate-400 mb-1">Antall disker</label><input type="number" min="1" id="endreAntallDisker" placeholder="1" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-white" /></div>
             <div id="endreStrekkodeBoks"><label class="block font-semibold text-slate-400 mb-1">Strekkode (EAN)</label><input type="text" inputmode="numeric" id="endreStrekkode" placeholder="—" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-white font-mono" /></div>
           </div>
           <div id="endreEkstraFormatBoks">
             <label class="block font-semibold text-slate-400 mb-1">Inneholder også (kombipakke)</label>
-            <div id="endreFormatValg" class="flex flex-wrap gap-3 text-slate-300"><label class="flex items-center gap-1 cursor-pointer"><input type="checkbox" value="DVD" class="endreFmtCb rounded"> <span>DVD</span></label><label class="flex items-center gap-1 cursor-pointer"><input type="checkbox" value="Blu-ray" class="endreFmtCb rounded"> <span>Blu-ray</span></label><label class="flex items-center gap-1 cursor-pointer"><input type="checkbox" value="4K UHD" class="endreFmtCb rounded"> <span>4K UHD</span></label><label class="flex items-center gap-1 cursor-pointer"><input type="checkbox" value="3D" class="endreFmtCb rounded"> <span>3D</span></label><label class="flex items-center gap-1 cursor-pointer"><input type="checkbox" value="VHS" class="endreFmtCb rounded"> <span>VHS</span></label><label class="flex items-center gap-1 cursor-pointer"><input type="checkbox" value="LaserDisc" class="endreFmtCb rounded"> <span>LaserDisc</span></label><label class="flex items-center gap-1 cursor-pointer"><input type="checkbox" value="UMD Video" class="endreFmtCb rounded"> <span>UMD Video</span></label><label class="flex items-center gap-1 cursor-pointer" title="Digital kopi/kode som følger med disken"><input type="checkbox" value="Digital" class="endreFmtCb rounded"> <span>💻 Digital kopi</span></label></div>
+            <div id="endreFormatValg" class="flex flex-wrap gap-3 text-slate-300"><label class="flex items-center gap-1 cursor-pointer"><input type="checkbox" value="DVD" class="endreFmtCb rounded"> <span>DVD</span></label><label class="flex items-center gap-1 cursor-pointer"><input type="checkbox" value="Blu-ray" class="endreFmtCb rounded"> <span>Blu-ray</span></label><label class="flex items-center gap-1 cursor-pointer"><input type="checkbox" value="4K UHD" class="endreFmtCb rounded"> <span>4K UHD</span></label><label class="flex items-center gap-1 cursor-pointer"><input type="checkbox" value="Blu-ray 3D" class="endreFmtCb rounded"> <span>Blu-ray 3D</span></label><label class="flex items-center gap-1 cursor-pointer"><input type="checkbox" value="HD DVD" class="endreFmtCb rounded"> <span>HD DVD</span></label><label class="flex items-center gap-1 cursor-pointer"><input type="checkbox" value="VHS" class="endreFmtCb rounded"> <span>VHS</span></label><label class="flex items-center gap-1 cursor-pointer"><input type="checkbox" value="Betamax" class="endreFmtCb rounded"> <span>Betamax</span></label><label class="flex items-center gap-1 cursor-pointer"><input type="checkbox" value="LaserDisc" class="endreFmtCb rounded"> <span>LaserDisc</span></label><label class="flex items-center gap-1 cursor-pointer"><input type="checkbox" value="UMD Video" class="endreFmtCb rounded"> <span>UMD Video</span></label><label class="flex items-center gap-1 cursor-pointer" title="Digital kopi/kode som følger med disken"><input type="checkbox" value="Digital" class="endreFmtCb rounded"> <span>💻 Digital kopi</span></label></div>
           </div>
           <div class="grid grid-cols-2 gap-2 pt-2">
             <div>
@@ -1161,7 +1161,7 @@
               <div class="grid grid-cols-2 gap-2">
                 <div>
                   <label class="block font-semibold text-amber-500 uppercase tracking-wider mb-1">💿 Hovedtype</label>
-                  <select id="feltHovedtype" onchange="oppdaterPlassFelt('felt')" class="w-full bg-slate-900 border border-amber-500/40 rounded-lg px-3 py-2 text-amber-300 font-bold"><option value="">Velg type...</option><option value="DVD">DVD</option><option value="Blu-ray">Blu-ray</option><option value="4K UHD">4K UHD</option><option value="3D">3D</option><option value="VHS">VHS</option><option value="LaserDisc">LaserDisc</option><option value="UMD Video">UMD Video</option><option value="Digital">💻 Digital</option></select><select id="feltSone" class="hidden w-full mt-1.5 bg-slate-900 border border-sky-500/40 rounded-lg px-3 py-2 text-sky-300 font-bold text-sm" title="Sone / region"></select>
+                  <select id="feltHovedtype" onchange="oppdaterPlassFelt('felt')" class="w-full bg-slate-900 border border-amber-500/40 rounded-lg px-3 py-2 text-amber-300 font-bold"><option value="">Velg type...</option><option value="DVD">DVD</option><option value="Blu-ray">Blu-ray</option><option value="4K UHD">4K UHD</option><option value="Blu-ray 3D">Blu-ray 3D</option><option value="HD DVD">HD DVD</option><option value="VHS">VHS</option><option value="Betamax">Betamax</option><option value="LaserDisc">LaserDisc</option><option value="UMD Video">UMD Video</option><option value="Digital">💻 Digital</option></select><select id="feltSone" class="hidden w-full mt-1.5 bg-slate-900 border border-sky-500/40 rounded-lg px-3 py-2 text-sky-300 font-bold text-sm" title="Sone / region"></select>
                 </div>
                 <div><label class="block font-semibold text-slate-400 uppercase tracking-wider mb-1">Antall disker</label><input type="number" min="1" id="feltAntallDisker" placeholder="1" class="w-full bg-slate-900 border border-slate-800 rounded-lg px-3 py-2 text-slate-100" /></div>
               </div>
@@ -1190,11 +1190,13 @@
                 <div id="formatValg" class="flex flex-wrap gap-2">
                   <label class="flex items-center space-x-1 cursor-pointer"><input type="checkbox" value="4K UHD" class="rounded text-amber-500"> <span>4K UHD</span></label>
                   <label class="flex items-center space-x-1 cursor-pointer"><input type="checkbox" value="Blu-ray" class="rounded text-amber-500"> <span>Blu-ray</span></label>
-                  <label class="flex items-center space-x-1 cursor-pointer"><input type="checkbox" value="3D" class="rounded text-amber-500"> <span>3D</span></label>
+                  <label class="flex items-center space-x-1 cursor-pointer"><input type="checkbox" value="Blu-ray 3D" class="rounded text-amber-500"> <span>Blu-ray 3D</span></label>
+                  <label class="flex items-center space-x-1 cursor-pointer"><input type="checkbox" value="HD DVD" class="rounded text-amber-500"> <span>HD DVD</span></label>
                   <label class="flex items-center space-x-1 cursor-pointer"><input type="checkbox" value="DVD" class="rounded text-amber-500"> <span>DVD</span></label>
                   <label class="flex items-center space-x-1 cursor-pointer"><input type="checkbox" value="LaserDisc" class="rounded text-amber-500"> <span>LaserDisc</span></label>
                   <label class="flex items-center space-x-1 cursor-pointer"><input type="checkbox" value="UMD Video" class="rounded text-amber-500"> <span>UMD (PSP)</span></label>
                   <label class="flex items-center space-x-1 cursor-pointer"><input type="checkbox" value="VHS" class="rounded text-amber-500"> <span>VHS</span></label>
+                  <label class="flex items-center space-x-1 cursor-pointer"><input type="checkbox" value="Betamax" class="rounded text-amber-500"> <span>Betamax</span></label>
                   <label class="flex items-center space-x-1 cursor-pointer" title="Digital kopi/kode som følger med disken"><input type="checkbox" value="Digital" class="rounded text-amber-500"> <span>💻 Digital kopi</span></label>
                 </div>
               </div>
@@ -1810,7 +1812,9 @@
         'VHS':       { etikett: 'System', valg: [['PAL', 'PAL (Europa)'], ['NTSC', 'NTSC (USA, Japan)'], ['SECAM', 'SECAM (Frankrike, Øst-Europa)']] },
         'UMD Video': { etikett: 'Sone', valg: [['2', 'Sone 2 (Europa, Japan)'], ['1', 'Sone 1 (USA, Canada)'], ['3', 'Sone 3'], ['4', 'Sone 4'], ['5', 'Sone 5'], ['6', 'Sone 6'], ['ALL', 'Regionfri']] }
     };
-    SONER['3D'] = SONER['Blu-ray'];
+    SONER['Blu-ray 3D'] = SONER['Blu-ray'];
+    SONER['HD DVD'] = { etikett: 'Sone', valg: [['ALL', 'Regionfri (nesten alle HD DVD)'], ['1', 'Sone 1 (USA, Canada)'], ['2', 'Sone 2 (Europa, Japan)'], ['3', 'Sone 3']] };
+    SONER['Betamax'] = { etikett: 'System', valg: [['PAL', 'PAL (Europa)'], ['NTSC', 'NTSC (USA, Japan)'], ['SECAM', 'SECAM (Frankrike, Øst-Europa)']] };
     const SONE_SKJEMA = { felt: ['feltHovedtype', 'feltSone'], endre: ['endreHovedtype', 'endreSone'], wiz: ['wizFormat', 'wizSone'] };
     function soneNokkel(type) { return 'samler_sist_sone_' + (innloggetBruker || '') + '_' + type; }
     // verdi: undefined = behold nåværende (ellers sist brukte for typen), '' = ukjent, ellers den lagrede sonen
@@ -1847,8 +1851,9 @@
     }
     function soneForType(sone, type) {
         if (!sone || !SONER[type]) return '';
-        const bd = ['Blu-ray', '3D', '4K UHD'].includes(type), dvd = ['DVD', 'UMD Video'].includes(type), sys = ['VHS', 'LaserDisc'].includes(type);
-        if (sone === 'FRI') return bd ? 'ABC' : type === 'UMD Video' ? 'ALL' : dvd ? '0' : '';
+        const bd = ['Blu-ray', 'Blu-ray 3D', '4K UHD'].includes(type), dvd = ['DVD', 'UMD Video', 'HD DVD'].includes(type), sys = ['VHS', 'Betamax', 'LaserDisc'].includes(type);
+        if (sone === 'FRI') return bd ? 'ABC' : (type === 'UMD Video' || type === 'HD DVD') ? 'ALL' : dvd ? '0' : '';
+        if (type === 'HD DVD' && sone === '0') return 'ALL';
         if (bd && /^(ABC|[ABC](\/[ABC])*)$/.test(sone)) return sone;
         if (dvd && /^[0-8](\/[0-8])*$/.test(sone)) return sone;
         if (sys && /^(PAL|NTSC|SECAM)$/.test(sone)) return sone;
@@ -2697,7 +2702,7 @@
       }
       innloggetBruker = minProfil.brukernavn;
       const [data] = await Promise.all([hentAlleFraSkyen('samlerbase_data'), hentTilganger()]);
-      database = data;
+      database = oppdaterGamleFormater(data);
       skjulLaster();
       samlingVisningKat = null;
       sjekkInnlogging();
@@ -4379,7 +4384,7 @@
             const fmtTekst = String(data.format || '').toLowerCase();
             const sys = normaliserSone(data.sone || data.region || '');
             const kanOverstyre = !wf.value || !!wf.dataset.ai;   // aldri overstyr noe brukeren har valgt selv
-            const annenDiskIAiSvar = /dvd|blu|4k|uhd|vhs|umd/.test(fmtTekst) || (wf.dataset.ai && wf.value === 'VHS');
+            const annenDiskIAiSvar = /dvd|blu|4k|uhd|vhs|umd|beta/.test(fmtTekst) || (wf.dataset.ai && (wf.value === 'VHS' || wf.value === 'Betamax'));
             const erLaser = /laser/.test(tekst) || /\b(ld|cav|clv)\b/.test(fmtTekst);
             const palNtsc = /^(PAL|NTSC)$/.test(sys) && !annenDiskIAiSvar;
             if (kanOverstyre && (erLaser || palNtsc) && wf.value !== 'LaserDisc' && [...wf.options].some(o => o.value === 'LaserDisc')) {
@@ -4473,7 +4478,7 @@
         
         let formatValg = '<option value="">Ikke spesifisert</option>';
         if (aktivKategori === 'film') {
-            ['DVD', 'Blu-ray', '4K UHD', '3D', 'VHS', 'LaserDisc', 'UMD Video', 'Digital'].forEach(f => formatValg += `<option value="${f}">${f === 'Digital' ? '💻 Digital' : f}</option>`);
+            ['DVD', 'Blu-ray', '4K UHD', 'Blu-ray 3D', 'HD DVD', 'VHS', 'Betamax', 'LaserDisc', 'UMD Video', 'Digital'].forEach(f => formatValg += `<option value="${f}">${f === 'Digital' ? '💻 Digital' : f}</option>`);
         } else {
             ['Amerikansk hefte (Comic)', 'Norsk hefte', 'Julehefte', 'Pocket', 'Trade Paperback (TPB)', 'Hardcover (HC)', 'Tegneserieroman', 'Album', 'Manga'].forEach(f => formatValg += `<option value="${f}">${f}</option>`);
         }
@@ -4694,9 +4699,11 @@
         if(text.includes("pocket")) return ops.find(o => o.includes("Pocket")) || "";
         if(text.includes("4k") || text.includes("uhd") || text.includes("ultra hd")) return ops.find(o => o.includes("4K")) || "";
         if (/laser|\bld\b|\bcav\b|\bclv\b/.test(text)) return ops.find(o => o === "LaserDisc") || "";
+        if (/hd[\s-]?dvd/.test(text)) return ops.find(o => o === "HD DVD") || "";
+        if (/betamax|\bbeta\b/.test(text)) return ops.find(o => o === "Betamax") || "";
         if (text.includes("vhs")) return ops.find(o => o === "VHS") || "";
         if (text.includes("umd")) return ops.find(o => o === "UMD Video") || "";
-        if(text.includes("3d")) return ops.find(o => o === "3D") || "";
+        if(text.includes("3d")) return ops.find(o => o === "Blu-ray 3D") || "";
         if(text.includes("blu-ray") || text.includes("bluray") || text.includes("blu ray")) return ops.find(o => o.includes("Blu-ray")) || "";
         if(text.includes("dvd")) return ops.find(o => o.includes("DVD")) || "";
         return "";
@@ -6025,6 +6032,14 @@
     }
 
     // ---------- Hovedtype (første format), f.eks. DVD / Blu-ray / Hardcover ----------
+    // Gamle registreringer: typen "3D" heter nå "Blu-ray 3D"
+    function oppdaterGamleFormater(liste) {
+        (liste || []).forEach(i => {
+            if (i && i.kategori === 'film' && Array.isArray(i.format) && i.format.includes('3D')) i.format = i.format.map(f => f === '3D' ? 'Blu-ray 3D' : f);
+            else if (i && i.kategori === 'film' && typeof i.format === 'string' && /(^|[\s\/,+])3D($|[\s\/,+])/.test(i.format) && !/blu-ray 3d/i.test(i.format)) i.format = i.format.replace(/(^|[\s\/,+])3D(?=$|[\s\/,+])/, '$1Blu-ray 3D');
+        });
+        return liste;
+    }
     function hovedtypeFor(item) {
         const f = item.format;
         if (Array.isArray(f)) return (f[0] || '').trim();

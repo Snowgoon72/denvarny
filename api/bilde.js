@@ -14,7 +14,7 @@ Returner ALLTID et JSON-objekt med disse feltene:
   Står det episodenavn på coveret, list dem i "episoder": en LISTE med episodenavnene NØYAKTIG slik de står (ta med "S01E03", "1x03" e.l. hvis det står). Ellers "episoder": [].
 - "tittel_orig": originaltittel hvis den står på coveret, ellers "".
 - "aar": utgivelsesår hvis det står tydelig på coveret, ellers "".
-- "format": f.eks. "Blu-ray", "4K UHD", "DVD", "3D", "LaserDisc", "VHS", "Manga", "Pocket", "Hardcover". Står både 4K og Blu-ray på en kombipakke, svar "4K UHD".
+- "format": f.eks. "Blu-ray", "4K UHD", "DVD", "Blu-ray 3D", "HD DVD", "LaserDisc", "VHS", "Betamax", "Manga", "Pocket", "Hardcover". Står både 4K og Blu-ray på en kombipakke, svar "4K UHD".
   Svar "LaserDisc" hvis ordet "Laser" står noe sted (f.eks. "LaserDisc", "Laser Disc", "LaserVision", "Pioneer Laser"), hvis det står "LD", "CAV" eller "CLV", eller hvis coveret er et stort, kvadratisk LP-lignende omslag (ca. 30 cm) uten DVD- eller Blu-ray-logo.
 - "utgave": KUN hvis coveret tydelig sier en spesiell utgave, f.eks. "Director's Cut", "Extended Edition", "Theatrical Cut", "Unrated", "Special Edition", "Collector's Edition", "Limited Edition", "Steelbook", "Anniversary Edition", "Remastered", "Criterion Collection". Ellers "".
 - "mediatype": "Serie" hvis det står Season, Sesong, Series, Complete Series, Miniserie e.l., ellers "Film".
@@ -34,14 +34,14 @@ Returner ALLTID et JSON-objekt med disse feltene:
   Se etter ord som "Bildeformat", "Bilde", "Picture format", "Aspect ratio", "Screen format", "Format", "Widescreen", eller tall som "x.xx:1" og "16:9".
   Ikke forveksle med lydformat (5.1, 7.1, 2.0) eller oppløsning (1080p, 2160p). Står det ikke, svar "".
 - "utgave": KUN hvis baksiden tydelig sier en spesiell utgave (Director's Cut, Extended Edition, Unrated, Steelbook o.l.). Ellers "".
-- "format": f.eks. "Blu-ray", "4K UHD", "DVD", "LaserDisc", "VHS", "Hardcover" hvis det står på baksiden, ellers "".
+- "format": f.eks. "Blu-ray", "4K UHD", "DVD", "Blu-ray 3D", "HD DVD", "LaserDisc", "VHS", "Betamax", "Hardcover" hvis det står på baksiden, ellers "".
   Svar "LaserDisc" hvis ordet "Laser" står noe sted (f.eks. "LaserDisc", "LaserVision"), hvis det står "LD", "CAV", "CLV", "Side 1 / Side 2" for platesider, eller hvis det står PAL eller NTSC uten noen DVD-, Blu-ray- eller VHS-logo.
 - "mediatype": "Serie" hvis det står episoder, sesong, season e.l., ellers "Film".
 - "antall_disker": antall disker hvis det står (f.eks. "2 disker", "Disc 1 + Disc 2", "3-Disc"), som et tall. Ellers "".
 - "sone": regionkoden (sonen) hvis den er merket på baksiden. Den står oftest som et lite ikon i den tekniske stripa nederst, ved siden av aldersgrense, spilletid og lyd.
   DVD: et tall 0–8, ofte et tall inni en liten jordklode, eller "Region 2", "Sone 2", "Zone 2". Flere tall, f.eks. 2 og 4 → "2/4". "ALL", "Region 0" eller "Region free" → "0".
   Blu-ray / 4K UHD: bokstaven A, B eller C, ofte inni en liten sekskant eller sirkel. Flere bokstaver, f.eks. A og B → "A/B". Alle tre, eller "Region free" → "ABC".
-  VHS / LaserDisc: "PAL", "NTSC" eller "SECAM" hvis det står.
+  VHS / Betamax / LaserDisc: "PAL", "NTSC" eller "SECAM" hvis det står. HD DVD: som regel regionfri → "0".
   Ikke forveksle med aldersgrensen (f.eks. "15", "18", "A" for alle aldre i aldersmerket) eller disk-nummer. Står det ikke tydelig, svar "".
 - "tittel_orig": originaltittel hvis den er nevnt, ellers "".
 - "boks_navn": navnet på samleboksen hvis baksiden viser at det er en samleboks, ellers "".
