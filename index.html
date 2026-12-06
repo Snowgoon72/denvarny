@@ -2121,6 +2121,7 @@
             linjer.push(merke + navn + ': ' + v + (merke === '• ' ? '  (beholder «' + harFra + '»)' : ''));
         });
         return '✅ Funnet i ' + (info.kilder || []).join(' + ') + '\n' + linjer.join('\n') +
+            (info.gcd_feil ? '\n\n⚠️ GCD svarte ikke (' + info.gcd_feil + '), så info om akkurat dette nummeret mangler. Prøv «Søk på nytt» om litt.' : '') +
             '\n\n+ fylles ut · ✓ stemmer allerede · • annen verdi i skjemaet, beholdes';
     }
     async function kjorTegneserieSok(f) {

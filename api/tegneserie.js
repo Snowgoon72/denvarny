@@ -15,18 +15,33 @@ const TIDSAVBRUDD_MS = 8000;
 const USER_AGENT = 'Samlerbasen/1.0 (samlerapp; kontakt via appen)';
 
 // ---------- små hjelpere ----------
-async function hentJson(url, ekstraHeaders = {}) {
-    const ctrl = new AbortController();
-    const t = setTimeout(() => ctrl.abort(), TIDSAVBRUDD_MS);
-    try {
-        const r = await fetch(url, { headers: { Accept: 'application/json', 'User-Agent': USER_AGENT, ...ekstraHeaders }, signal: ctrl.signal });
-        if (!r.ok) return null;
-        return await r.json();
-    } catch (e) {
-        return null;
-    } finally {
-        clearTimeout(t);
+// Siste feil per vert (vises i svaret, så vi ser hvorfor en kilde ikke ga treff)
+const sisteFeil = {};
+async function hentJson(url, ekstraHeaders = {}, forsok = 2) {
+    const vert = new URL(url).hostname;
+    for (let n = 1; n <= forsok; n++) {
+        const ctrl = new AbortController();
+        const t = setTimeout(() => ctrl.abort(), TIDSAVBRUDD_MS);
+        try {
+            const r = await fetch(url, { headers: { Accept: 'application/json', 'User-Agent': USER_AGENT, ...ekstraHeaders }, signal: ctrl.signal });
+            if (r.ok) {
+                const tekst = await r.text();
+                try { return JSON.parse(tekst); }
+                catch (e) { sisteFeil[vert] = 'ikke JSON (' + tekst.slice(0, 60).replace(/\s+/g, ' ') + ')'; return null; }
+            }
+            sisteFeil[vert] = 'HTTP ' + r.status;
+            if (r.status === 404) return null;                       // fins ikke – ikke prøv igjen
+            if (n < forsok && (r.status === 429 || r.status >= 500)) { await new Promise(ok => setTimeout(ok, 1200)); continue; }
+            return null;
+        } catch (e) {
+            sisteFeil[vert] = e.name === 'AbortError' ? 'tidsavbrudd' : String(e.message || e);
+            if (n < forsok) continue;
+            return null;
+        } finally {
+            clearTimeout(t);
+        }
     }
+    return null;
 }
 
 // Finner første verdi for en av nøklene, uansett hvor dypt den ligger (NB-svaret varierer litt)
@@ -278,6 +293,7 @@ export default async function handler(req, res) {
     if (req.method !== 'POST') return res.status(405).json({ error: 'Kun POST er tillatt' });
     const { strekkode, sokeord, nr, aar } = req.body || {};
 
+    Object.keys(sisteFeil).forEach(k => delete sisteFeil[k]);
     try {
         if (strekkode) {
             const kode = tolkStrekkode(strekkode);
@@ -301,7 +317,9 @@ export default async function handler(req, res) {
             if (nb && (rentNr || nb._tidsskrift)) nb = { kilde: nb.kilde, bladserie: nb.bladserie || ren, forlag: nb.forlag, spraak: nb.spraak, land: nb.land };
             else if (nb) delete nb._tidsskrift;
             // Med nummer: GCD (per hefte) først, NB (per årgang) fyller hull
-            return res.status(200).json(rentNr ? slaaSammen(g, nb) : slaaSammen(nb, g));
+            const svar = rentNr ? slaaSammen(g, nb) : slaaSammen(nb, g);
+            if (rentNr && !g && sisteFeil['www.comics.org']) svar.gcd_feil = sisteFeil['www.comics.org'];
+            return res.status(200).json(svar);
         }
         return res.status(400).json({ error: 'Send strekkode eller sokeord' });
     } catch (err) {
