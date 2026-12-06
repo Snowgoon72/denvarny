@@ -270,8 +270,40 @@
       <div class="mt-4 pt-4 border-t border-rose-900/50 space-y-2">
         <h3 class="font-bold text-rose-500 text-xs uppercase tracking-wider mb-2 flex items-center gap-1">⚠️ Faresone</h3>
         <button type="button" onclick="document.getElementById('profilModal').classList.add('hidden'); flyttMineBilder(false)" class="w-full bg-sky-900/40 hover:bg-sky-900/70 text-sky-300 border border-sky-800/60 text-xs font-bold py-2.5 rounded-lg transition mb-2">⚡ Flytt bildene mine til rask lagring</button>
+        <button type="button" onclick="apneSlettKategorier()" class="w-full bg-slate-900 hover:bg-rose-950 text-rose-400 border border-rose-900/50 text-xs font-bold py-2.5 rounded-lg transition">🗑️ Slett film-, tegneserie- eller spillsamlingen (med bilder)</button>
         <button type="button" onclick="slettMinSamling()" class="w-full bg-slate-900 hover:bg-rose-950 text-rose-400 border border-rose-900/50 text-xs font-bold py-2.5 rounded-lg transition">Slett hele min samling</button>
         <button type="button" onclick="slettMinProfil()" class="w-full bg-slate-900 hover:bg-rose-900 text-rose-500 border border-rose-800 text-xs font-bold py-2.5 rounded-lg transition">Slett min profil & samling</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- SLETT VALGTE SAMLINGER (kategori) INKLUDERT BILDER -->
+  <div id="slettKatModal" class="hidden fixed inset-0 bg-black/85 z-[70] flex items-center justify-center p-4 backdrop-blur-sm">
+    <div class="bg-slate-900 p-5 rounded-2xl border border-rose-800/60 max-w-md w-full shadow-2xl max-h-[90vh] overflow-y-auto">
+      <div class="flex justify-between items-center mb-2">
+        <h3 class="font-black text-rose-400 text-base">🗑️ Slett samlinger</h3>
+        <button type="button" onclick="lukkSlettKategorier()" class="text-slate-400 hover:text-white font-bold text-xl px-2">✕</button>
+      </div>
+      <div id="slettKatSteg1">
+        <p class="text-xs text-slate-400 mb-3">Velg hvilke samlinger som skal slettes. Alle gjenstandene i de valgte samlingene fjernes fra kontoen din. Gjenstander <b>med strekkode</b> blir liggende i fellesdatabasen uten din personlige info (plassering, kommentar, pris, tilstand, utlån), slik at andre kan hente info og bilder når de skanner samme strekkode. Gjenstander <b>uten strekkode</b> slettes helt, sammen med bildene sine. Resten av samlingen og profilen din røres ikke.</p>
+        <div id="slettKatValg" class="space-y-2 mb-4"></div>
+        <div class="flex gap-2">
+          <button type="button" onclick="lukkSlettKategorier()" class="flex-1 bg-slate-800 hover:bg-slate-700 text-slate-300 py-2.5 rounded-lg border border-slate-700 font-bold text-sm transition">Avbryt</button>
+          <button type="button" onclick="slettKategorierNeste()" class="flex-1 bg-rose-700 hover:bg-rose-600 text-white py-2.5 rounded-lg font-black text-sm transition">Gå videre</button>
+        </div>
+      </div>
+      <div id="slettKatSteg2" class="hidden">
+        <div class="bg-rose-950/60 border border-rose-700 rounded-lg p-3 mb-3">
+          <p class="text-rose-200 font-black text-sm mb-1">⚠️ Du fjerner nå fra kontoen din:</p>
+          <p id="slettKatOppsummering" class="text-rose-100 text-sm whitespace-pre-line"></p>
+          <p class="text-rose-300 text-xs mt-2 font-bold">Dette kan ikke angres. Ta gjerne en CSV-backup først.</p>
+        </div>
+        <label class="block text-[10px] font-bold text-slate-400 uppercase mb-1">Skriv SLETT for å bekrefte</label>
+        <input id="slettKatBekreft" type="text" autocomplete="off" oninput="document.getElementById('slettKatUtfor').disabled = this.value.trim().toUpperCase() !== 'SLETT'" class="w-full bg-slate-950 border border-rose-800 rounded-lg px-3 py-2.5 text-white mb-3">
+        <div class="flex gap-2">
+          <button type="button" onclick="slettKategorierTilbake()" class="flex-1 bg-slate-800 hover:bg-slate-700 text-slate-300 py-2.5 rounded-lg border border-slate-700 font-bold text-sm transition">Tilbake</button>
+          <button type="button" id="slettKatUtfor" disabled onclick="utforSlettKategorier()" class="flex-1 bg-rose-600 hover:bg-rose-500 disabled:opacity-40 disabled:cursor-not-allowed text-white py-2.5 rounded-lg font-black text-sm transition">Ja, slett nå</button>
+        </div>
       </div>
     </div>
   </div>
@@ -3069,6 +3101,133 @@
         utforSok();
         alert("Samlingen din er slettet.");
     }
+    // ==========================================
+    // SLETT VALGTE SAMLINGER (film / tegneserie / brettspill / plante) INKLUDERT BILDER
+    // ==========================================
+    const SLETT_KATEGORIER = [
+        ['film', '🎬 Filmsamlingen', 'film', 'filmer'],
+        ['tegneserie', '📚 Tegneseriesamlingen', 'tegneserie', 'tegneserier'],
+        ['brettspill', '🎲 Spillsamlingen (brettspill)', 'spill', 'spill'],
+        ['plante', '🌿 Plantesamlingen', 'plante', 'planter']
+    ];
+    let slettKatData = null;   // { antall: {kat: n}, rader: [{id, kategori, ...bildefelt}] }
+    const STORAGE_MARKOR = '/storage/v1/object/public/' + BILDE_BUCKET + '/';
+    function storageStiFraUrl(url) {
+        if (typeof url !== 'string') return '';
+        const i = url.indexOf(STORAGE_MARKOR);
+        if (i < 0) return '';
+        const sti = decodeURIComponent(url.slice(i + STORAGE_MARKOR.length).split('?')[0]);
+        return sti.startsWith(minBrukerId + '/') ? sti : '';   // bare filer i min egen mappe
+    }
+    // Henter antall per kategori og bildelenkene som ligger i Storage, rett fra databasen
+    async function hentSlettKatData() {
+        const antall = {}, medKode = {};
+        await Promise.all(SLETT_KATEGORIER.map(async ([kat]) => {
+            const [alle, kode] = await Promise.all([
+                _opprinneligFrom('samlerbase_data').select('id', { count: 'exact', head: true }).eq('eier_id', minBrukerId).eq('kategori', kat),
+                _opprinneligFrom('samlerbase_data').select('id', { count: 'exact', head: true }).eq('eier_id', minBrukerId).eq('kategori', kat).not('strekkode', 'is', null).neq('strekkode', '')
+            ]);
+            if (alle.error) throw alle.error;
+            if (kode.error) throw kode.error;
+            antall[kat] = alle.count || 0;
+            medKode[kat] = Math.min(kode.count || 0, antall[kat]);
+        }));
+        const filter = BILDEFELT.map(f => f + '.like.*' + STORAGE_MARKOR + '*').join(',');
+        let rader = [];
+        for (let fra = 0; ; fra += 500) {
+            const { data, error } = await _opprinneligFrom('samlerbase_data').select('id,kategori,strekkode,' + BILDEFELT.join(','))
+                .eq('eier_id', minBrukerId).or(filter).order('id').range(fra, fra + 499);
+            if (error) throw error;
+            rader = rader.concat(data || []);
+            if (!data || data.length < 500) break;
+        }
+        return { antall, medKode, rader };
+    }
+    async function apneSlettKategorier() {
+        if (!minBrukerId) return;
+        visLaster("Teller samlingene...");
+        try { slettKatData = await hentSlettKatData(); }
+        catch (e) { skjulLaster(); alert("🚨 Kunne ikke telle samlingene: " + supabaseFeil(e)); return; }
+        skjulLaster();
+        document.getElementById('slettKatValg').innerHTML = SLETT_KATEGORIER.map(([kat, navn]) => {
+            const n = slettKatData.antall[kat] || 0;
+            return '<label class="flex items-center justify-between gap-2 bg-slate-950 border border-slate-800 rounded-lg px-3 py-2.5 ' + (n ? 'cursor-pointer hover:border-rose-700' : 'opacity-40') + '">' +
+                '<span class="flex items-center gap-2 text-sm text-slate-200 font-bold"><input type="checkbox" class="slettKatBoks w-4 h-4 rounded" value="' + kat + '"' + (n ? '' : ' disabled') + '> ' + esc(navn) + '</span>' +
+                '<span class="text-xs text-slate-400">' + n + ' stk</span></label>';
+        }).join('');
+        slettKategorierTilbake();
+        document.getElementById('slettKatModal').classList.remove('hidden');
+    }
+    function lukkSlettKategorier() { document.getElementById('slettKatModal').classList.add('hidden'); }
+    function slettKategorierTilbake() {
+        document.getElementById('slettKatSteg1').classList.remove('hidden');
+        document.getElementById('slettKatSteg2').classList.add('hidden');
+    }
+    function valgteSlettKategorier() { return [...document.querySelectorAll('.slettKatBoks:checked')].map(b => b.value); }
+    // Bildefiler som bare brukes av rader som slettes helt. Rader med strekkode går til fellesdatabasen og beholder bildene.
+    function bildestierSomSlettes(valgte) {
+        const slett = new Set(), behold = new Set();
+        slettKatData.rader.forEach(r => BILDEFELT.forEach(f => {
+            const sti = storageStiFraUrl(r[f]); if (!sti) return;
+            const harKode = String(r.strekkode || '').trim() !== '';
+            (valgte.includes(r.kategori) && !harKode ? slett : behold).add(sti);
+        }));
+        return [...slett].filter(s => !behold.has(s));
+    }
+    function slettKategorierNeste() {
+        const valgte = valgteSlettKategorier();
+        if (!valgte.length) { alert("Velg minst én samling som skal slettes."); return; }
+        let sumKode = 0, sumSlett = 0;
+        const linjer = SLETT_KATEGORIER.filter(([kat]) => valgte.includes(kat)).map(([kat, , en, flere]) => {
+            const n = slettKatData.antall[kat] || 0, k = slettKatData.medKode[kat] || 0;
+            sumKode += k; sumSlett += n - k;
+            return '• ' + n + ' ' + (n === 1 ? en : flere);
+        });
+        const bilder = bildestierSomSlettes(valgte).length;
+        document.getElementById('slettKatOppsummering').innerText = linjer.join('\n') +
+            '\n\nAv disse:\n• ' + sumKode + ' med strekkode blir liggende i fellesdatabasen (uten din personlige info)' +
+            '\n• ' + sumSlett + ' uten strekkode slettes helt, med ' + bilder + ' bilde' + (bilder === 1 ? '' : 'r');
+        document.getElementById('slettKatBekreft').value = '';
+        document.getElementById('slettKatUtfor').disabled = true;
+        document.getElementById('slettKatSteg1').classList.add('hidden');
+        document.getElementById('slettKatSteg2').classList.remove('hidden');
+        setTimeout(() => document.getElementById('slettKatBekreft').focus(), 50);
+    }
+    async function utforSlettKategorier() {
+        if (document.getElementById('slettKatBekreft').value.trim().toUpperCase() !== 'SLETT') return;
+        const valgte = valgteSlettKategorier();
+        if (!valgte.length) return;
+        const stier = bildestierSomSlettes(valgte);
+        visLaster("Sletter...", valgte.join(', '));
+        // 1) Gjenstandene: med strekkode → fellesdatabasen, uten → slettes (gjøres i databasen)
+        const { data: resultat, error } = await supabaseDb.rpc('frigi_samlinger', { p_kategorier: valgte });
+        if (error) {
+            skjulLaster();
+            const mangler = /frigi_samlinger|function|schema cache|PGRST202/i.test(error.message || '');
+            alert(mangler ? "ℹ️ Databasen må oppdateres først.\n\nKjør supabase_v058_fellesdatabase.sql i Supabase (SQL Editor) én gang, og prøv igjen.\n\nIngenting ble slettet."
+                          : "🚨 Kunne ikke slette: " + supabaseFeil(error) + "\n\nIngen bilder ble slettet.");
+            return;
+        }
+        const arkivert = (resultat && resultat.arkivert) || 0, slettet = (resultat && resultat.slettet) || 0;
+        // 2) Bildene (i bolker på 100)
+        let feilBilder = 0;
+        for (let i = 0; i < stier.length; i += 100) {
+            const bit = stier.slice(i, i + 100);
+            visLaster("Sletter bilder...", Math.min(i + 100, stier.length) + ' av ' + stier.length);
+            const r = await supabaseDb.storage.from(BILDE_BUCKET).remove(bit);
+            if (r.error) { console.error(r.error); feilBilder += bit.length; }
+        }
+        skjulLaster();
+        database = database.filter(i => !(i.eier === innloggetBruker && valgte.includes(i.kategori)));
+        lukkSlettKategorier();
+        document.getElementById('profilModal').classList.add('hidden');
+        utforSok();
+        const navn = SLETT_KATEGORIER.filter(([k]) => valgte.includes(k)).map(([k, , , flere]) => (slettKatData.antall[k] || 0) + ' ' + flere);
+        alert("✅ Fjernet " + navn.join(', ') + " fra kontoen din.\n\n• " + arkivert + " med strekkode ligger nå i fellesdatabasen\n• " + slettet + " ble slettet helt\n• " + (stier.length - feilBilder) + " bilder ble slettet" +
+            (feilBilder ? "\n\n⚠️ " + feilBilder + " bilder kunne ikke slettes fra bildelagringen (gjenstandene er slettet)." : ""));
+        slettKatData = null;
+    }
+
     async function slettMinProfil() {
         if (erAdmin()) { alert("Admin-kontoen kan ikke slettes herfra."); return; }
         if (!confirm("Slette profilen din, innloggingen OG hele samlingen? Dette kan ikke angres.")) return;
@@ -4820,11 +4979,23 @@
         visLaster("Søker på strekkode...", strekkode);
 
         // 1. Sjekk din egen database FØRST
-        const egetTreff = database.find(i => i.strekkode === strekkode && i.kategori === aktivKategori && i.eier === innloggetBruker)
+        let egetTreff = database.find(i => i.strekkode === strekkode && i.kategori === aktivKategori && i.eier === innloggetBruker)
                        || database.find(i => i.strekkode === strekkode && i.kategori === aktivKategori);
+        // 1b. Fellesdatabasen (gjenstander som andre har fjernet fra kontoen sin)
+        let arkivPakke = null;
+        if (!egetTreff) {
+            try {
+                const { data, error } = await supabaseDb.rpc('arkiv_strekkode', { p_kode: strekkode, p_kategori: aktivKategori });
+                if (!error && Array.isArray(data) && data.length) {
+                    egetTreff = data[0];
+                    if (data.length > 1) arkivPakke = data.slice().sort((a, b) => a.id - b.id);
+                }
+            } catch (e) { console.warn('Oppslag i fellesdatabasen feilet:', e); }
+        }
+        const kildeTekst = t => t.eier_id ? "\n(funnet i " + t.eier + "s samling)" : "\n(funnet i fellesdatabasen)";
         if (egetTreff) {
-            const erEgen = egetTreff.eier === innloggetBruker;
-            const pakke = pakkeMedlemmer(egetTreff.pakke_id);
+            const erEgen = !!egetTreff.eier_id && egetTreff.eier === innloggetBruker;
+            const pakke = arkivPakke || pakkeMedlemmer(egetTreff.pakke_id);
             await hentFulleRader(pakke.length ? pakke : [egetTreff]);   // bilder og alle detaljer
             if (aktivKategori === 'film' && pakke.length > 1) {
                 pakke.forEach(m => { const d = detaljerFraItem(m); if (d) wizKjenteDetaljer[normaliserNavn(m.tittel)] = d; });
@@ -4835,7 +5006,7 @@
                 ['bildeformat', 'utgave'].forEach(f => { if (pakke[0][f]) document.getElementById('wiz' + f.charAt(0).toUpperCase() + f.slice(1)).value = pakke[0][f]; });
                 wizKopierFraTreff(pakke[0]);
                 const harBilderP = wizBrukBilderFraTreff(pakke[0]);
-                wizEtterStrekkode("📦 " + (erAutoPakkeNavn(pakke[0].pakke_navn) ? 'Samleboks' : pakke[0].pakke_navn) + " (" + pakke.length + " filmer)" + (erEgen ? "\n(finnes allerede i samlingen din)" : "\n(funnet i " + egetTreff.eier + "s samling)"), harBilderP);
+                wizEtterStrekkode("📦 " + (erAutoPakkeNavn(pakke[0].pakke_navn) ? 'Samleboks' : pakke[0].pakke_navn) + " (" + pakke.length + " filmer)" + (erEgen ? "\n(finnes allerede i samlingen din)" : kildeTekst(egetTreff)), harBilderP);
                 return;
             }
             if (egetTreff.tittel) document.getElementById('wizTittel').value = egetTreff.tittel;
@@ -4854,7 +5025,7 @@
             }
             const harBilder = wizBrukBilderFraTreff(egetTreff);
             const imdbTekst = wizTmdbDetaljer ? "\nIMDb: " + imdbTittelFra(wizTmdbDetaljer) + (wizTmdbDetaljer.aar ? " (" + wizTmdbDetaljer.aar + ")" : "") : '';
-            wizEtterStrekkode((egetTreff.tittel || '') + (egetTreff.aar ? ' (' + egetTreff.aar + ')' : '') + imdbTekst + (erEgen ? "\n(finnes allerede i samlingen din)" : "\n(funnet i " + egetTreff.eier + "s samling)"), harBilder);
+            wizEtterStrekkode((egetTreff.tittel || '') + (egetTreff.aar ? ' (' + egetTreff.aar + ')' : '') + imdbTekst + (erEgen ? "\n(finnes allerede i samlingen din)" : kildeTekst(egetTreff)), harBilder);
             return;
         }
 
