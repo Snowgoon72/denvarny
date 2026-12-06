@@ -267,6 +267,9 @@
           <button type="submit" class="flex-1 bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold py-2.5 rounded-lg transition">Lagre endringer</button>
         </div>
       </form>
+      <div class="mt-4 pt-4 border-t border-slate-800">
+        <button type="button" onclick="apneBackup(false)" class="w-full bg-emerald-600/20 hover:bg-emerald-600/40 text-emerald-300 border border-emerald-500/50 text-xs font-bold py-2.5 rounded-lg transition">💾 Last ned backup av samlingen (CSV)</button>
+      </div>
       <div class="mt-4 pt-4 border-t border-rose-900/50 space-y-2">
         <h3 class="font-bold text-rose-500 text-xs uppercase tracking-wider mb-2 flex items-center gap-1">⚠️ Faresone</h3>
         <button type="button" onclick="document.getElementById('profilModal').classList.add('hidden'); flyttMineBilder(false)" class="w-full bg-sky-900/40 hover:bg-sky-900/70 text-sky-300 border border-sky-800/60 text-xs font-bold py-2.5 rounded-lg transition mb-2">⚡ Flytt bildene mine til rask lagring</button>
@@ -787,12 +790,33 @@
     </div>
   </div>
 
+  <!-- BACKUP (CSV) – én fil per samling -->
+  <div id="backupModal" class="hidden fixed inset-0 bg-black/85 z-[170] flex items-center justify-center p-4 backdrop-blur-sm">
+    <div class="bg-slate-900 p-5 rounded-2xl border border-emerald-700/60 max-w-md w-full shadow-2xl max-h-[90vh] overflow-y-auto">
+      <div class="flex justify-between items-center mb-2">
+        <h3 id="backupTittel" class="font-black text-emerald-300 text-base">💾 Backup (CSV)</h3>
+        <button type="button" onclick="lukkBackup()" class="text-slate-400 hover:text-white font-bold text-xl px-2">✕</button>
+      </div>
+      <p id="backupTekst" class="text-xs text-slate-400 mb-3"></p>
+      <label class="flex items-center gap-2 text-sm text-emerald-200 font-bold mb-2 cursor-pointer"><input type="checkbox" id="backupAlle" onchange="document.querySelectorAll('.backupKatBoks:not(:disabled)').forEach(b => b.checked = this.checked)" class="w-4 h-4 rounded"> Alle samlinger</label>
+      <div id="backupValg" class="space-y-2 mb-3"></div>
+      <label id="backupBilderRad" class="flex items-start gap-2 text-xs text-slate-300 mb-4 cursor-pointer"><input type="checkbox" id="backupBilder" class="w-4 h-4 rounded mt-0.5"> <span>Ta med bilder som er lagret som tekst i databasen (gir mye større filer). Bilder i bildelagringen kommer alltid med som lenker.</span></label>
+      <div class="flex gap-2">
+        <button type="button" onclick="lukkBackup()" class="flex-1 bg-slate-800 hover:bg-slate-700 text-slate-300 py-2.5 rounded-lg border border-slate-700 font-bold text-sm transition">Avbryt</button>
+        <button type="button" onclick="lastNedBackup()" class="flex-1 bg-emerald-600 hover:bg-emerald-500 text-white py-2.5 rounded-lg font-black text-sm transition">💾 Last ned</button>
+      </div>
+      <p class="text-[10px] text-slate-500 mt-2">Du får én fil per samling. Nettleseren kan spørre om lov til å laste ned flere filer.</p>
+    </div>
+  </div>
+
   <!-- ADMIN-MODAL -->
   <div id="adminModal" class="hidden fixed inset-0 bg-slate-950/95 backdrop-blur z-[160] flex flex-col items-center justify-center p-4">
     <div class="bg-slate-900 p-6 rounded-2xl border border-rose-900/50 max-w-lg w-full shadow-2xl relative flex flex-col max-h-[90vh]">
       <button onclick="document.getElementById('adminModal').classList.add('hidden')" class="absolute top-4 right-4 text-slate-400 hover:text-white font-black text-xl px-2">✕</button>
       <h2 class="text-xl font-black text-rose-500 mb-2">👑 Admin-panel</h2>
-      <p class="text-sm text-slate-400 mb-4 border-b border-slate-800 pb-3">Godkjenn nye brukere og administrer kontoene.</p>
+      <p class="text-sm text-slate-400 mb-3">Godkjenn nye brukere og administrer kontoene.</p>
+      <button type="button" onclick="apneBackup(true)" class="w-full mb-4 bg-emerald-600/20 hover:bg-emerald-600/40 text-emerald-300 border border-emerald-500/50 text-xs font-bold py-2.5 rounded-lg transition">💾 Backup av alle brukeres samlinger (CSV)</button>
+      <div class="border-b border-slate-800 mb-4"></div>
       <div id="adminBrukerListe" class="space-y-3 overflow-y-auto flex-1 hide-scrollbar"></div>
     </div>
   </div>
@@ -1411,7 +1435,6 @@
         <h2 class="text-lg font-bold mb-3 flex flex-wrap items-center justify-between gap-3">
           <span>Oversikt <span id="filterTekst" class="text-amber-500 font-medium text-sm ml-2">- Mitt: Vis alt</span></span>
           <div class="flex items-center gap-4 text-right">
-            <button onclick="eksporterTilCSV()" class="bg-emerald-600/20 text-emerald-400 hover:bg-emerald-600/40 text-[11px] font-bold px-3 py-1.5 rounded border border-emerald-500/50 transition">💾 Backup (CSV)</button>
             <button onclick="apneFlyttModal()" class="bg-purple-600/20 text-purple-400 hover:bg-purple-600/40 text-[11px] font-bold px-3 py-1.5 rounded border border-purple-500/50 transition">📦 Flytt gjenstander</button>
             <button id="btnMasseOppdater" onclick="masseOppdaterTMDb()" class="bg-indigo-600/20 text-indigo-400 hover:bg-indigo-600/40 text-[11px] font-bold px-3 py-1.5 rounded border border-indigo-500/50 transition">🤖 Auto-fyll info (TMDb)</button>
             <div>
@@ -3252,50 +3275,162 @@
     // ==========================================
     // (7) CSV-BACKUP MED ALLE FELT
     // ==========================================
-    async function eksporterTilCSV() {
-      if (!innloggetBruker) return;
-      const mineData = database.filter(item => item.eier === innloggetBruker);
-      if (mineData.length === 0) { alert("Ingen gjenstander å eksportere."); return; }
-      visLaster("Forbereder backup...", mineData.length + " gjenstander");
-      try { await Promise.all([lastBibliotek('papa'), hentFulleRader(mineData)]); }
-      catch (e) { skjulLaster(); alert("Kunne ikke forberede backupen: " + (e.message || e)); return; }
-      skjulLaster();
-      const harEgneBilder = mineData.some(i => ['cover', 'bruker_bilde', 'bakside_bilde', 'ekstra_bilde'].some(k => String(i[k] || '').startsWith('data:')));
-      const medBilder = harEgneBilder ? confirm("Ta med dine egne bilder (cover/bakside) i backupen?\n\nOK = komplett backup (stor fil – bildene lagres som tekst)\nAvbryt = uten egne bilder (mindre fil som åpnes fint i Excel)") : true;
-
-      // Alle kolonner fra alle rader (ikke bare den første), i en fast rekkefølge
-      const forst = ['id', 'kategori', 'tittel', 'imdb_tittel', 'tittel_eng', 'tittel_orig', 'aar', 'mediatype', 'format', 'antall_disker', 'utgave', 'bildeformat', 'status', 'tilstand', 'lagret', 'strekkode', 'verdi', 'pakke_navn', 'pakke_pris', 'disk_nr'];
-      const nokler = new Set();
-      mineData.forEach(i => Object.keys(i).forEach(k => nokler.add(k)));
-      const kolonner = [...forst.filter(k => nokler.has(k)), ...[...nokler].filter(k => !forst.includes(k)).sort()];
-
-      const rader = mineData.map(item => {
-        const rad = {};
-        kolonner.forEach(k => {
-          let v = item[k];
-          if (v === null || v === undefined) v = '';
-          else if (Array.isArray(v)) v = v.join(' / ');
-          else if (typeof v === 'object') v = JSON.stringify(v);
-          if (!medBilder && typeof v === 'string' && v.startsWith('data:')) v = '[eget bilde – ikke med]';
-          rad[k] = v;
-        });
-        return rad;
-      });
-      // Semikolon som skilletegn så filen åpnes riktig i norsk Excel
-      const csv = Papa.unparse({ fields: kolonner, data: rader.map(r => kolonner.map(k => r[k])) }, { delimiter: ';', quotes: true, newline: '\r\n' });
-      const blob = new Blob(["\ufeff", csv], { type: 'text/csv;charset=utf-8;' });
-      const filnavn = 'samlerbase_backup_' + innloggetBruker.replace(/[^\wæøåÆØÅ-]/g, '_') + '_' + new Date().toISOString().slice(0, 10) + '.csv';
-      if (window.navigator && window.navigator.msSaveOrOpenBlob) { window.navigator.msSaveOrOpenBlob(blob, filnavn); return; }
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement("a");
-      link.href = url;
-      link.download = filnavn;
-      link.style.display = 'none';
-      document.body.appendChild(link);
-      link.click();
-      setTimeout(() => { document.body.removeChild(link); URL.revokeObjectURL(url); }, 2000);
-      alert("✅ Backup lastet ned: " + filnavn + "\n" + mineData.length + " gjenstander, " + kolonner.length + " felt.");
+    // ==========================================
+    // (7) CSV-BACKUP – ÉN FIL PER SAMLING, MED FELTENE SOM BRUKES I HVER SAMLING
+    // ==========================================
+    // [databasekolonne, kolonnenavn i filen]
+    const BACKUP_START = [['id', 'ID'], ['tittel', 'Cover-tittel'], ['tittel_orig', 'Originaltittel'], ['tittel_eng', 'Engelsk tittel'], ['aar', 'År'], ['strekkode', 'Strekkode']];
+    const BACKUP_SLUTT = [['status', 'Status'], ['tilstand', 'Tilstand'], ['lagret', 'Lagringsplass'], ['verdi', 'Verdi (kr)'],
+        ['utlant_til', 'Utlånt til'], ['utlant_dato', 'Utlånt dato'], ['synlighet', 'Synlighet'], ['kommentar', 'Kommentar'], ['registrert_dato', 'Registrert dato'],
+        ['cover', 'Cover-bilde'], ['bruker_bilde', 'Eget bilde'], ['bakside_bilde', 'Bakside-bilde']];
+    const BACKUP_FELT = {
+        film: {
+            navn: 'Film', fil: 'film',
+            midt: [['imdb_tittel', 'IMDb-tittel'], ['mediatype', 'Film/serie'], ['format', 'Format'], ['antall_disker', 'Antall disker'], ['sone', 'Sone/region'],
+                ['utgave', 'Utgave'], ['bildeformat', 'Bildeformat'], ['tekst_spraak', 'Tekstspråk'], ['lyd_spraak', 'Lydspor'], ['alder', 'Aldersgrense'],
+                ['sjanger', 'Sjanger'], ['rating', 'IMDb-score'], ['skuespillere', 'Skuespillere'], ['regissor', 'Regissør'], ['produsent', 'Produsent'],
+                ['produksjonsland', 'Produksjonsland'], ['episoder', 'Episoder'], ['imdb', 'IMDb-lenke'],
+                ['pakke_navn', 'Samleboks'], ['pakke_pris', 'Pris for samleboksen'], ['disk_nr', 'Disk nr.'], ['pakke_id', 'Samleboks-ID']],
+            ekstraSlutt: [['imdb_bilde', 'IMDb-plakat']]
+        },
+        tegneserie: {
+            navn: 'Tegneserier', fil: 'tegneserier',
+            midt: [['bladserie', 'Bladserie'], ['nr', 'Nummer'], ['format', 'Format'], ['antall_sider', 'Antall sider'], ['forfatter', 'Skrevet av'],
+                ['oversatt_av', 'Oversatt av'], ['forlag', 'Utgiver / forlag'], ['opplag', 'Opplag'], ['spraak', 'Språk'], ['land', 'Utgitt i land'],
+                ['cover_pris', 'Coverpris'], ['kjopt_dato', 'Kjøpt dato']],
+            ekstraSlutt: [['ekstra_bilde', 'Ekstra bilde']]
+        },
+        plante: {
+            navn: 'Planter', fil: 'planter',
+            start: [['id', 'ID'], ['tittel', 'Norsk navn'], ['tittel_orig', 'Vitenskapelig navn'], ['tittel_eng', 'Engelsk navn'], ['aar', 'År'], ['strekkode', 'Strekkode']],
+            midt: [['sjanger', 'Familie'], ['divisjon', 'Divisjon'], ['klasse', 'Klasse'], ['orden', 'Orden'], ['underfamilie', 'Underfamilie'],
+                ['opprinnelse', 'Opprinnelse'], ['vanning', 'Vanning'], ['sollys', 'Sollys'], ['blomstring', 'Blomstring'], ['formering', 'Formering'],
+                ['hardforhet', 'Hardførhet'], ['giftig', 'Giftig'], ['dele_selge', 'Dele/selge'], ['spiredato', 'Spiredato'], ['eid_fra', 'Eid fra'], ['plassering', 'Plassering']],
+            ekstraSlutt: []
+        },
+        brettspill: { navn: 'Brettspill', fil: 'brettspill', midt: [], ekstraSlutt: [] }
+    };
+    const BACKUP_SKJULT = new Set(['eier', 'eier_id', 'kategori']);   // står i filnavnet / gjelder ikke backupen
+    function backupKolonner(kat, rader, medEier) {
+        const d = BACKUP_FELT[kat];
+        const faste = [...(medEier ? [['eier', 'Eier']] : []), ...(d.start || BACKUP_START), ...d.midt, ...BACKUP_SLUTT, ...d.ekstraSlutt];
+        const kjente = new Set(faste.map(([k]) => k));
+        // Felt som finnes i dataene men ikke er listet over, tas med til slutt så ingenting går tapt
+        const ovrige = new Set();
+        rader.forEach(r => Object.keys(r).forEach(k => {
+            if (!kjente.has(k) && !BACKUP_SKJULT.has(k) && r[k] !== null && r[k] !== '' && !(Array.isArray(r[k]) && !r[k].length)) ovrige.add(k);
+        }));
+        return [...faste, ...[...ovrige].sort().map(k => [k, k])];
     }
+    function csvVerdi(v, medBilder) {
+        if (v === null || v === undefined) v = '';
+        else if (Array.isArray(v)) v = v.join(' / ');
+        else if (typeof v === 'object') v = JSON.stringify(v);
+        v = String(v);
+        if (!medBilder && v.startsWith('data:')) v = '[bilde lagret i databasen – ikke med]';
+        return '"' + v.replace(/"/g, '""') + '"';
+    }
+    function lagCsv(kolonner, rader, medBilder) {
+        const linjer = [kolonner.map(([, navn]) => csvVerdi(navn, true)).join(';')];
+        rader.forEach(r => linjer.push(kolonner.map(([k]) => csvVerdi(r[k], medBilder)).join(';')));
+        return linjer.join('\r\n');   // semikolon så filen åpnes riktig i norsk Excel
+    }
+    function lastNedFil(innhold, filnavn) {
+        const blob = new Blob(["﻿", innhold], { type: 'text/csv;charset=utf-8;' });
+        if (window.navigator && window.navigator.msSaveOrOpenBlob) { window.navigator.msSaveOrOpenBlob(blob, filnavn); return; }
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url; link.download = filnavn; link.style.display = 'none';
+        document.body.appendChild(link); link.click();
+        setTimeout(() => { document.body.removeChild(link); URL.revokeObjectURL(url); }, 4000);
+    }
+
+    let backupAdmin = false, backupAntall = {};
+    async function apneBackup(admin) {
+        if (!innloggetBruker) return;
+        if (admin && !erAdmin()) return;
+        backupAdmin = !!admin;
+        visLaster("Teller samlingene...");
+        backupAntall = {};
+        try {
+            await Promise.all(Object.keys(BACKUP_FELT).map(async kat => {
+                let q = _opprinneligFrom('samlerbase_data').select('id', { count: 'exact', head: true }).eq('kategori', kat);
+                if (!admin) q = q.eq('eier_id', minBrukerId);
+                const { count, error } = await q;
+                if (error) throw error;
+                backupAntall[kat] = count || 0;
+            }));
+        } catch (e) { skjulLaster(); alert("🚨 Kunne ikke telle samlingene: " + supabaseFeil(e)); return; }
+        skjulLaster();
+        document.getElementById('backupTittel').innerText = admin ? '💾 Backup av alle brukere (CSV)' : '💾 Backup av samlingen din (CSV)';
+        document.getElementById('backupTekst').innerText = admin
+            ? 'Laster ned alle brukeres samlinger, også private samlinger og fellesdatabasen. Hver fil har en kolonne med eieren. Velg samlinger:'
+            : 'Laster ned alle feltene i samlingen din. Velg samlinger:';
+        document.getElementById('backupValg').innerHTML = Object.entries(BACKUP_FELT).map(([kat, d]) => {
+            const n = backupAntall[kat] || 0;
+            const tall = admin ? (n ? 'synlige: ' + n : 'sjekkes ved nedlasting') : n + ' stk';
+            const av = !admin && !n;
+            return '<label class="flex items-center justify-between gap-2 bg-slate-950 border border-slate-800 rounded-lg px-3 py-2.5 ' + (av ? 'opacity-40' : 'cursor-pointer hover:border-emerald-700') + '">' +
+                '<span class="flex items-center gap-2 text-sm text-slate-200 font-bold"><input type="checkbox" class="backupKatBoks w-4 h-4 rounded" value="' + kat + '"' + (av ? ' disabled' : ' checked') + '> ' + esc(d.navn) + '</span>' +
+                '<span class="text-xs text-slate-400">' + tall + '</span></label>';
+        }).join('');
+        document.getElementById('backupAlle').checked = true;
+        document.getElementById('backupBilder').checked = false;
+        document.getElementById('backupModal').classList.remove('hidden');
+    }
+    function lukkBackup() { document.getElementById('backupModal').classList.add('hidden'); }
+
+    // Henter alle rader for én samling rett fra databasen (alle felt)
+    async function hentBackupRader(kat) {
+        const STEG = 500; let alle = [];
+        for (let fra = 0; ; fra += STEG) {
+            const q = backupAdmin
+                ? supabaseDb.rpc('admin_eksport', { p_kategorier: [kat] }).range(fra, fra + STEG - 1)
+                : _opprinneligFrom('samlerbase_data').select('*').eq('eier_id', minBrukerId).eq('kategori', kat).order('id').range(fra, fra + STEG - 1);
+            const { data, error } = await q;
+            if (error) throw error;
+            alle = alle.concat(data || []);
+            if (!data || data.length < STEG) break;
+        }
+        return alle;
+    }
+    function eierNavn(rad) {
+        if (!rad.eier_id) return '(fellesdatabasen)';
+        const pr = Object.values(profiler).find(p => p.user_id === rad.eier_id);
+        return (pr && pr.brukernavn) || rad.eier || rad.eier_id;
+    }
+    async function lastNedBackup() {
+        const valgte = [...document.querySelectorAll('.backupKatBoks:checked')].map(b => b.value);
+        if (!valgte.length) { alert("Velg minst én samling."); return; }
+        const medBilder = document.getElementById('backupBilder').checked;
+        const dato = new Date().toISOString().slice(0, 10);
+        const hvem = backupAdmin ? 'alle_brukere' : innloggetBruker.replace(/[^\wæøåÆØÅ-]/g, '_');
+        const resultat = [];
+        try {
+            for (const kat of valgte) {
+                visLaster("Henter " + BACKUP_FELT[kat].navn.toLowerCase() + "...", '');
+                const rader = await hentBackupRader(kat);
+                if (!rader.length) { resultat.push(BACKUP_FELT[kat].navn + ': ingen gjenstander (ingen fil)'); continue; }
+                if (backupAdmin) rader.forEach(r => { r.eier = eierNavn(r); });
+                const kolonner = backupKolonner(kat, rader, backupAdmin);
+                const filnavn = 'samlerbase_' + BACKUP_FELT[kat].fil + '_' + hvem + '_' + dato + '.csv';
+                lastNedFil(lagCsv(kolonner, rader, medBilder), filnavn);
+                resultat.push(BACKUP_FELT[kat].navn + ': ' + rader.length + (rader.length === 1 ? ' gjenstand, ' : ' gjenstander, ') + kolonner.length + ' felt → ' + filnavn);
+                await new Promise(r => setTimeout(r, 700));   // litt pause mellom filene, ellers stopper noen nettlesere nedlastingen
+            }
+        } catch (e) {
+            skjulLaster();
+            const mangler = backupAdmin && /admin_eksport|function|schema cache|PGRST202/i.test((e && e.message) || '');
+            alert(mangler ? "ℹ️ Databasen må oppdateres først.\n\nKjør supabase_v060_admin_backup.sql i Supabase (SQL Editor) én gang, og prøv igjen."
+                          : "🚨 Backupen stoppet: " + supabaseFeil(e) + (resultat.length ? "\n\nFerdig før feilen:\n" + resultat.join('\n') : ''));
+            return;
+        }
+        skjulLaster();
+        lukkBackup();
+        alert("✅ Backup ferdig\n\n" + resultat.join('\n'));
+    }
+    // Beholdt for eldre kall
+    function eksporterTilCSV() { return apneBackup(false); }
 
     async function loggUt(stille = false) {
       try { await supabaseDb.auth.signOut(); } catch (e) {}
