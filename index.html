@@ -771,8 +771,9 @@
     <div class="bg-slate-900 p-5 rounded-2xl border border-sky-800/60 max-w-md w-full shadow-2xl max-h-[90vh] overflow-y-auto">
       <h3 class="font-black text-sky-300 text-base mb-1">🔎 Søk i Nasjonalbiblioteket / GCD</h3>
       <p id="tegneSokTekst" class="text-xs text-slate-400 mb-3 whitespace-pre-line"></p>
-      <label class="block text-[10px] font-bold text-slate-400 uppercase mb-1">Bladserie / tittel det søkes på</label>
+      <label class="block text-[10px] font-bold text-slate-400 uppercase mb-1">Bladserie det søkes på</label>
       <input id="tegneSokOrd" type="text" autocomplete="off" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2.5 text-white mb-3" onkeydown="if(event.key==='Enter'){event.preventDefault();lukkTegneSok('sok');}">
+      <button type="button" id="tegneSokBrukTittel" onclick="document.getElementById('tegneSokOrd').value = this.dataset.tittel; document.getElementById('tegneSokOrd').focus();" class="hidden -mt-2 mb-3 text-[11px] text-sky-400 hover:text-sky-300 underline text-left"></button>
       <div class="grid grid-cols-2 gap-2 mb-3">
         <div><label class="block text-[10px] font-bold text-slate-400 uppercase mb-1">Nummer</label><input id="tegneSokNr" type="text" autocomplete="off" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2.5 text-white" onkeydown="if(event.key==='Enter'){event.preventDefault();lukkTegneSok('sok');}"></div>
         <div><label class="block text-[10px] font-bold text-slate-400 uppercase mb-1">År</label><input id="tegneSokAar" type="number" autocomplete="off" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2.5 text-white" onkeydown="if(event.key==='Enter'){event.preventDefault();lukkTegneSok('sok');}"></div>
@@ -1094,6 +1095,10 @@
 
           <select id="plassFilter" onchange="utforSok()" title="Vis bare én lagringsplass" class="hidden w-full min-w-0 sm:w-auto sm:flex-none truncate bg-slate-900 border border-indigo-500/50 text-indigo-300 rounded-lg px-2 py-2 text-sm focus:outline-none font-semibold cursor-pointer">
             <option value="">📦 Alle plasser</option>
+          </select>
+
+          <select id="bladserieFilter" onchange="utforSok()" title="Vis bare én bladserie" class="hidden w-full min-w-0 sm:w-auto sm:flex-none truncate bg-slate-900 border border-rose-500/50 text-rose-300 rounded-lg px-2 py-2 text-sm focus:outline-none font-semibold cursor-pointer">
+            <option value="">📚 Alle bladserier</option>
           </select>
 
           <select id="eieFilter" onchange="utforSok()" title="Filtrer på status" class="w-full min-w-0 sm:w-auto sm:flex-none truncate bg-slate-900 border border-amber-500/50 text-amber-400 rounded-lg px-2 py-2 text-sm focus:outline-none font-semibold cursor-pointer">
@@ -2061,6 +2066,11 @@
             document.getElementById('tegneSokNr').value = st.nr || '';
             document.getElementById('tegneSokAar').value = st.aar || '';
             document.getElementById('tegneSokKode').value = st.kode || '';
+            const brukTittel = document.getElementById('tegneSokBrukTittel');
+            const visTittel = !!st.coverTittel && (st.sokeord || '').toLowerCase() !== st.coverTittel.toLowerCase();
+            brukTittel.classList.toggle('hidden', !visTittel);
+            brukTittel.dataset.tittel = st.coverTittel || '';
+            brukTittel.innerText = visTittel ? '↳ Ingen bladserie? Søk på cover-tittelen «' + st.coverTittel + '»' : '';
             const res = document.getElementById('tegneSokResultat');
             res.classList.toggle('hidden', !st.resultatTekst);
             res.innerText = st.resultatTekst || '';
@@ -2121,9 +2131,12 @@
     async function sokTegneserieInteraktiv(prefiks, auto = false) {
         const id = tegneSokFelt(prefiks);
         const st = {
-            sokeord: tegneSokVerdi(id.serie) || tegneSokVerdi(id.tittel),
+            sokeord: tegneSokVerdi(id.serie),   // søket bruker bladserien – cover-tittelen er ofte historiens navn
+            coverTittel: tegneSokVerdi(id.tittel),
             nr: tegneSokVerdi(id.nr), aar: tegneSokVerdi(id.aar), kode: tegneSokVerdi(id.kode).replace(/[^0-9Xx]/g, ''),
-            tekst: (auto ? 'Tegneserien er ikke slått opp ennå.\n' : '') + 'Sjekk og rett det som søkes på. Nummer og år kan fjernes for et bredere søk.',
+            tekst: (auto ? 'Tegneserien er ikke slått opp ennå.\n' : '') + (tegneSokVerdi(id.serie) || tegneSokVerdi(id.kode)
+                ? 'Sjekk og rett det som søkes på. Nummer og år kan fjernes for et bredere søk.'
+                : 'Bladserien er ikke fylt ut. Skriv inn bladserien (f.eks. «Donald Duck & Co», «Fantomet»), eller strekkoden.'),
             info: null, resultatTekst: '', harSokt: false
         };
         // Har vi nok til å søke med en gang, søker vi først og viser treffet (som for film)
@@ -4900,9 +4913,9 @@
                     document.getElementById('wizTittel').value = renTittel;
                     document.getElementById('wizTittelEng').value = "";
                     if (data.tittel_orig) document.getElementById('wizTittelOrig').value = data.tittel_orig;
-                    document.getElementById('wizBladserie').value = renTittel.split(/[#\-]/)[0].trim();
                     if (erTegneserie) {
-                        if (data.bladserie) document.getElementById('wizBladserie').value = String(data.bladserie).replace(/"/g, '').trim();
+                        // Bladserien settes bare når AI-en faktisk fant den – cover-tittelen er ofte historiens navn
+                        document.getElementById('wizBladserie').value = data.bladserie ? String(data.bladserie).replace(/"/g, '').trim() : '';
                         const funnet = fyllTegneserieFraAi(data, 'wiz');
                         if (funnet.length) document.getElementById('wizAiResultat').innerText = "Fant: " + renTittel + "\n" + funnet.join(' · ');
                     }
@@ -5379,7 +5392,7 @@
             (err) => {}
         ).catch(err => { stoppSkanner(); });
       } else if (metode === 'tittel') { 
-          const sok = prompt("Skriv inn tittel for søk:"); 
+          const sok = prompt(aktivKategori === 'tegneserie' ? "Skriv inn bladserien det skal søkes på (f.eks. Donald Duck & Co):" : "Skriv inn tittel for søk:"); 
           if (sok) simulerApiOppslag(sok);
       } else if (metode === 'csv') { 
           document.getElementById('csvInput').click(); 
@@ -6391,7 +6404,28 @@
         const plasser = Object.keys(antall).sort((a, b) => a === 'ikke oppgitt' ? 1 : b === 'ikke oppgitt' ? -1 : naturligSortering.compare(a, b));
         sel.innerHTML = '<option value="">📦 Alle plasser</option>' + plasser.map(k => '<option value="' + esc(k) + '">📦 ' + esc(navn(k)) + ' (' + antall[k] + ')</option>').join('');
         sel.value = plasser.includes(valgt) ? valgt : '';
-        sel.classList.toggle('hidden', plasser.length < 2 && !sel.value);
+        // Tegneserier: alltid synlig (som for film). Ellers bare når det er noe å velge mellom.
+        sel.classList.toggle('hidden', aktivKategori !== 'tegneserie' && plasser.length < 2 && !sel.value);
+    }
+
+    // ---------- Bladserie (tegneserier) ----------
+    function bladserieFor(item) { return (item.bladserie || '').trim() || 'Uten bladserie'; }
+    function byggBladserieFilter(grunnlag) {
+        const sel = document.getElementById('bladserieFilter');
+        if (aktivKategori !== 'tegneserie') { sel.value = ''; sel.classList.add('hidden'); return; }
+        const valgt = sel.value;
+        // «Donald Duck & Co» og «donald duck & co» regnes som samme serie; vanligste skrivemåte vises
+        const antall = {}, skrivemaater = {};
+        grunnlag.forEach(i => {
+            const b = bladserieFor(i), k = b.toLowerCase();
+            antall[k] = (antall[k] || 0) + 1;
+            (skrivemaater[k] = skrivemaater[k] || {})[b] = (skrivemaater[k][b] || 0) + 1;
+        });
+        const navn = k => Object.entries(skrivemaater[k]).sort((a, b) => b[1] - a[1])[0][0];
+        const serier = Object.keys(antall).sort((a, b) => a === 'uten bladserie' ? 1 : b === 'uten bladserie' ? -1 : naturligSortering.compare(a, b));
+        sel.innerHTML = '<option value="">📚 Alle bladserier</option>' + serier.map(k => '<option value="' + esc(k) + '">📚 ' + esc(navn(k)) + ' (' + antall[k] + ')</option>').join('');
+        sel.value = serier.includes(valgt) ? valgt : '';
+        sel.classList.remove('hidden');
     }
 
     function utforSok() {
@@ -6400,7 +6434,8 @@
       // Ny søk/filter → start på første side. Etter lagring o.l. beholdes antallet du har bladd frem.
       const signatur = [aktivKategori, document.getElementById('sokeFelt').value, document.getElementById('eieFilter').value,
                         document.getElementById('sorteringFilt').value, (document.getElementById('samlingVisning') || {}).value,
-                        document.getElementById('typeFilter').value, document.getElementById('plassFilter').value].join('|');
+                        document.getElementById('typeFilter').value, document.getElementById('plassFilter').value,
+                        document.getElementById('bladserieFilter').value].join('|');
       if (signatur !== sisteSokSignatur) { visGrense = sideStorrelse(); sisteSokSignatur = signatur; }
       if (samlingVisningKat !== aktivKategori || document.getElementById('samlingVisning').options.length <= 1) byggSamlingVisning();
       const q = document.getElementById('sokeFelt').value.toLowerCase();
@@ -6437,6 +6472,13 @@
           filtrert = filtrert.filter(i => plassFor(i).toLowerCase() === aktivPlass);
           const plassSel = document.getElementById('plassFilter');
           filterTekstFelt.innerText += ' · ' + plassSel.options[plassSel.selectedIndex].text.replace(/\s*\(\d+\)$/, '');
+      }
+      byggBladserieFilter(filtrert);
+      const aktivBladserie = document.getElementById('bladserieFilter').value;
+      if (aktivBladserie) {
+          filtrert = filtrert.filter(i => bladserieFor(i).toLowerCase() === aktivBladserie);
+          const bsSel = document.getElementById('bladserieFilter');
+          filterTekstFelt.innerText += ' · ' + bsSel.options[bsSel.selectedIndex].text.replace(/\s*\(\d+\)$/, '');
       }
       byggTypeFilter(filtrert);
       const aktivType = document.getElementById('typeFilter').value;
