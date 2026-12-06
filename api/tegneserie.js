@@ -160,8 +160,20 @@ async function nbFraTittel(sokeord) {
     const t = await sokNb(sokeord, '&searchType=FIELD_RESTRICTED_SEARCH');
     if (!t.length) return null;
     const ord = sokeord.toLowerCase().split(/\s+/).filter(o => o.length > 2);
-    const best = t.find(i => { const tit = somTekst(finn(i.metadata || i, ['title'])).toLowerCase(); return ord.every(o => tit.includes(o)); });
-    return best ? nbTilFelt(best) : null;
+    const passer = t.filter(i => { const tit = somTekst(finn(i.metadata || i, ['title'])).toLowerCase(); return ord.every(o => tit.includes(o)); });
+    // Norske utgaver først – «Donald pocket (engelsk)» skal ikke vinne over den norske
+    const poeng = i => {
+        const tit = somTekst(finn(i.metadata || i, ['title'])).toLowerCase();
+        const spr = somTekst(finn(i.metadata || i, ['languages', 'language'])).toLowerCase();
+        if (/\((engelsk|svensk|dansk|finsk|tysk)\)/.test(tit)) return 2;
+        return /nob|nno|nor/.test(spr) || /\(norsk\)/.test(tit) ? 0 : 1;
+    };
+    const best = passer.sort((a, b) => poeng(a) - poeng(b))[0];
+    if (!best) return null;
+    const ut = nbTilFelt(best);
+    // Blader/tidsskrift er katalogisert per årgang, ikke per nummer
+    ut._tidsskrift = /tidsskrift|periodical|serial/i.test(JSON.stringify(finn(best.metadata || best, ['mediaTypes', 'mediaType']) || best.mediaTypes || ''));
+    return ut;
 }
 
 // ---------- Grand Comics Database ----------
@@ -183,17 +195,35 @@ async function gcdFraSerie(serie, nr, aar) {
         const d = await gcd(url);
         if (!d) continue;
         const liste = Array.isArray(d) ? d : (d.results || (d.api_url ? [d] : []));
-        // Foretrekk norske utgaver når navnet finnes i flere land
-        utgave = liste.find(i => /\/no\b|norw/i.test(JSON.stringify(i.series_name || ''))) || liste[0];
+        if (!liste.length) continue;
+        // Flere serier med samme navn (f.eks. norsk og nederlandsk): foretrekk norsk
+        const serieUrler = [...new Set(liste.map(i => typeof i.series === 'string' ? i.series : '').filter(Boolean))].slice(0, 4);
+        const norske = new Set();
+        if (serieUrler.length > 1) {
+            const serier = await Promise.all(serieUrler.map(u => gcd(u)));
+            serier.forEach((sr, n) => { if (sr && String(sr.country || '').toLowerCase() === 'no') norske.add(serieUrler[n]); });
+        }
+        const kandidater = norske.size ? liste.filter(i => norske.has(i.series)) : liste;
+        // Samme år hvis det er oppgitt, ellers første trykk (eldste)
+        const aarFor = i => fireSiffer(i.key_date || i.publication_date || i.on_sale_date);
+        const sortert = kandidater.slice().sort((a, b) => (aarFor(a) || '9999').localeCompare(aarFor(b) || '9999'));
+        utgave = (aar && sortert.find(i => aarFor(i) === String(aar))) || sortert[0];
         if (utgave) break;
     }
     if (!utgave) return null;
+    // «184 - Donald Duck Med luft under vingene [1. opplag]» → tittel og opplag
+    const beskrivelse = somTekst(utgave.descriptor || '');
     if (typeof utgave === 'string') utgave = await gcd(utgave);
     else if (utgave.api_url && !utgave.story_set) utgave = (await gcd(utgave.api_url)) || utgave;
     if (!utgave) return null;
 
     const ut = { kilde: 'Grand Comics Database' };
     ut.nr = somTekst(utgave.number) || String(nr);
+    const bm = (beskrivelse || somTekst(utgave.descriptor || '')).match(/^\s*[^-]+?\s+-\s+(.+?)\s*(?:\[(.+?)\])?\s*$/);
+    if (bm) {
+        if (bm[1]) ut.tittel = bm[1].trim();
+        if (bm[2] && /opplag|utgave|print|uppl/i.test(bm[2])) ut.opplag = bm[2].replace(/\s+bc\s+[\d ]+$/i, '').trim();
+    }
     ut.aar = fireSiffer(utgave.key_date || utgave.publication_date || utgave.on_sale_date);
     const sider = parseInt(utgave.page_count, 10);
     if (sider > 0) ut.antall_sider = String(sider);
@@ -258,9 +288,20 @@ export default async function handler(req, res) {
             return res.status(200).json({ ...slaaSammen(nb, g), ...kode });
         }
         if (sokeord) {
-            const ren = String(sokeord).replace(/["#]/g, ' ').replace(/\s+/g, ' ').trim();
-            const [nb, g] = await Promise.all([nbFraTittel(ren + (nr ? ' ' + nr : '')), gcdFraSerie(ren, nr, aar)]);
-            return res.status(200).json(slaaSammen(nb, g));
+            let ren = String(sokeord).replace(/["#]/g, ' ').replace(/\s+/g, ' ').trim();
+            let rentNr = String(nr || '').replace(/^\s*(?:nr|no|nummer)\.?\s*/i, '').replace(/[#\s]/g, '').trim();
+            // «Donald pocket 184» / «Donald pocket nr 184» uten eget nummer → del opp
+            if (!rentNr) {
+                const m = ren.match(/^(.*?)\s+(?:nr\.?|no\.?|nummer)?\s*(\d{1,4}[a-z]?)$/i);
+                if (m && m[1].length > 2) { ren = m[1].trim(); rentNr = m[2]; }
+            }
+            const rentAar = fireSiffer(aar);
+            let [nb, g] = await Promise.all([nbFraTittel(ren), gcdFraSerie(ren, rentNr, rentAar)]);
+            // NB katalogiserer blader per årgang – med nummer brukes bare det som gjelder hele serien
+            if (nb && (rentNr || nb._tidsskrift)) nb = { kilde: nb.kilde, bladserie: nb.bladserie || ren, forlag: nb.forlag, spraak: nb.spraak, land: nb.land };
+            else if (nb) delete nb._tidsskrift;
+            // Med nummer: GCD (per hefte) først, NB (per årgang) fyller hull
+            return res.status(200).json(rentNr ? slaaSammen(g, nb) : slaaSammen(nb, g));
         }
         return res.status(400).json({ error: 'Send strekkode eller sokeord' });
     } catch (err) {
