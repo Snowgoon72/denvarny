@@ -810,6 +810,12 @@
     </div>
   </div>
 
+  <!-- Skjulte felt: søk i NB/GCD for én registrert tegneserie (prefiks «item») -->
+  <div id="itemTegneFelter" class="hidden">
+    <input id="itemTittel"><input id="itemBladserie"><input id="itemNummer"><input id="itemAar"><input id="itemStrekkode">
+    <input id="itemForfatter"><input id="itemOversattAv"><input id="itemForlag"><input id="itemOpplag"><input id="itemSpraak"><input id="itemLand"><input id="itemAntallSider">
+  </div>
+
   <!-- ADMIN-MODAL -->
   <div id="adminModal" class="hidden fixed inset-0 bg-slate-950/95 backdrop-blur z-[160] flex flex-col items-center justify-center p-4">
     <div class="bg-slate-900 p-6 rounded-2xl border border-rose-900/50 max-w-lg w-full shadow-2xl relative flex flex-col max-h-[90vh]">
@@ -1442,6 +1448,7 @@
           <div class="flex items-center gap-4 text-right">
             <button onclick="apneFlyttModal()" class="bg-purple-600/20 text-purple-400 hover:bg-purple-600/40 text-[11px] font-bold px-3 py-1.5 rounded border border-purple-500/50 transition">📦 Flytt gjenstander</button>
             <button id="btnMasseOppdater" onclick="masseOppdaterTMDb()" class="bg-indigo-600/20 text-indigo-400 hover:bg-indigo-600/40 text-[11px] font-bold px-3 py-1.5 rounded border border-indigo-500/50 transition">🤖 Auto-fyll info (TMDb)</button>
+            <button id="btnMasseTegneserie" onclick="masseOppdaterTegneserier()" style="display:none" class="bg-sky-600/20 text-sky-300 hover:bg-sky-600/40 text-[11px] font-bold px-3 py-1.5 rounded border border-sky-500/50 transition">🤖 Auto-fyll info (NB / GCD)</button>
             <div>
               <span class="text-sm font-medium text-slate-400"><span id="antallTreff">0</span> treff<span id="antallBokser" class="text-indigo-300"></span></span>
               <span class="text-sm font-bold text-emerald-400 ml-3">Verdi: <span id="totalVerdi">0</span> kr</span>
@@ -5728,6 +5735,91 @@
        } catch(e) { console.error(e); skjulLaster(); }
     }
 
+    // ==========================================
+    // TEGNESERIER: SØK I NB / GCD ETTER REGISTRERING (per blad og for alle)
+    // ==========================================
+    // [databasekolonne, id-suffiks]
+    const TEGNE_SOK_KOLONNER = [['tittel', 'Tittel'], ['bladserie', 'Bladserie'], ['nr', 'Nummer'], ['aar', 'Aar'], ['strekkode', 'Strekkode'],
+        ['forfatter', 'Forfatter'], ['oversatt_av', 'OversattAv'], ['forlag', 'Forlag'], ['opplag', 'Opplag'], ['spraak', 'Spraak'], ['land', 'Land'], ['antall_sider', 'AntallSider']];
+    // Lagrer bare feltene som faktisk ble endret
+    async function lagreTegneserieEndringer(item, nye) {
+        const endring = {};
+        Object.entries(nye).forEach(([k, v]) => { if (String(item[k] ?? '').trim() !== String(v ?? '').trim()) endring[k] = v; });
+        if (endring.antall_sider !== undefined) endring.antall_sider = parseInt(endring.antall_sider, 10) || null;
+        if (!Object.keys(endring).length) return { endret: [] };
+        const { error } = await supabaseDb.from('samlerbase_data').update(endring).eq('id', item.id);
+        if (error) return { error };
+        Object.assign(item, endring);
+        return { endret: Object.keys(endring) };
+    }
+    // 🔄 NB/GCD på ett blad: samme søkevindu som i veiviseren, og lagrer rett på bladet
+    async function oppdaterEnkelTegneserie(id) {
+        const item = database.find(i => i.id === id);
+        if (!item || item.kategori !== 'tegneserie') return;
+        if (item.eier !== innloggetBruker) { alert("Du kan bare oppdatere dine egne tegneserier."); return; }
+        TEGNE_SOK_KOLONNER.forEach(([k, suf]) => { document.getElementById('item' + suf).value = item[k] == null ? '' : item[k]; });
+        const info = await sokTegneserieInteraktiv('item');
+        if (!info) return;
+        const nye = {};
+        TEGNE_SOK_KOLONNER.forEach(([k, suf]) => { nye[k] = document.getElementById('item' + suf).value.trim(); });
+        visLaster("Lagrer...", item.tittel || '');
+        const res = await lagreTegneserieEndringer(item, nye);
+        skjulLaster();
+        if (res.error) { alert("🚨 Kunne ikke lagre: " + supabaseFeil(res.error)); return; }
+        if (!document.getElementById('endreModal').classList.contains('hidden') && document.getElementById('endreId').value == item.id) apneEndreModal(item.id);
+        utforSok();
+        alert(res.endret.length ? "✅ Oppdatert «" + (item.tittel || item.bladserie) + "» fra " + info.kilder.join(' + ') + "." : "Ingen nye opplysninger – feltene var allerede fylt ut.");
+    }
+    function normaliserSerie(t) { return String(t || '').toLowerCase().replace(/&/g, 'og').replace(/[^a-z0-9æøå]/g, ''); }
+    // 🤖 Auto-fyll for alle: søker for tegneserier som mangler info, og fyller bare tomme felt
+    async function masseOppdaterTegneserier() {
+        if (!innloggetBruker) return;
+        const mangler = i => !i.forfatter || !i.forlag || !i.spraak || !i.land;
+        const kandidater = database.filter(i => i.eier === innloggetBruker && i.kategori === 'tegneserie' && mangler(i) &&
+            (String(i.bladserie || '').trim() || String(i.strekkode || '').trim()));
+        const utenSerie = database.filter(i => i.eier === innloggetBruker && i.kategori === 'tegneserie' && mangler(i) &&
+            !String(i.bladserie || '').trim() && !String(i.strekkode || '').trim()).length;
+        if (!kandidater.length) { alert("Ingen tegneserier å oppdatere." + (utenSerie ? "\n\n" + utenSerie + " mangler info, men har verken bladserie eller strekkode. Fyll inn bladserien først, eller bruk 🔄 NB/GCD på hver." : "\nAlle har allerede forfatter, forlag, språk og land.")); return; }
+        if (!confirm("Søke opp " + kandidater.length + " tegneserier i Nasjonalbiblioteket og GCD nå?\n\nSøket bruker strekkode, eller bladserie + nummer + år. Bare tomme felt fylles ut. Treff der bladserien ikke stemmer, hoppes over – dem kan du ta én og én med 🔄 NB/GCD." +
+            (utenSerie ? "\n\n(" + utenSerie + " uten bladserie og strekkode tas ikke med.)" : ""))) return;
+
+        const knapp = document.getElementById('btnMasseTegneserie');
+        knapp.disabled = true;
+        let oppdatert = 0, ingenNye = 0; const ikkeFunnet = [], usikre = [];
+        for (let n = 0; n < kandidater.length; n++) {
+            const item = kandidater[n];
+            knapp.innerText = `⏳ Arbeider... (${n + 1}/${kandidater.length})`;
+            const navn = (item.bladserie || item.tittel || '') + (item.nr ? ' nr ' + item.nr : '') + (item.aar ? ' (' + item.aar + ')' : '');
+            try {
+                const kode = String(item.strekkode || '').replace(/[^0-9Xx]/g, '');
+                let info = kode ? await hentTegneserieInfo({ strekkode: kode, nr: item.nr || '', aar: item.aar || '' }) : null;
+                let viaKode = !!info;
+                if (!info && item.bladserie) info = await hentTegneserieInfo({ sokeord: item.bladserie, nr: item.nr || '', aar: item.aar || '' });
+                if (!info) { ikkeFunnet.push(navn); continue; }
+                // Navnesøk: bladserien i treffet må likne på din bladserie
+                if (!viaKode && info.bladserie && item.bladserie) {
+                    const a = normaliserSerie(info.bladserie), b = normaliserSerie(item.bladserie);
+                    if (a && b && !a.includes(b) && !b.includes(a)) { usikre.push(navn + ' → ' + info.bladserie); continue; }
+                }
+                TEGNE_SOK_KOLONNER.forEach(([k, suf]) => { document.getElementById('item' + suf).value = item[k] == null ? '' : item[k]; });
+                fyllTegneserieFraAi(info, 'item');   // fyller bare tomme felt
+                const nye = {};
+                TEGNE_SOK_KOLONNER.forEach(([k, suf]) => { nye[k] = document.getElementById('item' + suf).value.trim(); });
+                const res = await lagreTegneserieEndringer(item, nye);
+                if (res.error) { console.error(res.error); ikkeFunnet.push(navn + ' (lagring feilet)'); }
+                else if (res.endret.length) oppdatert++;
+                else ingenNye++;
+            } catch (e) { console.error(e); ikkeFunnet.push(navn); }
+            await new Promise(r => setTimeout(r, 300));
+        }
+        knapp.innerText = "🤖 Auto-fyll info (NB / GCD)";
+        knapp.disabled = false;
+        utforSok();
+        const liste = (tittel, l) => l.length ? "\n\n" + tittel + " (" + l.length + "):\n• " + l.slice(0, 12).join('\n• ') + (l.length > 12 ? '\n… og ' + (l.length - 12) + ' til' : '') : '';
+        alert("Ferdig! Oppdaterte " + oppdatert + " av " + kandidater.length + " tegneserier." + (ingenNye ? "\n" + ingenNye + " fikk treff, men ingen nye opplysninger." : "") +
+            liste("Ikke funnet – bruk 🔄 NB/GCD på hver", ikkeFunnet) + liste("Usikre treff (annen bladserie) – sjekk med 🔄 NB/GCD", usikre));
+    }
+
     async function masseOppdaterTMDb() {
       if(!innloggetBruker) return;
       const filmerAOppdatere = database.filter(i => i.eier === innloggetBruker && i.kategori === 'film' && (!i.rating || !bildeKilder(i).imdb || !i.imdb_tittel || !i.regissor));
@@ -5899,6 +5991,7 @@
       });
       
       document.getElementById('btnMasseOppdater').style.display = kat === 'film' ? 'inline-block' : 'none';
+      document.getElementById('btnMasseTegneserie').style.display = kat === 'tegneserie' ? 'inline-block' : 'none';
 
       document.getElementById('btnSokImdbManuelt').style.display = kat === 'film' ? 'block' : 'none';
       samlingVisningKat = null;   // bygg "Vis samling"-listen på nytt for denne kategorien
@@ -6131,7 +6224,7 @@
         if (antallKopier > 1) {
             adminKnapper = '<div class="flex gap-2 shrink-0 self-start sm:self-center mt-2 sm:mt-0"><button onclick="apneDetaljerModal(' + item.id + ')" class="text-cyan-400 hover:text-cyan-300 text-xs px-2.5 py-1.5 border border-slate-800 rounded hover:bg-slate-900 transition font-bold">📖 Detaljer</button><button onclick="toggleKopier(\'gruppe_' + gruppe[0].id + '\')" class="text-amber-400 hover:text-amber-300 text-xs px-2.5 py-1.5 border border-slate-800 rounded hover:bg-slate-900 transition font-bold">Kopier ▼</button></div>';
         } else if (erMin) {
-            let oppdaterKnapp = (item.kategori === 'film') ? '<button onclick="oppdaterEnkelFilmTMDb(' + item.id + ')" class="text-indigo-400 text-xs px-2.5 py-1.5 border border-slate-800 rounded hover:bg-slate-900 transition" title="Hent info fra TMDb">🔄 TMDb</button>' : '';
+            let oppdaterKnapp = (item.kategori === 'tegneserie') ? '<button onclick="oppdaterEnkelTegneserie(' + item.id + ')" class="text-sky-400 text-xs px-2.5 py-1.5 border border-slate-800 rounded hover:bg-slate-900 transition" title="Søk opp info i Nasjonalbiblioteket / GCD">🔄 NB/GCD</button>' : (item.kategori === 'film') ? '<button onclick="oppdaterEnkelFilmTMDb(' + item.id + ')" class="text-indigo-400 text-xs px-2.5 py-1.5 border border-slate-800 rounded hover:bg-slate-900 transition" title="Hent info fra TMDb">🔄 TMDb</button>' : '';
             adminKnapper = '<div class="flex gap-1.5 shrink-0 self-start sm:self-center mt-2 sm:mt-0"><button onclick="apneEndreModal(' + item.id + ')" class="text-amber-400 text-xs px-2.5 py-1.5 border border-slate-800 rounded hover:bg-slate-900 transition font-bold">✏️ Detaljer/Endre</button>' + oppdaterKnapp + '<button onclick="slettElement(' + item.id + ')" class="text-slate-500 hover:text-rose-400 text-xs px-2.5 py-1.5 border border-slate-800 rounded hover:bg-slate-900 transition">Slett</button></div>';
         } else {
             adminKnapper = '<div class="shrink-0 self-start sm:self-center mt-2 sm:mt-0"><button onclick="apneEndreModal(' + item.id + ')" class="text-cyan-400 hover:text-cyan-300 text-xs px-2.5 py-1.5 border border-slate-800 rounded hover:bg-slate-900 transition font-bold">📖 Se detaljer</button></div>';
