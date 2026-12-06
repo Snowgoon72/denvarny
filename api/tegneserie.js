@@ -218,7 +218,11 @@ async function gcdFraSerie(serie, nr, aar) {
             const serier = await Promise.all(serieUrler.map(u => gcd(u)));
             serier.forEach((sr, n) => { if (sr && String(sr.country || '').toLowerCase() === 'no') norske.add(serieUrler[n]); });
         }
-        const kandidater = norske.size ? liste.filter(i => norske.has(i.series)) : liste;
+        let kandidater = norske.size ? liste.filter(i => norske.has(i.series)) : liste;
+        // GCD søker på starten av navnet («Fantomet» gir også «Fantomet De beste historiene»): eksakt navn først
+        const rensNavn = t => String(t || '').replace(/\s*\(\d{4}\s+series\)\s*$/i, '').toLowerCase().replace(/&/g, 'og').replace(/[^a-z0-9æøå]/g, '');
+        const eksakte = kandidater.filter(i => rensNavn(i.series_name) === rensNavn(serie));
+        if (eksakte.length) kandidater = eksakte;
         // Samme år hvis det er oppgitt, ellers første trykk (eldste)
         const aarFor = i => fireSiffer(i.key_date || i.publication_date || i.on_sale_date);
         const sortert = kandidater.slice().sort((a, b) => (aarFor(a) || '9999').localeCompare(aarFor(b) || '9999'));
