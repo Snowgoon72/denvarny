@@ -1686,10 +1686,35 @@
         return proxy;
     }
     const _opprinneligFrom = supabaseDb.from.bind(supabaseDb);
+    // Tallkolonner i databasen tåler ikke tom tekst («invalid input syntax for type numeric: ""»).
+    // Kjente tallfelt + felt som kommer tilbake som tall fra databasen gjøres om før lagring: "" → null, "149,50" → 149.5
+    const KJENTE_TALLFELT = ['verdi', 'cover_pris', 'pakke_pris', 'antall_sider'];
+    function tallfelt() {
+        const sett = new Set(KJENTE_TALLFELT);
+        for (let n = 0; n < database.length && n < 400; n++) {
+            const r = database[n];
+            for (const k in r) if (typeof r[k] === 'number' && k !== 'id') sett.add(k);
+        }
+        return sett;
+    }
+    function rensTallfelt(rad, felt) {
+        if (!rad || typeof rad !== 'object') return rad;
+        for (const k of felt) {
+            if (!(k in rad) || typeof rad[k] !== 'string') continue;
+            const t = rad[k].trim().replace(/\s/g, '').replace(',', '.').replace(/(kr|nok|,-|\.-)$/i, '');
+            rad[k] = t === '' ? null : (/^-?\d+(\.\d+)?$/.test(t) ? Number(t) : null);
+        }
+        return rad;
+    }
+    function rensRader(verdier) {
+        const felt = tallfelt();
+        if (Array.isArray(verdier)) verdier.forEach(r => rensTallfelt(r, felt)); else rensTallfelt(verdier, felt);
+        return verdier;
+    }
     supabaseDb.from = function (tabell) {
         const qb = _opprinneligFrom(tabell);
         if (tabell !== 'samlerbase_data') return qb;
-        ['insert', 'update', 'upsert'].forEach(m => { if (typeof qb[m] !== 'function') return; const orig = qb[m].bind(qb); qb[m] = (verdier, ...rest) => utsattSporring(v => orig(v, ...rest), verdier); });
+        ['insert', 'update', 'upsert'].forEach(m => { if (typeof qb[m] !== 'function') return; const orig = qb[m].bind(qb); qb[m] = (verdier, ...rest) => utsattSporring(v => orig(rensRader(v), ...rest), verdier); });
         return qb;
     };
 
