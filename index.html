@@ -6258,12 +6258,28 @@
       elementer.forEach(item => {
         // Tegneserier grupperes på bladserie + nummer (ulike opplag av samme blad kan ha ulik cover-tittel)
         const tsN = x => String(x || '').toLowerCase().replace(/[^a-z0-9æøå]/g, '');
+        if (item.kategori === 'tegneserie' && tsN(item.bladserie) && tsN(item.nr)) {
+            const tit = (item.tittel || '').toLowerCase().trim();
+            const nokkel = 'ts:' + tsN(item.bladserie) + '#' + tsN(item.nr) + '_' + item.eier;
+            if (!tittelKlynger.has(nokkel) && tit) {
+                const los = alleGrupper.find(g => g[0].kategori === 'tegneserie' && g[0].eier === item.eier &&
+                    g.every(x => !(tsN(x.bladserie) && tsN(x.nr))) && g.some(x => (x.tittel || '').toLowerCase().trim() === tit));
+                if (los) { los.push(item); tittelKlynger.set(nokkel, [los]); return; }
+            }
+        }
         const gruppeNokkel = (item.kategori === 'tegneserie' && tsN(item.bladserie) && tsN(item.nr))
             ? 'ts:' + tsN(item.bladserie) + '#' + tsN(item.nr) + '_' + item.eier
             : (item.tittel || 'Uten tittel').toLowerCase().trim() + '_' + item.eier;
         let klynger = tittelKlynger.get(gruppeNokkel);
         if (!klynger) { klynger = []; tittelKlynger.set(gruppeNokkel, klynger); }
         let gruppe = klynger.find(g => g.every(annen => sammeVerk(annen, item)));
+        // Tegneserie uten bladserie/nummer: bli med i en blad-gruppe med samme cover-tittel
+        if (!gruppe && item.kategori === 'tegneserie' && !gruppeNokkel.startsWith('ts:')) {
+            const tit = (item.tittel || '').toLowerCase().trim();
+            gruppe = tit ? alleGrupper.find(g => g[0].kategori === 'tegneserie' && g[0].eier === item.eier &&
+                g.some(x => (x.tittel || '').toLowerCase().trim() === tit) && g.every(x => sammeVerk(x, item))) : null;
+            if (gruppe) { gruppe.push(item); return; }
+        }
         if (!gruppe) { gruppe = []; klynger.push(gruppe); alleGrupper.push(gruppe); }
         gruppe.push(item);
       });
@@ -6287,7 +6303,7 @@
 
         let tittelSub = antallKopier === 1 
             ? '<div class="text-[9px] text-slate-500 font-mono mb-1 mt-0.5">ID: ' + item.id + '</div>' 
-            : '<div class="text-[9px] text-slate-500 font-mono mb-1 mt-0.5">Flere unike eksemplarer (' + antallKopier + ')</div>';
+            : '<div class="text-[9px] text-slate-500 font-mono mb-1 mt-0.5">' + (item.kategori === 'tegneserie' ? antallKopier + ' kopier' : 'Flere unike eksemplarer (' + antallKopier + ')') + '</div>';
         
         let fallbackIkon = item.kategori === 'film' ? (item.mediatype === 'Serie' ? '📺' : '🎬') : item.kategori === 'plante' ? '🌿' : item.kategori === 'brettspill' ? '🎲' : '📚';
         // Ditt eget coverbilde vises først, ellers IMDb-plakaten. Liten tekst under viser kilden.
@@ -6362,7 +6378,7 @@
                 '<div class="flex flex-wrap items-center justify-between gap-2">' +
                   '<a href="' + linkUrl + '" target="_blank" class="truncate flex-1 group block hover:opacity-80 transition">' + tittelString + tittelSub + '</a>' + eierBadge +
                 '</div>' +
-                (item.kategori === 'tegneserie' ? '<div class="mt-0.5">' + (antallKopier > 1 ? tegneserieUtgaveMerke({ bladserie: item.bladserie, nr: item.nr }) + ' <span class="text-[11px] text-slate-400">· ' + antallKopier + ' utgaver/eksemplarer – trykk for å se</span>' : tegneserieUtgaveMerke(item)) + '</div>' : '') +
+                (item.kategori === 'tegneserie' ? '<div class="mt-0.5">' + (antallKopier > 1 ? tegneserieUtgaveMerke({ bladserie: item.bladserie, nr: item.nr }) + ' <span class="text-[11px] text-slate-400">· ' + antallKopier + ' kopier – trykk «Kopier ▼» for å se utgavene</span>' : tegneserieUtgaveMerke(item)) + '</div>' : '') +
                 '<div class="text-[11px] text-slate-400 mt-1">' + metaTekst + '</div>' +
                 utlanKortMerke +
                 pakkeMerke +
@@ -6389,11 +6405,13 @@
                 const kopiBilde = !erTegne ? '' : kopiBildeUrl
                     ? '<a href="' + esc(kopiBildeUrl) + '" target="_blank" title="Se forsiden i full størrelse" class="shrink-0"><img src="' + esc(kopiBildeUrl) + '" loading="lazy" decoding="async" class="w-16 h-24 object-cover rounded shadow border border-slate-700 hover:opacity-80 transition"></a>'
                     : '<button type="button" onclick="apneEndreModal(' + kopi.id + ')" title="Ingen forside – legg til bilde" class="shrink-0 w-16 h-24 bg-slate-800 rounded border border-dashed border-slate-600 flex flex-col items-center justify-center text-slate-500 text-[9px] gap-1"><span class="text-xl">📚</span>Ingen forside</button>';
-                const kopiNavn = erTegne ? (tegneserieUtgaveMerke(kopi, false) || '<span class="font-bold text-amber-500">Eksemplar ' + (index + 1) + '</span>') : '<span class="font-bold text-amber-500">Eksemplar ' + (index + 1) + '</span>';
+                const kopiNavn = '<span class="font-bold text-amber-500">' + (erTegne ? 'Kopi ' : 'Eksemplar ') + (index + 1) + '</span>';
+                const kopiUtgave = erTegne ? '<div class="mb-1">' + (tegneserieUtgaveMerke(kopi, false) || '<span class="text-[11px] text-slate-500">Utgave ikke oppgitt</span>') + '</div>' : '';
                 kopierHtml += '<div class="bg-slate-900 p-2.5 rounded border border-slate-800/50 flex flex-col sm:flex-row justify-between items-center gap-3">' +
                    '<div class="flex gap-3 w-full flex-1">' + kopiBilde +
                    '<div class="text-xs text-slate-300 w-full flex-1">' +
                      '<div class="flex justify-between items-center gap-2 mb-1">' + kopiNavn + '<span class="text-[9px] font-mono text-slate-500 bg-slate-950 px-1 rounded border border-slate-800">ID: ' + kopi.id + '</span></div>' +
+                     kopiUtgave +
                      (erTegne && kopi.tittel && kopi.tittel !== item.tittel ? '<div class="text-[11px] text-slate-400 italic">«' + esc(kopi.tittel) + '»</div>' : '') +
                      '<div class="flex flex-wrap items-center gap-2 mt-1">Tilstand: <span class="text-white">' + (kopi.tilstand || 'Ok') + '</span> | Lagret: <span class="text-white">' + (kopi.lagret || 'Ikke oppgitt') + '</span> ' + formatTags + '</div>' +
                      (kopi.utlant_til ? '<div class="mt-1">' + utlanMerke(kopi, true) + '</div>' : '') +
@@ -6438,10 +6456,12 @@
     }
     function sammeVerk(a, b) {
         // Tegneserier: samme blad bare når bladserie og nummer er like (ellers er det to ulike hefter med samme cover-tittel)
+        // Tegneserier: ulike opplag/utgaver av samme blad er kopier. Bare ulik bladserie eller ulikt nummer skiller.
         if (a.kategori === 'tegneserie' && b.kategori === 'tegneserie') {
             const n = x => String(x || '').toLowerCase().replace(/[^a-z0-9æøå]/g, '');
-            if (n(a.bladserie) !== n(b.bladserie)) return false;
-            return n(a.nr) === n(b.nr);
+            if (n(a.bladserie) && n(b.bladserie) && n(a.bladserie) !== n(b.bladserie)) return false;
+            if (n(a.nr) && n(b.nr) && n(a.nr) !== n(b.nr)) return false;
+            return true;
         }
         if (a.kategori !== 'film' || b.kategori !== 'film') return true;
         const ia = imdbNr(a.imdb), ib = imdbNr(b.imdb);
