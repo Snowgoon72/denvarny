@@ -1041,12 +1041,31 @@
   </div>
 
 
+  <!-- STARTMENY: velg samling -->
+  <div id="startMeny" class="hidden fixed inset-0 z-[55] bg-slate-950 overflow-y-auto">
+    <div class="max-w-4xl mx-auto px-4 py-6 sm:py-10">
+      <div class="flex items-center justify-between gap-3 mb-6">
+        <div>
+          <h1 class="text-2xl sm:text-3xl font-black text-amber-500">📚 Samlerbasen</h1>
+          <p class="text-sm text-slate-400 mt-1">Hei, <span id="startMenyNavn" class="text-emerald-400 font-bold"></span>! Hvilken samling vil du se på?</p>
+        </div>
+        <div class="flex flex-col sm:flex-row gap-2 shrink-0">
+          <button onclick="aapneProfil()" class="bg-slate-800 hover:bg-slate-700 text-amber-400 font-semibold text-xs px-3 py-1.5 rounded border border-slate-700 transition">⚙️ Profil</button>
+          <button onclick="loggUt()" class="bg-slate-800 hover:bg-rose-900 hover:text-rose-400 text-slate-300 text-xs px-3 py-1.5 rounded border border-slate-700 transition">Logg ut</button>
+        </div>
+      </div>
+      <div id="startMenyKort" class="grid grid-cols-1 sm:grid-cols-2 gap-4"></div>
+      <p class="text-xs text-slate-500 mt-6 text-center">Vil du ha andre samlinger her? <button onclick="aapneProfil()" class="text-amber-400 hover:text-amber-300 underline font-bold">Velg samlinger i profilen</button></p>
+    </div>
+  </div>
+
   <!-- HOVEDAPP HEADER -->
   <header class="border-b border-slate-800 bg-slate-950/90 backdrop-blur sticky top-0 z-50">
     <div class="max-w-6xl mx-auto px-4 py-3">
       <div class="flex flex-wrap items-center justify-between mb-3">
         <div class="flex items-center space-x-3">
-          <span class="text-2xl font-black text-amber-500 hidden sm:inline">📚 Samlerbasen</span>
+          <button onclick="visStartMeny()" title="Tilbake til samlingene" class="bg-slate-800 hover:bg-slate-700 text-amber-400 font-bold text-sm px-2.5 py-1 rounded-lg border border-slate-700 transition">🏠<span class="hidden sm:inline"> Samlinger</span></button>
+          <span class="text-2xl font-black text-amber-500 hidden md:inline">📚 Samlerbasen</span>
           <div class="flex bg-slate-800 p-1 rounded-lg text-xs font-semibold overflow-x-auto hide-scrollbar">
             <button id="btnTabFilm" onclick="velgKategori('film')" class="px-3 py-1 rounded-md bg-amber-500 text-slate-950 font-bold whitespace-nowrap">Filmer</button>
             <button id="btnTabTegneserie" onclick="velgKategori('tegneserie')" class="px-3 py-1 rounded-md text-slate-300 hover:text-white whitespace-nowrap">Tegneserier</button>
@@ -2783,6 +2802,7 @@
       samlingVisningKat = null;
       sjekkInnlogging();
       try { byggLagringsplasserListe(); } catch (e) {}
+      visStartMeny();
       // Når appen er klar: forhåndslast verktøy i bakgrunnen og tilby å flytte bilder til rask lagring
       setTimeout(() => {
           ['cropper', 'qr', 'papa'].forEach(n => lastBibliotek(n).catch(() => {}));
@@ -3063,6 +3083,7 @@
             innloggetBruker = nyttNavn;
         }
         profiler[nyttNavn] = { ...pr, ...endring };
+        if (!document.getElementById('startMeny').classList.contains('hidden')) visStartMeny();   // nye samlingsvalg vises med en gang
         // E-post og passord ligger i den sikre innloggingen
         const meldinger = [];
         const authEndring = {};
@@ -3454,6 +3475,7 @@
     function eksporterTilCSV() { return apneBackup(false); }
 
     async function loggUt(stille = false) {
+      lukkStartMeny();
       try { await supabaseDb.auth.signOut(); } catch (e) {}
       innloggetBruker = null; minBrukerId = null; minEpost = null;
       database = []; profiler = {}; tilgangTilMeg = new Set(); minDelingsliste = [];
@@ -5928,6 +5950,60 @@
         if (dlD) dlD.innerHTML = digitale.map(p => `<option value="${esc(p)}">`).join('');
     }
 
+    // ==========================================
+    // STARTMENY – velg hvilken samling du vil se på
+    // ==========================================
+    const SAMLING_INFO = {
+        film: { navn: 'Filmer', ikon: '🎬', farge: 'amber', en: 'film', flere: 'filmer' },
+        tegneserie: { navn: 'Tegneserier', ikon: '📚', farge: 'rose', en: 'blad', flere: 'blader' },
+        plante: { navn: 'Planter', ikon: '🌿', farge: 'emerald', en: 'plante', flere: 'planter' },
+        brettspill: { navn: 'Brettspill', ikon: '🎲', farge: 'sky', en: 'spill', flere: 'spill' }
+    };
+    const SAMLING_FARGER = {
+        amber: 'border-amber-500/40 hover:border-amber-400 text-amber-400',
+        rose: 'border-rose-500/40 hover:border-rose-400 text-rose-400',
+        emerald: 'border-emerald-500/40 hover:border-emerald-400 text-emerald-400',
+        sky: 'border-sky-500/40 hover:border-sky-400 text-sky-400'
+    };
+    function valgteSamlinger() {
+        const k = profiler[innloggetBruker]?.kategorier;
+        return Array.isArray(k) && k.length ? k : ['film', 'tegneserie', 'plante', 'brettspill'];
+    }
+    function visStartMeny() {
+        if (!innloggetBruker) return;
+        document.getElementById('startMenyNavn').innerText = innloggetBruker;
+        const mine = database.filter(i => i.eier === innloggetBruker);
+        document.getElementById('startMenyKort').innerHTML = valgteSamlinger().filter(k => SAMLING_INFO[k]).map(kat => {
+            const info = SAMLING_INFO[kat];
+            const rader = mine.filter(i => i.kategori === kat);
+            const har = rader.filter(i => i.status !== 'Har ikke').length;
+            const onsker = rader.length - har;
+            const verdi = rader.reduce((s, i) => s + (Number(i.verdi) || 0), 0);
+            // Siste covere som smakebit
+            const bilder = rader.filter(i => i.cover || i.imdb_bilde).slice(0, 5)
+                .map(i => '<img src="' + esc(i.cover || i.imdb_bilde) + '" loading="lazy" class="w-10 h-14 object-cover rounded border border-slate-700 shadow">').join('');
+            return '<button type="button" onclick="aapneSamling(\'' + kat + '\')" class="text-left bg-slate-900 border-2 ' + SAMLING_FARGER[info.farge] + ' rounded-2xl p-5 transition hover:bg-slate-800/80 shadow-lg">' +
+                '<div class="flex items-start justify-between gap-3">' +
+                  '<div><div class="text-4xl mb-2">' + info.ikon + '</div><div class="text-xl font-black">' + info.navn + '</div>' +
+                  '<div class="text-sm text-slate-300 mt-1">' + (har ? har + ' ' + (har === 1 ? info.en : info.flere) + ' i samlingen' : 'Ingen ennå – trykk for å starte') + '</div>' +
+                  (onsker ? '<div class="text-xs text-slate-500 mt-0.5">📝 ' + onsker + ' på ønskelisten</div>' : '') +
+                  (verdi ? '<div class="text-xs text-emerald-400 mt-0.5">💰 ' + verdi.toLocaleString('no-NO') + ' kr</div>' : '') +
+                  '</div>' +
+                  '<span class="text-2xl text-slate-600">›</span>' +
+                '</div>' +
+                (bilder ? '<div class="flex gap-1.5 mt-4">' + bilder + '</div>' : '') +
+            '</button>';
+        }).join('');
+        document.getElementById('startMeny').classList.remove('hidden');
+        document.getElementById('startMeny').scrollTop = 0;
+    }
+    function lukkStartMeny() { document.getElementById('startMeny').classList.add('hidden'); }
+    function aapneSamling(kat) {
+        lukkStartMeny();
+        velgKategori(kat);
+        window.scrollTo(0, 0);
+    }
+
     function oppdaterKategoriMeny() {
         let kat = profiler[innloggetBruker]?.kategorier || ['film', 'tegneserie', 'plante', 'brettspill'];
         
@@ -6010,7 +6086,7 @@
         detaljerAktivId = id;
 
         document.getElementById('detTittel').innerText = item.tittel || 'Uten tittel';
-        let subTekst = item.kategori === 'tegneserie' ? 'Serie: ' + (item.bladserie || '-') + (item.nr ? ' #' + item.nr : '') + (item.aar ? ' (' + item.aar + ')' : '')
+        let subTekst = item.kategori === 'tegneserie' ? '📖 ' + (tegneserieUtgave(item) || 'Ukjent utgave')
                      : item.kategori === 'plante' ? (item.sjanger || 'Plante')
                      : 'År: ' + (item.aar || 'Ukjent');
         document.getElementById('detSub').innerText = 'ID: ' + item.id + ' | ' + subTekst;
@@ -6180,7 +6256,11 @@
       const tittelKlynger = new Map();
       const alleGrupper = [];
       elementer.forEach(item => {
-        const gruppeNokkel = (item.tittel || 'Uten tittel').toLowerCase().trim() + '_' + item.eier;
+        // Tegneserier grupperes på bladserie + nummer (ulike opplag av samme blad kan ha ulik cover-tittel)
+        const tsN = x => String(x || '').toLowerCase().replace(/[^a-z0-9æøå]/g, '');
+        const gruppeNokkel = (item.kategori === 'tegneserie' && tsN(item.bladserie) && tsN(item.nr))
+            ? 'ts:' + tsN(item.bladserie) + '#' + tsN(item.nr) + '_' + item.eier
+            : (item.tittel || 'Uten tittel').toLowerCase().trim() + '_' + item.eier;
         let klynger = tittelKlynger.get(gruppeNokkel);
         if (!klynger) { klynger = []; tittelKlynger.set(gruppeNokkel, klynger); }
         let gruppe = klynger.find(g => g.every(annen => sammeVerk(annen, item)));
@@ -6211,7 +6291,7 @@
         
         let fallbackIkon = item.kategori === 'film' ? (item.mediatype === 'Serie' ? '📺' : '🎬') : item.kategori === 'plante' ? '🌿' : item.kategori === 'brettspill' ? '🎲' : '📚';
         // Ditt eget coverbilde vises først, ellers IMDb-plakaten. Liten tekst under viser kilden.
-        const hb = item.kategori === 'film' ? hovedBilde(item) : { url: item.bruker_bilde || item.cover, kilde: '' };
+        const hb = item.kategori === 'film' ? hovedBilde(item) : { url: item.bruker_bilde || item.cover || ((gruppe.find(g => g.cover) || {}).cover) || '', kilde: '' };
         let bildeHtml = hb.url 
             ? '<div class="shrink-0 flex flex-col items-center"><img src="' + hb.url + '" loading="lazy" decoding="async" class="w-12 h-[72px] object-cover rounded shadow-md border border-slate-700">' + (hb.kilde ? '<span class="text-[8px] leading-none text-slate-500 uppercase tracking-wider mt-0.5">' + hb.kilde + '</span>' : '') + '</div>' 
             : '<div class="w-12 h-[72px] bg-slate-800 rounded flex items-center justify-center text-xl shrink-0 border border-slate-700">' + fallbackIkon + '</div>';
@@ -6245,11 +6325,11 @@
         } else if (item.kategori === 'plante') {
             metaTekst = (item.sjanger || 'Ukjent plante'); 
         } else if (item.kategori === 'tegneserie') {
-            const deler = ['📚 ' + (item.bladserie || '-') + (item.nr ? ' #' + item.nr : ''), 'År: ' + (item.aar || '-')];
+            const deler = [];
+            if (!tegneserieUtgave(item)) deler.push('📚 Ukjent utgave');
             if (item.format && item.format.length > 0) deler.push(Array.isArray(item.format) ? item.format.join(' + ') : item.format);
             if (item.forfatter) deler.push('✍️ ' + item.forfatter);
             if (item.forlag) deler.push('🏢 ' + item.forlag);
-            if (item.opplag) deler.push(item.opplag);
             deler.push(item.status === 'Har ikke' ? '📝 Ønskeliste' : '✅ I samling');
             deler.push(item.lagret ? '📦 ' + item.lagret : '📦 Uspesifisert plass');
             metaTekst = esc(deler.join(' | '));
@@ -6282,6 +6362,7 @@
                 '<div class="flex flex-wrap items-center justify-between gap-2">' +
                   '<a href="' + linkUrl + '" target="_blank" class="truncate flex-1 group block hover:opacity-80 transition">' + tittelString + tittelSub + '</a>' + eierBadge +
                 '</div>' +
+                (item.kategori === 'tegneserie' ? '<div class="mt-0.5">' + (antallKopier > 1 ? tegneserieUtgaveMerke({ bladserie: item.bladserie, nr: item.nr }) + ' <span class="text-[11px] text-slate-400">· ' + antallKopier + ' utgaver/eksemplarer – trykk for å se</span>' : tegneserieUtgaveMerke(item)) + '</div>' : '') +
                 '<div class="text-[11px] text-slate-400 mt-1">' + metaTekst + '</div>' +
                 utlanKortMerke +
                 pakkeMerke +
@@ -6294,7 +6375,7 @@
             kopierHtml = '<div id="gruppe_' + gruppe[0].id + '" class="hidden mt-3 pt-3 border-t border-slate-800 space-y-2">';
             
             gruppe.forEach((kopi, index) => {
-                let kopiOppdaterKnapp = (erMin && kopi.kategori === 'film') ? '<button onclick="oppdaterEnkelFilmTMDb(' + kopi.id + ')" class="text-indigo-400 text-[10px] px-2 py-1 border border-slate-800 rounded hover:bg-slate-900 transition">🔄</button>' : '';
+                let kopiOppdaterKnapp = (erMin && kopi.kategori === 'tegneserie') ? '<button onclick="oppdaterEnkelTegneserie(' + kopi.id + ')" class="text-sky-400 text-[10px] px-2 py-1 border border-slate-800 rounded hover:bg-slate-900 transition" title="Søk opp info i NB / GCD">🔄</button>' : (erMin && kopi.kategori === 'film') ? '<button onclick="oppdaterEnkelFilmTMDb(' + kopi.id + ')" class="text-indigo-400 text-[10px] px-2 py-1 border border-slate-800 rounded hover:bg-slate-900 transition">🔄</button>' : '';
                 let kopiEndreKnapp = erMin ? '<button onclick="apneEndreModal(' + kopi.id + ')" class="text-amber-400 text-[10px] px-2 py-1 border border-slate-800 rounded hover:bg-slate-900 transition">✏️ Endre</button>' : '';
                 let kopiSlettKnapp = erMin ? '<button onclick="slettElement(' + kopi.id + ')" class="text-slate-500 hover:text-rose-400 text-[10px] px-2 py-1 border border-slate-800 rounded hover:bg-slate-900 transition">Slett</button>' : '';
                 
@@ -6302,13 +6383,22 @@
                 if (kopi.utgave) formatTags += ` <span class="bg-purple-500/20 text-purple-300 px-1.5 py-0.5 rounded font-bold">${esc(kopi.utgave)}</span>`;
                 if (kopi.bildeformat) formatTags += ` <span class="bg-slate-700/40 text-slate-300 px-1.5 py-0.5 rounded">${esc(kopi.bildeformat)}</span>`;
                 
+                const erTegne = kopi.kategori === 'tegneserie';
+                if (erTegne && kopi.forlag) formatTags += ` <span class="bg-sky-500/15 text-sky-300 px-1.5 py-0.5 rounded">🏢 ${esc(kopi.forlag)}</span>`;
+                const kopiBildeUrl = erTegne ? (kopi.bruker_bilde || kopi.cover) : '';
+                const kopiBilde = !erTegne ? '' : kopiBildeUrl
+                    ? '<a href="' + esc(kopiBildeUrl) + '" target="_blank" title="Se forsiden i full størrelse" class="shrink-0"><img src="' + esc(kopiBildeUrl) + '" loading="lazy" decoding="async" class="w-16 h-24 object-cover rounded shadow border border-slate-700 hover:opacity-80 transition"></a>'
+                    : '<button type="button" onclick="apneEndreModal(' + kopi.id + ')" title="Ingen forside – legg til bilde" class="shrink-0 w-16 h-24 bg-slate-800 rounded border border-dashed border-slate-600 flex flex-col items-center justify-center text-slate-500 text-[9px] gap-1"><span class="text-xl">📚</span>Ingen forside</button>';
+                const kopiNavn = erTegne ? (tegneserieUtgaveMerke(kopi, false) || '<span class="font-bold text-amber-500">Eksemplar ' + (index + 1) + '</span>') : '<span class="font-bold text-amber-500">Eksemplar ' + (index + 1) + '</span>';
                 kopierHtml += '<div class="bg-slate-900 p-2.5 rounded border border-slate-800/50 flex flex-col sm:flex-row justify-between items-center gap-3">' +
+                   '<div class="flex gap-3 w-full flex-1">' + kopiBilde +
                    '<div class="text-xs text-slate-300 w-full flex-1">' +
-                     '<div class="flex justify-between items-center mb-1"><span class="font-bold text-amber-500">Eksemplar ' + (index+1) + '</span><span class="text-[9px] font-mono text-slate-500 bg-slate-950 px-1 rounded border border-slate-800">ID: ' + kopi.id + '</span></div>' +
+                     '<div class="flex justify-between items-center gap-2 mb-1">' + kopiNavn + '<span class="text-[9px] font-mono text-slate-500 bg-slate-950 px-1 rounded border border-slate-800">ID: ' + kopi.id + '</span></div>' +
+                     (erTegne && kopi.tittel && kopi.tittel !== item.tittel ? '<div class="text-[11px] text-slate-400 italic">«' + esc(kopi.tittel) + '»</div>' : '') +
                      '<div class="flex flex-wrap items-center gap-2 mt-1">Tilstand: <span class="text-white">' + (kopi.tilstand || 'Ok') + '</span> | Lagret: <span class="text-white">' + (kopi.lagret || 'Ikke oppgitt') + '</span> ' + formatTags + '</div>' +
                      (kopi.utlant_til ? '<div class="mt-1">' + utlanMerke(kopi, true) + '</div>' : '') +
                      (kopi.kommentar ? '<div class="mt-1.5 italic text-[10px] text-slate-400 bg-slate-950/50 p-1.5 rounded">💬 ' + kopi.kommentar + '</div>' : '') +
-                   '</div>' +
+                   '</div></div>' +
                    '<div class="flex gap-1 shrink-0">' + kopiEndreKnapp + kopiOppdaterKnapp + kopiSlettKnapp + '</div>' +
                 '</div>';
             });
@@ -6333,7 +6423,26 @@
     // Er to registreringer med samme tittel samme film/serie? (brukes for å vise "N stk")
     function imdbNr(url) { const m = String(url || '').match(/tt\d{5,}/); return m ? m[0] : ''; }
     function normRegissor(r) { return String(r || '').split(/[,;&]| og /)[0].toLowerCase().replace(/[^a-z0-9æøåäöüé]/g, ''); }
+    // «Donald Pocket #184 · 1996 · 1. opplag»
+    function tegneserieUtgave(i, medSerie = true) {
+        const deler = [];
+        if (medSerie && (i.bladserie || i.nr)) deler.push((i.bladserie || '') + (i.nr ? (i.bladserie ? ' ' : '') + '#' + i.nr : ''));
+        else if (i.nr) deler.push('#' + i.nr);
+        if (i.aar) deler.push(i.aar);
+        if (i.opplag) deler.push(i.opplag);
+        return deler.join(' · ');
+    }
+    function tegneserieUtgaveMerke(i, medSerie = true) {
+        const t = tegneserieUtgave(i, medSerie);
+        return t ? '<span class="merkelapp inline-block bg-rose-500/15 text-rose-200 border border-rose-500/50 px-2 py-0.5 rounded text-xs font-black">📖 ' + esc(t) + '</span>' : '';
+    }
     function sammeVerk(a, b) {
+        // Tegneserier: samme blad bare når bladserie og nummer er like (ellers er det to ulike hefter med samme cover-tittel)
+        if (a.kategori === 'tegneserie' && b.kategori === 'tegneserie') {
+            const n = x => String(x || '').toLowerCase().replace(/[^a-z0-9æøå]/g, '');
+            if (n(a.bladserie) !== n(b.bladserie)) return false;
+            return n(a.nr) === n(b.nr);
+        }
         if (a.kategori !== 'film' || b.kategori !== 'film') return true;
         const ia = imdbNr(a.imdb), ib = imdbNr(b.imdb);
         if (ia && ib) return ia === ib;
