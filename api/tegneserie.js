@@ -295,7 +295,7 @@ function slaaSammen(...treff) {
 
 export default async function handler(req, res) {
     if (req.method !== 'POST') return res.status(405).json({ error: 'Kun POST er tillatt' });
-    const { strekkode, sokeord, nr, aar } = req.body || {};
+    const { strekkode, sokeord, nr, aar, tittel } = req.body || {};
 
     Object.keys(sisteFeil).forEach(k => delete sisteFeil[k]);
     try {
@@ -306,6 +306,14 @@ export default async function handler(req, res) {
             // Har vi bladserie og nummer, kan GCD fylle ut kreditter
             const g = nb && nb.bladserie && (nr || nb.nr) ? await gcdFraSerie(nb.bladserie, nr || nb.nr, aar || nb.aar) : null;
             return res.status(200).json({ ...slaaSammen(nb, g), ...kode });
+        }
+        // Søk på cover-tittel (album, bøker): bare NB, og bare treff som er en bok – ikke en bladårgang
+        if (tittel) {
+            const ren = String(tittel).replace(/["#]/g, ' ').replace(/\s+/g, ' ').trim();
+            const nb = ren.length > 2 ? await nbFraTittel(ren) : null;
+            if (!nb || nb._tidsskrift) return res.status(200).json({ funnet: false, kilder: [] });
+            delete nb._tidsskrift;
+            return res.status(200).json(slaaSammen(nb, null));
         }
         if (sokeord) {
             let ren = String(sokeord).replace(/["#]/g, ' ').replace(/\s+/g, ' ').trim();

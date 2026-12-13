@@ -771,9 +771,10 @@
     <div class="bg-slate-900 p-5 rounded-2xl border border-sky-800/60 max-w-md w-full shadow-2xl max-h-[90vh] overflow-y-auto">
       <h3 class="font-black text-sky-300 text-base mb-1">🔎 Søk i Nasjonalbiblioteket / GCD</h3>
       <p id="tegneSokTekst" class="text-xs text-slate-400 mb-3 whitespace-pre-line"></p>
-      <label class="block text-[10px] font-bold text-slate-400 uppercase mb-1">Bladserie det søkes på</label>
+      <label class="block text-[10px] font-bold text-slate-400 uppercase mb-1">Cover-tittel (søkes først)</label>
+      <input id="tegneSokTittel" type="text" autocomplete="off" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2.5 text-white mb-3" onkeydown="if(event.key==='Enter'){event.preventDefault();lukkTegneSok('sok');}">
+      <label class="block text-[10px] font-bold text-slate-400 uppercase mb-1">Bladserie (søkes hvis cover-tittelen ikke gir treff)</label>
       <input id="tegneSokOrd" type="text" autocomplete="off" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2.5 text-white mb-3" onkeydown="if(event.key==='Enter'){event.preventDefault();lukkTegneSok('sok');}">
-      <button type="button" id="tegneSokBrukTittel" onclick="document.getElementById('tegneSokOrd').value = this.dataset.tittel; document.getElementById('tegneSokOrd').focus();" class="hidden -mt-2 mb-3 text-[11px] text-sky-400 hover:text-sky-300 underline text-left"></button>
       <div class="grid grid-cols-2 gap-2 mb-3">
         <div><label class="block text-[10px] font-bold text-slate-400 uppercase mb-1">Nummer</label><input id="tegneSokNr" type="text" autocomplete="off" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2.5 text-white" onkeydown="if(event.key==='Enter'){event.preventDefault();lukkTegneSok('sok');}"></div>
         <div><label class="block text-[10px] font-bold text-slate-400 uppercase mb-1">År</label><input id="tegneSokAar" type="number" autocomplete="off" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2.5 text-white" onkeydown="if(event.key==='Enter'){event.preventDefault();lukkTegneSok('sok');}"></div>
@@ -2143,28 +2144,25 @@
             document.getElementById('tegneSokNr').value = st.nr || '';
             document.getElementById('tegneSokAar').value = st.aar || '';
             document.getElementById('tegneSokKode').value = st.kode || '';
-            const brukTittel = document.getElementById('tegneSokBrukTittel');
-            const visTittel = !!st.coverTittel && (st.sokeord || '').toLowerCase() !== st.coverTittel.toLowerCase();
-            brukTittel.classList.toggle('hidden', !visTittel);
-            brukTittel.dataset.tittel = st.coverTittel || '';
-            brukTittel.innerText = visTittel ? '↳ Ingen bladserie? Søk på cover-tittelen «' + st.coverTittel + '»' : '';
+            document.getElementById('tegneSokTittel').value = st.coverTittel || '';
             const res = document.getElementById('tegneSokResultat');
             res.classList.toggle('hidden', !st.resultatTekst);
             res.innerText = st.resultatTekst || '';
             document.getElementById('tegneSokBrukBtn').classList.toggle('hidden', !st.info);
             document.getElementById('tegneSokSokBtn').innerText = st.harSokt ? '🔎 Søk på nytt' : '🔎 Søk';
             document.getElementById('tegneSokModal').classList.remove('hidden');
-            setTimeout(() => { const f = document.getElementById('tegneSokOrd'); f.focus(); f.select(); }, 50);
+            setTimeout(() => { const f = document.getElementById(st.coverTittel ? 'tegneSokTittel' : 'tegneSokOrd'); f.focus(); f.select(); }, 50);
         });
     }
     function lukkTegneSok(handling) {
         const felter = {
+            coverTittel: document.getElementById('tegneSokTittel').value.trim(),
             sokeord: document.getElementById('tegneSokOrd').value.trim(),
             nr: document.getElementById('tegneSokNr').value.trim(),
             aar: document.getElementById('tegneSokAar').value.trim(),
             kode: document.getElementById('tegneSokKode').value.replace(/[^0-9Xx]/g, '')
         };
-        if (handling === 'sok' && !felter.sokeord && !felter.kode) { document.getElementById('tegneSokOrd').focus(); return; }
+        if (handling === 'sok' && !felter.coverTittel && !felter.sokeord && !felter.kode) { document.getElementById('tegneSokTittel').focus(); return; }
         document.getElementById('tegneSokModal').classList.add('hidden');
         const r = tegneSokResolver; tegneSokResolver = null;
         if (r) r({ handling, ...felter });
@@ -2190,15 +2188,20 @@
             const merke = !harFra ? '+ ' : (harFra.toLowerCase() === v.toLowerCase() ? '✓ ' : '• ');
             linjer.push(merke + navn + ': ' + v + (merke === '• ' ? '  (beholder «' + harFra + '»)' : ''));
         });
-        return '✅ Funnet i ' + (info.kilder || []).join(' + ') + '\n' + linjer.join('\n') +
+        return '✅ Funnet i ' + (info.kilder || []).join(' + ') + (info._via ? ' (søk på ' + info._via + ')' : '') + '\n' + linjer.join('\n') +
             (info.gcd_feil ? '\n\n⚠️ GCD svarte ikke (' + info.gcd_feil + '), så info om akkurat dette nummeret mangler. Prøv «Søk på nytt» om litt.' : '') +
             '\n\n+ fylles ut · ✓ stemmer allerede · • annen verdi i skjemaet, beholdes';
     }
+    // Rekkefølge: strekkode → cover-tittel → bladserie (+ nummer og år)
     async function kjorTegneserieSok(f) {
         let info = null;
-        if (f.kode) info = await hentTegneserieInfo({ strekkode: f.kode, nr: f.nr, aar: f.aar });
-        if (!info && f.sokeord) info = await hentTegneserieInfo({ sokeord: f.sokeord, nr: f.nr, aar: f.aar });
+        if (f.kode) { info = await hentTegneserieInfo({ strekkode: f.kode, nr: f.nr, aar: f.aar }); if (info) info._via = 'strekkode'; }
+        if (!info && f.coverTittel) { info = await hentTegneserieInfo({ tittel: f.coverTittel }); if (info) info._via = 'cover-tittel'; }
+        if (!info && f.sokeord) { info = await hentTegneserieInfo({ sokeord: f.sokeord, nr: f.nr, aar: f.aar }); if (info) info._via = 'bladserie'; }
         return info;
+    }
+    function tegneSokBeskrivelse(st) {
+        return [st.coverTittel && '«' + st.coverTittel + '»', st.sokeord && (st.coverTittel ? 'bladserie ' : '') + st.sokeord + (st.nr ? ' nr ' + st.nr : '') + (st.aar ? ' ' + st.aar : '')].filter(Boolean).join(' eller ');
     }
     /**
      * Viser søket (bladserie, nummer, år, strekkode) slik at det kan rettes før søk,
@@ -2209,22 +2212,22 @@
     async function sokTegneserieInteraktiv(prefiks, auto = false) {
         const id = tegneSokFelt(prefiks);
         const st = {
-            sokeord: tegneSokVerdi(id.serie),   // søket bruker bladserien – cover-tittelen er ofte historiens navn
-            coverTittel: tegneSokVerdi(id.tittel),
+            coverTittel: tegneSokVerdi(id.tittel),   // søkes først
+            sokeord: tegneSokVerdi(id.serie),        // brukes hvis cover-tittelen ikke gir treff
             nr: tegneSokVerdi(id.nr), aar: tegneSokVerdi(id.aar), kode: tegneSokVerdi(id.kode).replace(/[^0-9Xx]/g, ''),
-            tekst: (auto ? 'Tegneserien er ikke slått opp ennå.\n' : '') + (tegneSokVerdi(id.serie) || tegneSokVerdi(id.kode)
-                ? 'Sjekk og rett det som søkes på. Nummer og år kan fjernes for et bredere søk.'
-                : 'Bladserien er ikke fylt ut. Skriv inn bladserien (f.eks. «Donald Duck & Co», «Fantomet»), eller strekkoden.'),
+            tekst: (auto ? 'Tegneserien er ikke slått opp ennå.\n' : '') + (tegneSokVerdi(id.tittel) || tegneSokVerdi(id.serie) || tegneSokVerdi(id.kode)
+                ? 'Sjekk og rett det som søkes på. Cover-tittelen søkes først, deretter bladserie + nummer + år.'
+                : 'Skriv inn cover-tittel eller bladserie (f.eks. «Donald Duck & Co», «Fantomet»), eller strekkoden.'),
             info: null, resultatTekst: '', harSokt: false
         };
         // Har vi nok til å søke med en gang, søker vi først og viser treffet (som for film)
-        if (st.sokeord || st.kode) {
-            visLaster('Søker i Nasjonalbiblioteket og GCD...', st.sokeord || st.kode);
+        if (st.coverTittel || st.sokeord || st.kode) {
+            visLaster('Søker i Nasjonalbiblioteket og GCD...', st.coverTittel || st.sokeord || st.kode);
             st.info = await kjorTegneserieSok(st);
             skjulLaster();
             st.harSokt = true;
             st.resultatTekst = st.info ? tegneSokOppsummering(st.info, prefiks) : '';
-            if (!st.info) st.tekst = 'Fant ingenting på «' + [st.sokeord, st.nr && 'nr ' + st.nr, st.aar].filter(Boolean).join(' ') + '».\nEndre søket, f.eks. fjern nummer eller år, eller rett bladserien.';
+            if (!st.info) st.tekst = 'Fant ingenting på ' + tegneSokBeskrivelse(st) + '.\nEndre søket, f.eks. rett tittelen eller bladserien, eller fjern nummer eller år.';
         }
         while (true) {
             const svar = await aapneTegneSok(st);
@@ -2233,6 +2236,7 @@
                 // Rettede søkefelt skrives tilbake til skjemaet (bare hvis de var tomme eller ble endret her)
                 const settHvis = (elId, v) => { const el = document.getElementById(elId); if (el && v) el.value = v; };
                 if (svar.sokeord && !tegneSokVerdi(id.serie)) settHvis(id.serie, svar.sokeord);
+                if (svar.coverTittel && !tegneSokVerdi(id.tittel)) settHvis(id.tittel, svar.coverTittel);
                 settHvis(id.nr, svar.nr); settHvis(id.aar, svar.aar);
                 if (svar.kode && !tegneSokVerdi(id.kode)) settHvis(id.kode, svar.kode);
                 if (!tegneSokVerdi(id.tittel)) settHvis(id.tittel, st.info.tittel || st.info.bladserie || svar.sokeord);
@@ -2244,14 +2248,14 @@
                 return st.info;
             }
             // Nytt søk med det som står i vinduet
-            Object.assign(st, { sokeord: svar.sokeord, nr: svar.nr, aar: svar.aar, kode: svar.kode });
-            visLaster('Søker i Nasjonalbiblioteket og GCD...', st.sokeord || st.kode);
+            Object.assign(st, { coverTittel: svar.coverTittel, sokeord: svar.sokeord, nr: svar.nr, aar: svar.aar, kode: svar.kode });
+            visLaster('Søker i Nasjonalbiblioteket og GCD...', st.coverTittel || st.sokeord || st.kode);
             st.info = await kjorTegneserieSok(st);
             skjulLaster();
             st.harSokt = true;
             st.resultatTekst = st.info ? tegneSokOppsummering(st.info, prefiks) : '';
             st.tekst = st.info ? 'Stemmer dette? Trykk «Bruk», eller endre søket og søk på nytt.'
-                : 'Fant ingenting på «' + [st.sokeord, st.nr && 'nr ' + st.nr, st.aar].filter(Boolean).join(' ') + '».\nEndre søket, f.eks. fjern nummer eller år, eller rett bladserien.';
+                : 'Fant ingenting på ' + tegneSokBeskrivelse(st) + '.\nEndre søket, f.eks. rett tittelen eller bladserien, eller fjern nummer eller år.';
         }
     }
     // Beholdt for eldre kall
@@ -5337,9 +5341,10 @@
         // Ikke registrert før: søk i NB/GCD på bladserie + nummer
         let treffNavn = '';
         const serie = document.getElementById('wizBladserie').value.trim();
-        if (serie && nr) {
-            visLaster("Søker i Nasjonalbiblioteket og GCD...", serie + ' #' + nr);
-            const info = await hentTegneserieInfo({ sokeord: serie, nr, aar: document.getElementById('wizAar').value.trim() });
+        const coverTittel = document.getElementById('wizTittel').value.trim();
+        if (coverTittel || (serie && nr)) {
+            visLaster("Søker i Nasjonalbiblioteket og GCD...", coverTittel || serie + ' #' + nr);
+            const info = await kjorTegneserieSok({ coverTittel, sokeord: nr ? serie : '', nr, aar: document.getElementById('wizAar').value.trim() });
             skjulLaster();
             if (info) {
                 if (!document.getElementById('wizTittel').value) document.getElementById('wizTittel').value = info.tittel || info.bladserie || '';
@@ -6014,12 +6019,11 @@
     async function masseOppdaterTegneserier() {
         if (!innloggetBruker) return;
         const mangler = i => !i.forfatter || !i.forlag || !i.spraak || !i.land;
-        const kandidater = database.filter(i => i.eier === innloggetBruker && i.kategori === 'tegneserie' && mangler(i) &&
-            (String(i.bladserie || '').trim() || String(i.strekkode || '').trim()));
-        const utenSerie = database.filter(i => i.eier === innloggetBruker && i.kategori === 'tegneserie' && mangler(i) &&
-            !String(i.bladserie || '').trim() && !String(i.strekkode || '').trim()).length;
+        const harSok = i => String(i.tittel || '').trim() || String(i.bladserie || '').trim() || String(i.strekkode || '').trim();
+        const kandidater = database.filter(i => i.eier === innloggetBruker && i.kategori === 'tegneserie' && mangler(i) && harSok(i));
+        const utenSerie = database.filter(i => i.eier === innloggetBruker && i.kategori === 'tegneserie' && mangler(i) && !harSok(i)).length;
         if (!kandidater.length) { alert("Ingen tegneserier å oppdatere." + (utenSerie ? "\n\n" + utenSerie + " mangler info, men har verken bladserie eller strekkode. Fyll inn bladserien først, eller bruk 🔄 NB/GCD på hver." : "\nAlle har allerede forfatter, forlag, språk og land.")); return; }
-        if (!confirm("Søke opp " + kandidater.length + " tegneserier i Nasjonalbiblioteket og GCD nå?\n\nSøket bruker strekkode, eller bladserie + nummer + år. Bare tomme felt fylles ut. Treff der bladserien ikke stemmer, hoppes over – dem kan du ta én og én med 🔄 NB/GCD." +
+        if (!confirm("Søke opp " + kandidater.length + " tegneserier i Nasjonalbiblioteket og GCD nå?\n\nSøket bruker strekkode, så cover-tittel, og til slutt bladserie + nummer + år. Bare tomme felt fylles ut. Treff der bladserien ikke stemmer, hoppes over – dem kan du ta én og én med 🔄 NB/GCD." +
             (utenSerie ? "\n\n(" + utenSerie + " uten bladserie og strekkode tas ikke med.)" : ""))) return;
 
         const knapp = document.getElementById('btnMasseTegneserie');
@@ -6031,9 +6035,8 @@
             const navn = (item.bladserie || item.tittel || '') + (item.nr ? ' nr ' + item.nr : '') + (item.aar ? ' (' + item.aar + ')' : '');
             try {
                 const kode = String(item.strekkode || '').replace(/[^0-9Xx]/g, '');
-                let info = kode ? await hentTegneserieInfo({ strekkode: kode, nr: item.nr || '', aar: item.aar || '' }) : null;
-                let viaKode = !!info;
-                if (!info && item.bladserie) info = await hentTegneserieInfo({ sokeord: item.bladserie, nr: item.nr || '', aar: item.aar || '' });
+                const info = await kjorTegneserieSok({ kode, coverTittel: String(item.tittel || '').trim(), sokeord: String(item.bladserie || '').trim(), nr: item.nr || '', aar: item.aar || '' });
+                const viaKode = !!info && info._via !== 'bladserie';
                 if (!info) { ikkeFunnet.push(navn); continue; }
                 // Navnesøk: bladserien i treffet må likne på din bladserie
                 if (!viaKode && info.bladserie && item.bladserie) {
