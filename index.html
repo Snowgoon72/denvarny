@@ -6745,6 +6745,21 @@
             if (!pa !== !pb) return pa ? -1 : 1;   // uten lagringsplass havner sist
             return naturligSortering.compare(pa, pb) || naturligSortering.compare(a.tittel || '', b.tittel || '');
         } 
+        else if (sortFilt === 'sjanger_serie') {
+            // Tegneserier: bladserie, så nummer i serien (2 før 10), så år og opplag. Andre: sjanger, så tittel.
+            const erTegne = a.kategori === 'tegneserie' && b.kategori === 'tegneserie';
+            const ga = String((erTegne ? a.bladserie : a.sjanger) || '').trim(), gb = String((erTegne ? b.bladserie : b.sjanger) || '').trim();
+            if (!ga !== !gb) return ga ? -1 : 1;   // uten serie/sjanger havner sist
+            const r = naturligSortering.compare(ga, gb);
+            if (r) return r;
+            if (erTegne) {
+                const na = String(a.nr || '').trim(), nb = String(b.nr || '').trim();
+                if (!na !== !nb) return na ? -1 : 1;   // uten nummer sist i serien
+                return naturligSortering.compare(na, nb) || naturligSortering.compare(String(a.aar || ''), String(b.aar || ''))
+                    || naturligSortering.compare(a.opplag || '', b.opplag || '') || naturligSortering.compare(a.tittel || '', b.tittel || '');
+            }
+            return naturligSortering.compare(a.tittel || '', b.tittel || '');
+        }
         else if (sortFilt === 'eier') { valA = (a.eier||'').toLowerCase(); valB = (b.eier||'').toLowerCase(); } 
         else if (sortFilt === 'verdi_hoy') { return (Number(b.verdi) || 0) - (Number(a.verdi) || 0); } 
         else if (sortFilt === 'rating') { return (Number(b.rating) || 0) - (Number(a.rating) || 0); }
