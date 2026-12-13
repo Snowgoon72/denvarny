@@ -951,16 +951,16 @@
           <div><label class="block text-xs font-bold text-slate-400 uppercase mb-1">Originaltittel</label><input type="text" id="wizTittelOrig" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white focus:border-indigo-500 outline-none"></div>
           <div><label class="block text-xs font-bold text-slate-400 uppercase mb-1">Engelsk Tittel</label><input type="text" id="wizTittelEng" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white focus:border-indigo-500 outline-none"></div>
           <div id="wizPakkeBoks" class="hidden pt-3 mt-1 border-t border-slate-800">
-            <label class="flex items-center gap-2 text-sm text-indigo-300 font-bold cursor-pointer"><input type="checkbox" id="wizErPakke" onchange="wizTogglePakke()" class="w-4 h-4 rounded"> 📦 Samleboks / flere filmer i samme boks</label>
+            <label class="flex items-center gap-2 text-sm text-indigo-300 font-bold cursor-pointer"><input type="checkbox" id="wizErPakke" onchange="wizTogglePakke()" class="w-4 h-4 rounded"> <span id="wizPakkeEtikett">📦 Samleboks / flere filmer i samme boks</span></label>
             <div id="wizPakkeFelter" class="hidden space-y-2 mt-2">
               <div class="grid grid-cols-3 gap-2">
                 <div class="col-span-2"><label class="block text-[10px] font-bold text-slate-400 uppercase mb-1">Boksens navn</label><input type="text" id="wizPakkeNavn" placeholder="F.eks. Ultimate Collection James Bond" class="w-full bg-slate-950 border border-indigo-500/40 rounded-lg px-3 py-2 text-white focus:border-indigo-400 outline-none"></div>
                 <div><label class="block text-[10px] font-bold text-slate-400 uppercase mb-1">Pris for boksen</label><input type="number" id="wizPakkePris" placeholder="kr" class="w-full bg-slate-950 border border-indigo-500/40 rounded-lg px-3 py-2 text-white focus:border-indigo-400 outline-none"></div>
               </div>
-              <div class="flex justify-between items-end"><label class="block text-[10px] font-bold text-slate-400 uppercase">Filmer i boksen (én per linje)</label><span id="wizPakkeAntall" class="text-[10px] text-indigo-300 font-bold"></span></div>
+              <div class="flex justify-between items-end"><label id="wizPakkeListeEtikett" class="block text-[10px] font-bold text-slate-400 uppercase">Filmer i boksen (én per linje)</label><span id="wizPakkeAntall" class="text-[10px] text-indigo-300 font-bold"></span></div>
               <textarea id="wizPakkeListe" rows="7" oninput="wizOppdaterPakkeAntall()" placeholder="Dr. No&#10;From Russia with Love&#10;Disk 3: Goldfinger&#10;..." class="w-full bg-slate-950 border border-indigo-500/40 rounded-lg px-3 py-2 text-white text-sm focus:border-indigo-400 outline-none font-mono"></textarea>
-              <button type="button" onclick="hentTmdbSamling()" class="w-full bg-indigo-600/20 border border-indigo-500/50 text-indigo-200 hover:bg-indigo-600/40 py-2.5 rounded-lg font-bold text-sm transition">🎬 Hent hel samling fra TMDb (f.eks. James Bond)</button>
-              <p class="text-[10px] text-slate-500">Skriv «Disk 3: Goldfinger» for å lagre disknummer. Filmer med samme navn i TMDb kobles automatisk – usikre treff går du gjennom samlet når du lagrer. Maks 50 filmer.</p>
+              <button type="button" id="wizPakkeTmdbKnapp" onclick="hentTmdbSamling()" class="w-full bg-indigo-600/20 border border-indigo-500/50 text-indigo-200 hover:bg-indigo-600/40 py-2.5 rounded-lg font-bold text-sm transition">🎬 Hent hel samling fra TMDb (f.eks. James Bond)</button>
+              <p id="wizPakkeHjelp" class="text-[10px] text-slate-500">Skriv «Disk 3: Goldfinger» for å lagre disknummer. Filmer med samme navn i TMDb kobles automatisk – usikre treff går du gjennom samlet når du lagrer. Maks 50 filmer.</p>
             </div>
           </div>
        </div>
@@ -3796,7 +3796,7 @@
     // ---------- SAMLEBOKSER (flere filmer på samme disk) ----------
     const MAKS_PAKKE = 50;
     // Er pakkenavnet laget automatisk ("3 filmer: A / B / C")? Da lages det på nytt når innholdet endres.
-    function erAutoPakkeNavn(navn) { return !navn || /^\d+ filmer: /.test(navn); }
+    function erAutoPakkeNavn(navn) { return !navn || /^\d+ (filmer|bøker): /.test(navn); }
     function pakkeNavnFor(medl, navn) { return erAutoPakkeNavn(navn) ? lagPakkeNavn(medl) : navn; }
     let _pakkeIndeks = null, _pakkeKilde = null, _pakkeLengde = -1;
     function ugyldiggjorPakkeIndeks() { _pakkeIndeks = null; }
@@ -3811,7 +3811,13 @@
         return (_pakkeIndeks.get(pakkeId) || []).filter(i => i.pakke_id === pakkeId);
     }
     function lagPakkeNavn(medlemmer) {
-        return medlemmer.length + ' filmer: ' + medlemmer.map(m => m.tittel || 'Uten tittel').join(' / ');
+        const erTegne = medlemmer.length && medlemmer[0].kategori === 'tegneserie';
+        return medlemmer.length + (erTegne ? ' bøker: ' : ' filmer: ') + medlemmer.map(m => (erTegne && m.nr ? '#' + m.nr + ' ' : '') + (m.tittel || 'Uten tittel')).join(' / ');
+    }
+    // Ord for innholdet i en boks: «filmer» eller «bøker»
+    function pakkeOrd(medl, entall = false) {
+        const erTegne = medl && medl.length && medl[0].kategori === 'tegneserie';
+        return erTegne ? (entall ? 'bok' : 'bøker') : (entall ? 'film' : 'filmer');
     }
     // Viser alle filmene i en boks i listen (søker på pakkenavnet)
     function visPakke(pakkeId) {
@@ -3837,17 +3843,25 @@
     }
     function tegnPakkeSeksjon(item, erMin) {
         const seksjon = document.getElementById('endrePakkeSeksjon');
-        if (item.kategori !== 'film') { seksjon.classList.add('hidden'); return; }
+        if (item.kategori !== 'film' && item.kategori !== 'tegneserie') { seksjon.classList.add('hidden'); return; }
+        const erTegne = item.kategori === 'tegneserie';
         const medl = pakkeMedlemmer(item.pakke_id);
+        document.getElementById('btnLeggTilPakke').innerText = erTegne ? '➕ Legg til bok' : '➕ Legg til film';
+        document.getElementById('endreDiskNr').parentElement.classList.toggle('hidden', erTegne);
+        document.getElementById('endrePakkeInfo').innerText = erTegne
+            ? 'Boksens navn og pris, lagringsplass, tilstand, status og synlighet gjelder hele boksen. Hver bok har egen tittel, nummer, forside og ISBN. Boksens pris telles én gang i samlingsverdien.'
+            : 'Boksens navn og pris, lagringsplass, tilstand, status, synlighet og coverbilde gjelder hele boksen. Boksens pris telles én gang i samlingsverdien.';
         // Vis seksjonen hvis filmen er i en pakke, eller som "legg til" for egne filmer
         seksjon.classList.toggle('hidden', !medl.length && !erMin);
         document.getElementById('btnLeggTilPakke').classList.toggle('hidden', !erMin || medl.length >= MAKS_PAKKE);
-        document.getElementById('btnSjekkPakke').classList.toggle('hidden', medl.length < 2);
+        document.getElementById('btnSjekkPakke').classList.toggle('hidden', medl.length < 2 || erTegne);
         document.getElementById('endrePakkeInfo').classList.toggle('hidden', !medl.length);
         const liste = document.getElementById('endrePakkeListe');
         document.getElementById('endrePakkeFelter').classList.toggle('hidden', !medl.length);
         document.getElementById('endrePakkeAntall').innerText = medl.length ? '(' + medl.length + ' titler)' : '';
-        if (!medl.length) { liste.innerHTML = '<p class="text-[11px] text-slate-400">Ligger det flere filmer på denne disken eller i denne boksen? Legg dem til her, så får hver film sin egen IMDb-score.</p>'; return; }
+        if (!medl.length) { liste.innerHTML = '<p class="text-[11px] text-slate-400">' + (erTegne
+            ? 'Er dette en samleboks eller en samling med flere bøker/album? Legg dem til her, så får hver bok sin egen tittel, nummer og info.'
+            : 'Ligger det flere filmer på denne disken eller i denne boksen? Legg dem til her, så får hver film sin egen IMDb-score.') + '</p>'; return; }
         const navnFelt = document.getElementById('endrePakkeNavnFelt');
         navnFelt.value = erAutoPakkeNavn(item.pakke_navn) ? '' : (item.pakke_navn || '');
         navnFelt.placeholder = lagPakkeNavn(medl).substring(0, 60) + (lagPakkeNavn(medl).length > 60 ? '…' : '');
@@ -3859,9 +3873,9 @@
             const aktiv = m.id === item.id;
             return '<button type="button" data-pakkesok="' + esc((m.tittel || '') + ' ' + (m.aar || '')).toLowerCase() + '" onclick="byttTilPakkeFilm(' + m.id + ')" class="w-full text-left flex items-center gap-2 px-2 py-1.5 rounded border transition ' +
                 (aktiv ? 'bg-indigo-600/30 border-indigo-400 text-white' : 'bg-slate-900 border-slate-800 text-slate-300 hover:border-indigo-500') + '">' +
-                '<span class="text-[10px] font-black text-indigo-300 w-14 shrink-0">' + (m.disk_nr ? 'Disk ' + esc(m.disk_nr) : 'Film ' + (i + 1)) + '</span>' +
+                '<span class="text-[10px] font-black text-indigo-300 w-14 shrink-0">' + (erTegne ? (m.nr ? '#' + esc(m.nr) : 'Bok ' + (i + 1)) : (m.disk_nr ? 'Disk ' + esc(m.disk_nr) : 'Film ' + (i + 1))) + '</span>' +
                 '<span class="flex-1 truncate font-bold text-xs">' + esc(m.tittel || 'Uten tittel') + '</span>' +
-                '<span class="text-[10px] text-slate-400 shrink-0">' + (m.aar || '') + ' ⭐ ' + (m.rating || '-') + '</span>' +
+                '<span class="text-[10px] text-slate-400 shrink-0">' + (m.aar || '') + (erTegne ? (m.opplag ? ' · ' + esc(m.opplag) : '') : ' ⭐ ' + (m.rating || '-')) + '</span>' +
                 (aktiv ? '<span class="text-[9px] text-indigo-200 shrink-0">(vises)</span>' : '') + '</button>';
         }).join('');
         const aktivKnapp = liste.querySelector('.border-indigo-400'); if (aktivKnapp) aktivKnapp.scrollIntoView({ block: 'nearest' });
@@ -3986,10 +4000,57 @@
         apneEndreModal(id, varNy);
     }
     // Legger til en ny film i samme boks som filmen som vises i Endre-vinduet
+    // Felt som er egne for hver bok i en tegneserie-boks (resten – plassering, tilstand, status osv. – gjelder hele boksen)
+    const TEGNE_BOK_FELT = ['tittel', 'tittel_orig', 'tittel_eng', 'nr', 'aar', 'opplag', 'forfatter', 'oversatt_av', 'antall_sider', 'isbn', 'strekkode', 'ekstra_bilde', 'bakside_bilde'];
+    function tomBokFra(base, id) {
+        const ny = { ...base, id, verdi: 0, kommentar: '', registrert_dato: new Date().toISOString().split('T')[0] };
+        TEGNE_BOK_FELT.forEach(k => { if (k in ny) ny[k] = (k === 'antall_sider' ? null : ''); });
+        return ny;
+    }
+    function brukTegneInfoPaaItem(el, info) {
+        const kart = { bladserie: 'bladserie', nr: 'nr', aar: 'aar', forfatter: 'forfatter', oversatt_av: 'oversatt_av', forlag: 'forlag', opplag: 'opplag', spraak: 'spraak', land: 'land', antall_sider: 'antall_sider' };
+        Object.entries(kart).forEach(([fra, til]) => {
+            let v = info[fra]; if (Array.isArray(v)) v = v.join(', ');
+            if (v != null && String(v).trim() && erTomVerdi(el[til])) el[til] = til === 'antall_sider' ? (parseInt(v, 10) || null) : String(v).trim();
+        });
+        if (!el.tittel && info.tittel) el.tittel = info.tittel;
+    }
+    async function leggTilBokIPakke(item) {
+        let medl = pakkeMedlemmer(item.pakke_id);
+        if (medl.length >= MAKS_PAKKE) { alert("En boks kan ha maks " + MAKS_PAKKE + " bøker."); return; }
+        // Søkevinduet åpnes med bladserien fra boksen; skriv inn cover-tittel og/eller nummer på boken som skal legges til
+        const ny = tomBokFra(item, Date.now());
+        TEGNE_SOK_KOLONNER.forEach(([k, suf]) => { document.getElementById('item' + suf).value = ny[k] == null ? '' : ny[k]; });
+        alert("Skriv inn cover-tittel og/eller nummer på boken som skal legges til i «" + (erAutoPakkeNavn(item.pakke_navn) ? item.tittel : item.pakke_navn) + "».\n\nTrykk «Søk» for å hente info, eller «Hopp over» for å legge den til uten søk.");
+        const info = await sokTegneserieInteraktiv('item');
+        // «Hopp over» uten noe utfylt = avbryt
+        const fraVindu = { tittel: document.getElementById('tegneSokTittel').value.trim(), nr: document.getElementById('tegneSokNr').value.trim() };
+        TEGNE_SOK_KOLONNER.forEach(([k, suf]) => { const v = document.getElementById('item' + suf).value.trim(); if (v) ny[k] = k === 'antall_sider' ? (parseInt(v, 10) || null) : v; });
+        if (!info) { if (fraVindu.tittel) ny.tittel = fraVindu.tittel; if (fraVindu.nr) ny.nr = fraVindu.nr; }
+        if (!ny.tittel && !ny.nr) return;
+        if (!ny.tittel) ny.tittel = (ny.bladserie || 'Bok') + ' #' + ny.nr;
+        const pakkeId = item.pakke_id || ('pk' + Date.now());
+        ny.pakke_id = pakkeId;
+        if (!item.pakke_id) { item.pakke_id = pakkeId; medl = [item]; }
+        ugyldiggjorPakkeIndeks();
+        const alle = [...medl, ny];
+        const navn = pakkeNavnFor(alle, item.pakke_navn);
+        alle.forEach(m => m.pakke_navn = navn);
+        visLaster("Lagrer...", ny.tittel);
+        const { error } = await supabaseDb.from('samlerbase_data').insert([ny]);
+        if (!error) await supabaseDb.from('samlerbase_data').update({ pakke_id: pakkeId, pakke_navn: navn }).eq('id', item.id);
+        if (!error) await supabaseDb.from('samlerbase_data').update({ pakke_navn: navn }).eq('pakke_id', pakkeId);
+        skjulLaster();
+        if (error) { alert("🚨 Kunne ikke lagre: " + supabaseFeil(error)); return; }
+        database.unshift(ny);
+        utforSok();
+        apneEndreModal(item.id, !!endreNyRegistreringId);
+    }
     async function leggTilFilmIPakke() {
         const id = Number(document.getElementById('endreId').value);
         const item = database.find(i => i.id === id);
         if (!item) return;
+        if (item.kategori === 'tegneserie') { await hentFullRad(item); return leggTilBokIPakke(item); }
         await hentFullRad(item);
         let medl = pakkeMedlemmer(item.pakke_id);
         if (medl.length >= MAKS_PAKKE) { alert("En boks kan ha maks " + MAKS_PAKKE + " filmer."); return; }
@@ -4321,10 +4382,13 @@
           item.disk_nr = document.getElementById('endreDiskNr').value.trim() || null;
           const medl = pakkeMedlemmer(item.pakke_id);
           const egetNavn = document.getElementById('endrePakkeNavnFelt').value.trim();
+          const erTegne = item.kategori === 'tegneserie';
           const felles = { lagret: item.lagret, tilstand: item.tilstand, status: item.status, synlighet: item.synlighet,
-                           strekkode: item.strekkode, antall_disker: item.antall_disker, format: item.format,
+                           format: item.format,
                            pakke_navn: egetNavn || lagPakkeNavn(medl), pakke_pris: document.getElementById('endrePakkePris').value.trim() || null };
-          if (nyttBilde) { felles.cover = nyttBilde; felles.bruker_bilde = nyttBilde; }
+          // Film: strekkode, disker og coverbilde gjelder hele boksen. Tegneserier: hver bok har egen forside og ISBN.
+          if (!erTegne) { felles.strekkode = item.strekkode; felles.antall_disker = item.antall_disker; }
+          if (nyttBilde && !erTegne) { felles.cover = nyttBilde; felles.bruker_bilde = nyttBilde; }
           medl.forEach(m => Object.assign(m, felles));
           supabaseDb.from('samlerbase_data').update(felles).eq('pakke_id', item.pakke_id).then(svar => { if (svar.error) console.error("Pakke-oppdatering feilet:", svar.error); });
       }
@@ -4581,18 +4645,38 @@
     }
     // "Disk 3: Goldfinger" → { tittel: 'Goldfinger', disk: '3' }
     function parsePakkeLinje(l) {
+        if (aktivKategori === 'tegneserie') {
+            // «#184 Med luft under vingene», «184: Tittel», «nr 184» eller bare «Tittel»
+            const t = String(l).trim();
+            const m = t.match(/^(?:#|nr\.?\s*)?(\d{1,4}[a-z]?)(?:\s*[:.\-–]\s*|\s+|$)(.*)$/i);
+            if (m && (t.startsWith('#') || /^nr/i.test(t) || /^\d/.test(t))) return { tittel: m[2].trim() || '#' + m[1], disk: '', nr: m[1] };
+            return { tittel: t, disk: '', nr: '' };
+        }
         const m = String(l).match(/^\s*(?:disk|disc|dvd|d)\s*(\d{1,3})\s*[:.\-–]\s*(.+)$/i);
         return m ? { tittel: m[2].trim(), disk: m[1] } : { tittel: String(l).trim(), disk: '' };
+    }
+    // Tekst i veiviserens boks-felt etter kategori
+    function wizPakkeTekster() {
+        const tegne = aktivKategori === 'tegneserie';
+        document.getElementById('wizPakkeEtikett').innerText = tegne ? '📦 Samleboks / flere bøker eller album i samme boks' : '📦 Samleboks / flere filmer i samme boks';
+        document.getElementById('wizPakkeListeEtikett').innerText = tegne ? 'Bøker i boksen (én per linje)' : 'Filmer i boksen (én per linje)';
+        document.getElementById('wizPakkeListe').placeholder = tegne ? '#1 Første bok\n#2 Andre bok\nAsterix og goterne\n...' : 'Dr. No\nFrom Russia with Love\nDisk 3: Goldfinger\n...';
+        document.getElementById('wizPakkeNavn').placeholder = tegne ? 'F.eks. Donald Duck Samlerboks 1–5' : 'F.eks. Ultimate Collection James Bond';
+        document.getElementById('wizPakkeTmdbKnapp').classList.toggle('hidden', tegne);
+        document.getElementById('wizPakkeHjelp').innerText = tegne
+            ? 'Skriv «#184 Tittel» eller «184: Tittel» for å lagre nummer. Hver bok slås opp i NB/GCD (cover-tittel, så bladserie + nummer). Maks 50 bøker.'
+            : 'Skriv «Disk 3: Goldfinger» for å lagre disknummer. Filmer med samme navn i TMDb kobles automatisk – usikre treff går du gjennom samlet når du lagrer. Maks 50 filmer.';
     }
     function wizPakkeFilmer() {
         return document.getElementById('wizPakkeListe').value.split('\n').map(parsePakkeLinje).filter(f => f.tittel).slice(0, MAKS_PAKKE);
     }
     function wizErPakkeModus() {
-        return aktivKategori === 'film' && document.getElementById('wizErPakke').checked && wizPakkeFilmer().length > 0;
+        return (aktivKategori === 'film' || aktivKategori === 'tegneserie') && document.getElementById('wizErPakke').checked && wizPakkeFilmer().length > 0;
     }
     function wizOppdaterPakkeAntall() {
         const n = wizPakkeFilmer().length;
-        document.getElementById('wizPakkeAntall').innerText = n ? n + (n === 1 ? ' film' : ' filmer') + (n >= MAKS_PAKKE ? ' (maks)' : '') : '';
+        const tegne = aktivKategori === 'tegneserie';
+        document.getElementById('wizPakkeAntall').innerText = n ? n + (n === 1 ? (tegne ? ' bok' : ' film') : (tegne ? ' bøker' : ' filmer')) + (n >= MAKS_PAKKE ? ' (maks)' : '') : '';
     }
 
     // ---------- Hent hel samling fra TMDb ----------
@@ -4793,6 +4877,27 @@
     // Lager én rad per film i boksen, med felles boks-data, boksnavn og boks-pris
     async function byggPakkeElementer(base, filmer, navn, pris) {
         const pakkeId = 'pk' + base.id;
+        if (base.kategori === 'tegneserie') {
+            const alle = [];
+            for (let i = 0; i < filmer.length; i++) {
+                const f = filmer[i];
+                const el = tomBokFra(base, base.id + i);
+                el.tittel = f.nr && f.tittel === '#' + f.nr ? '' : f.tittel;
+                el.nr = f.nr || '';
+                visLaster("Søker i NB / GCD...", (i + 1) + ' av ' + filmer.length + ': ' + (el.tittel || '#' + el.nr));
+                try {
+                    const info = await kjorTegneserieSok({ coverTittel: el.tittel, sokeord: el.nr ? (base.bladserie || '') : '', nr: el.nr, aar: '' });
+                    if (info) brukTegneInfoPaaItem(el, info);
+                } catch (e) { console.error(e); }
+                if (!el.tittel) el.tittel = (el.bladserie || 'Bok') + (el.nr ? ' #' + el.nr : ' ' + (i + 1));
+                alle.push(el);
+            }
+            skjulLaster();
+            const pakkeNavn = navn || lagPakkeNavn(alle);
+            const prisTekst = String(pris || '').trim();
+            alle.forEach(el => { el.pakke_id = pakkeId; el.pakke_navn = pakkeNavn; el.pakke_pris = prisTekst || null; });
+            return alle;
+        }
         const tom = { tittel_eng: '', tittel_orig: '', aar: '', sjanger: '', rating: '', imdb: '', imdb_tittel: '', imdb_bilde: '', mediatype: 'Film', verdi: 0, kommentar: base.kommentar || '' };
         const detaljer = await lostPakkeTitler(filmer.map(f => f.tittel));
         const alle = filmer.map((f, i) => {
@@ -4883,7 +4988,8 @@
         document.getElementById('wizPakkeNavn').value = '';
         document.getElementById('wizPakkePris').value = '';
         settWizPakke([]);
-        document.getElementById('wizPakkeBoks').classList.toggle('hidden', aktivKategori !== 'film');
+        document.getElementById('wizPakkeBoks').classList.toggle('hidden', aktivKategori !== 'film' && aktivKategori !== 'tegneserie');
+        wizPakkeTekster();
         document.getElementById('wizBildeInput').value = '';
         document.getElementById('wizBildePreviewBoks').classList.add('hidden');
         document.getElementById('wizBaksidePreviewBoks').classList.add('hidden');
@@ -5126,7 +5232,7 @@
                     if (lydListe) deler.push('Lyd: ' + lydListe);
                     if (data.alder) deler.push('Alder: ' + data.alder);
                     { const sn = normaliserSone(data.sone || data.region || ''); if (sn) deler.push('Sone: ' + (sn === 'FRI' ? 'Regionfri' : sn)); }
-                    if (wizErPakkeModus()) deler.push('📦 Filmer i boksen: ' + wizPakkeFilmer().length);
+                    if (wizErPakkeModus()) deler.push('📦 ' + (aktivKategori === 'tegneserie' ? 'Bøker' : 'Filmer') + ' i boksen: ' + wizPakkeFilmer().length);
                     if (wizSerieEpisoder.length && document.getElementById('wizMediatype').value === 'Serie') deler.push('📺 Episoder på coveret: ' + wizSerieEpisoder.length + ' (slås opp i serien når du lagrer)');
                     document.getElementById('wizBaksideResultat').innerText = '✅ ' + deler.join('\n');
                 }
@@ -5551,7 +5657,7 @@
             fyllSkjemaFraTmdb(wizTmdbDetaljer);
         } else if (aktivKategori === 'film' && document.getElementById('feltTittel').value) {
             await simulerApiOppslag(document.getElementById('feltTittel').value, false, document.getElementById('feltAar').value);
-        } else if (aktivKategori === 'tegneserie' && !wizTegneserieSokt &&
+        } else if (aktivKategori === 'tegneserie' && !erPakke && !wizTegneserieSokt &&
                    (document.getElementById('feltBladserie').value.trim() || document.getElementById('feltTittel').value.trim() || document.getElementById('feltStrekkode').value.trim())) {
             try { await sokTegneserieInteraktiv('felt', true); } catch (e) { console.error(e); }
         }
@@ -5592,7 +5698,7 @@
                 document.getElementById('wizPakkePris').value || document.getElementById('wizKjopsPris').value);
         }
 
-        visLaster("Lagrer...", alle.length > 1 ? alle.length + ' filmer' : alle[0].tittel);
+        visLaster("Lagrer...", alle.length > 1 ? alle.length + ' ' + pakkeOrd(alle) : alle[0].tittel);
         const { error } = await supabaseDb.from('samlerbase_data').insert(alle);
         skjulLaster();
         if (error) {
@@ -5608,7 +5714,7 @@
         document.getElementById('eieFilter').value = 'min_alle'; sikreMinSamlingVises();
         utforSok();
         apneEndreModal(alle[0].id, true);
-        if (alle.length > 1) apnePakkeSjekk(alle[0].pakke_id);
+        if (alle.length > 1 && aktivKategori === 'film') apnePakkeSjekk(alle[0].pakke_id);
     }
 
     // Viser/skjuler det manuelle skjemaet. vis=null bytter mellom åpen og lukket.
@@ -6585,9 +6691,9 @@
             const andre = medl.filter(m => m.id !== item.id).map(m => m.tittel || 'Uten tittel');
             const egetNavn = !erAutoPakkeNavn(item.pakke_navn);
             const merkeTekst = (egetNavn || medl.length > 3)
-                ? (egetNavn ? item.pakke_navn : 'Samleboks') + ' · ' + medl.length + ' filmer'
+                ? (egetNavn ? item.pakke_navn : 'Samleboks') + ' · ' + medl.length + ' ' + pakkeOrd(medl)
                 : medl.length + '-i-1 · sammen med ' + andre.join(', ');
-            if (medl.length > 1) pakkeMerke = '<button type="button" onclick="visPakke(\'' + item.pakke_id + '\')" title="Vis alle filmene i boksen" class="merkelapp mt-1 inline-block text-left bg-indigo-500/15 text-indigo-300 border border-indigo-500/40 px-2 py-0.5 rounded text-[10px] font-bold hover:bg-indigo-500/30 transition max-w-full truncate">📦 ' + esc(merkeTekst) + (item.disk_nr ? ' · Disk ' + esc(item.disk_nr) : '') + '</button>';
+            if (medl.length > 1) pakkeMerke = '<button type="button" onclick="visPakke(\'' + item.pakke_id + '\')" title="Vis alt i boksen" class="merkelapp mt-1 inline-block text-left bg-indigo-500/15 text-indigo-300 border border-indigo-500/40 px-2 py-0.5 rounded text-[10px] font-bold hover:bg-indigo-500/30 transition max-w-full truncate">📦 ' + esc(merkeTekst) + (item.disk_nr ? ' · Disk ' + esc(item.disk_nr) : '') + '</button>';
         }
 
         let hovedKort = '<div class="flex flex-col sm:flex-row justify-between sm:items-center gap-2">' +
