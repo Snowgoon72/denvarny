@@ -288,7 +288,7 @@
         <button type="button" onclick="lukkSlettKategorier()" class="text-slate-400 hover:text-white font-bold text-xl px-2">✕</button>
       </div>
       <div id="slettKatSteg1">
-        <p class="text-xs text-slate-400 mb-3">Velg hvilke samlinger som skal slettes. Alle gjenstandene i de valgte samlingene fjernes fra kontoen din. Gjenstander <b>med strekkode</b> blir liggende i fellesdatabasen uten din personlige info (plassering, kommentar, pris, tilstand, utlån), slik at andre kan hente info og bilder når de skanner samme strekkode. Gjenstander <b>uten strekkode</b> slettes helt, sammen med bildene sine. Resten av samlingen og profilen din røres ikke.</p>
+        <p class="text-xs text-slate-400 mb-3">Velg hvilke samlinger som skal slettes. Alle gjenstandene i de valgte samlingene fjernes fra kontoen din. Ett eksemplar av hver gjenstand blir liggende i fellesdatabasen uten din personlige info (plassering, kommentar, pris, tilstand, utlån), slik at andre kan hente info og bilder. Finnes gjenstanden der fra før, slettes kopien din helt. Resten av samlingen og profilen din røres ikke.</p>
         <div id="slettKatValg" class="space-y-2 mb-4"></div>
         <div class="flex gap-2">
           <button type="button" onclick="lukkSlettKategorier()" class="flex-1 bg-slate-800 hover:bg-slate-700 text-slate-300 py-2.5 rounded-lg border border-slate-700 font-bold text-sm transition">Avbryt</button>
@@ -816,12 +816,38 @@
     <input id="itemForfatter"><input id="itemOversattAv"><input id="itemForlag"><input id="itemOpplag"><input id="itemSpraak"><input id="itemLand"><input id="itemAntallSider">
   </div>
 
+  <!-- ADMIN: FELLESDATABASEN -->
+  <div id="fellesModal" class="hidden fixed inset-0 bg-black/85 z-[170] flex items-center justify-center p-4 backdrop-blur-sm">
+    <div class="bg-slate-900 p-5 rounded-2xl border border-sky-700/60 max-w-2xl w-full shadow-2xl max-h-[92vh] flex flex-col">
+      <div class="flex justify-between items-center mb-2">
+        <h3 class="font-black text-sky-300 text-base">🗄️ Fellesdatabasen</h3>
+        <button type="button" onclick="lukkFellesdatabase()" class="text-slate-400 hover:text-white font-bold text-xl px-2">✕</button>
+      </div>
+      <p class="text-xs text-slate-400 mb-3">Eksemplarer som er fjernet fra alle samlinger, uten personlig info. Andre kan hente info og bilder fra dem. Det du sletter her, slettes permanent.</p>
+      <div class="flex flex-col sm:flex-row gap-2 mb-2">
+        <select id="fellesKat" onchange="hentFellesdatabase()" class="bg-slate-950 border border-slate-700 rounded-lg px-2 py-2 text-sm text-slate-200">
+          <option value="">Alle samlinger</option><option value="film">🎬 Film</option><option value="tegneserie">📚 Tegneserier</option><option value="plante">🌿 Planter</option><option value="brettspill">🎲 Brettspill</option>
+        </select>
+        <input id="fellesSok" type="search" placeholder="Søk i tittel, bladserie eller strekkode" onkeydown="if(event.key==='Enter') hentFellesdatabase()" class="flex-1 bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white">
+        <button type="button" onclick="hentFellesdatabase()" class="bg-sky-600 hover:bg-sky-500 text-white text-sm font-bold px-3 py-2 rounded-lg">🔎 Søk</button>
+      </div>
+      <div class="flex items-center justify-between text-xs text-slate-400 mb-2">
+        <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" id="fellesAlle" onchange="document.querySelectorAll('.fellesBoks').forEach(b => b.checked = this.checked); fellesTellValgte()" class="w-4 h-4 rounded"> Velg alle viste</label>
+        <span id="fellesAntall"></span>
+      </div>
+      <div id="fellesListe" class="flex-1 overflow-y-auto space-y-1.5 min-h-[120px] pr-1"></div>
+      <button type="button" onclick="slaaSammenFelles()" class="mt-3 w-full bg-sky-600/20 hover:bg-sky-600/40 text-sky-200 border border-sky-500/50 py-2 rounded-lg font-bold text-xs transition">🔗 Slå sammen like eksemplarer (samler mest mulig info i ett)</button>
+      <button type="button" id="fellesSlettBtn" disabled onclick="slettFellesValgte()" class="mt-3 w-full bg-rose-700 hover:bg-rose-600 disabled:opacity-40 disabled:cursor-not-allowed text-white py-2.5 rounded-lg font-black text-sm transition">🗑️ Slett valgte permanent</button>
+    </div>
+  </div>
+
   <!-- ADMIN-MODAL -->
   <div id="adminModal" class="hidden fixed inset-0 bg-slate-950/95 backdrop-blur z-[160] flex flex-col items-center justify-center p-4">
     <div class="bg-slate-900 p-6 rounded-2xl border border-rose-900/50 max-w-lg w-full shadow-2xl relative flex flex-col max-h-[90vh]">
       <button onclick="document.getElementById('adminModal').classList.add('hidden')" class="absolute top-4 right-4 text-slate-400 hover:text-white font-black text-xl px-2">✕</button>
       <h2 class="text-xl font-black text-rose-500 mb-2">👑 Admin-panel</h2>
       <p class="text-sm text-slate-400 mb-3">Godkjenn nye brukere og administrer kontoene.</p>
+      <button type="button" onclick="apneFellesdatabase()" class="w-full mb-2 bg-sky-600/20 hover:bg-sky-600/40 text-sky-300 border border-sky-500/50 text-xs font-bold py-2.5 rounded-lg transition">🗄️ Fellesdatabasen – eksemplarer som ikke er på noens liste</button>
       <button type="button" onclick="apneBackup(true)" class="w-full mb-4 bg-emerald-600/20 hover:bg-emerald-600/40 text-emerald-300 border border-emerald-500/50 text-xs font-bold py-2.5 rounded-lg transition">💾 Backup av alle brukeres samlinger (CSV)</button>
       <div class="border-b border-slate-800 mb-4"></div>
       <div id="adminBrukerListe" class="space-y-3 overflow-y-auto flex-1 hide-scrollbar"></div>
@@ -3180,7 +3206,7 @@
     async function slettMinSamling() {
         const mine = database.filter(i => i.eier === innloggetBruker);
         if (!mine.length) { alert("Samlingen din er allerede tom."); return; }
-        if (!confirm("Slette HELE samlingen din (" + mine.length + " gjenstander)? Dette kan ikke angres.\n\nTips: Ta en CSV-backup først.")) return;
+        if (!confirm("Slette HELE samlingen din (" + mine.length + " gjenstander)? Dette kan ikke angres. Ett eksemplar uten din personlige info blir liggende i fellesdatabasen.\n\nTips: Ta en CSV-backup først.")) return;
         if ((prompt("Skriv SLETT for å bekrefte:") || '').trim().toUpperCase() !== 'SLETT') return;
         visLaster("Sletter samlingen...");
         const { error } = await supabaseDb.from('samlerbase_data').delete().eq('eier_id', minBrukerId);
@@ -3273,10 +3299,8 @@
             sumKode += k; sumSlett += n - k;
             return '• ' + n + ' ' + (n === 1 ? en : flere);
         });
-        const bilder = bildestierSomSlettes(valgte).length;
         document.getElementById('slettKatOppsummering').innerText = linjer.join('\n') +
-            '\n\nAv disse:\n• ' + sumKode + ' med strekkode blir liggende i fellesdatabasen (uten din personlige info)' +
-            '\n• ' + sumSlett + ' uten strekkode slettes helt, med ' + bilder + ' bilde' + (bilder === 1 ? '' : 'r');
+            '\n\nEtt eksemplar av hver blir liggende i fellesdatabasen uten din personlige info. Bildene beholdes der.';
         document.getElementById('slettKatBekreft').value = '';
         document.getElementById('slettKatUtfor').disabled = true;
         document.getElementById('slettKatSteg1').classList.add('hidden');
@@ -3287,40 +3311,30 @@
         if (document.getElementById('slettKatBekreft').value.trim().toUpperCase() !== 'SLETT') return;
         const valgte = valgteSlettKategorier();
         if (!valgte.length) return;
-        const stier = bildestierSomSlettes(valgte);
         visLaster("Sletter...", valgte.join(', '));
-        // 1) Gjenstandene: med strekkode → fellesdatabasen, uten → slettes (gjøres i databasen)
+        // Databasen flytter hver gjenstand til fellesdatabasen (eller sletter den hvis den finnes der fra før). Bildene beholdes.
         const { data: resultat, error } = await supabaseDb.rpc('frigi_samlinger', { p_kategorier: valgte });
         if (error) {
             skjulLaster();
             const mangler = /frigi_samlinger|function|schema cache|PGRST202/i.test(error.message || '');
-            alert(mangler ? "ℹ️ Databasen må oppdateres først.\n\nKjør supabase_v058_fellesdatabase.sql i Supabase (SQL Editor) én gang, og prøv igjen.\n\nIngenting ble slettet."
-                          : "🚨 Kunne ikke slette: " + supabaseFeil(error) + "\n\nIngen bilder ble slettet.");
+            alert(mangler ? "ℹ️ Databasen må oppdateres først.\n\nKjør supabase_v058_fellesdatabase.sql og supabase_v069_fellesdatabase_alltid.sql i Supabase (SQL Editor), og prøv igjen.\n\nIngenting ble slettet."
+                          : "🚨 Kunne ikke slette: " + supabaseFeil(error));
             return;
         }
         const arkivert = (resultat && resultat.arkivert) || 0, slettet = (resultat && resultat.slettet) || 0;
-        // 2) Bildene (i bolker på 100)
-        let feilBilder = 0;
-        for (let i = 0; i < stier.length; i += 100) {
-            const bit = stier.slice(i, i + 100);
-            visLaster("Sletter bilder...", Math.min(i + 100, stier.length) + ' av ' + stier.length);
-            const r = await supabaseDb.storage.from(BILDE_BUCKET).remove(bit);
-            if (r.error) { console.error(r.error); feilBilder += bit.length; }
-        }
         skjulLaster();
         database = database.filter(i => !(i.eier === innloggetBruker && valgte.includes(i.kategori)));
         lukkSlettKategorier();
         document.getElementById('profilModal').classList.add('hidden');
         utforSok();
         const navn = SLETT_KATEGORIER.filter(([k]) => valgte.includes(k)).map(([k, , , flere]) => (slettKatData.antall[k] || 0) + ' ' + flere);
-        alert("✅ Fjernet " + navn.join(', ') + " fra kontoen din.\n\n• " + arkivert + " med strekkode ligger nå i fellesdatabasen\n• " + slettet + " ble slettet helt\n• " + (stier.length - feilBilder) + " bilder ble slettet" +
-            (feilBilder ? "\n\n⚠️ " + feilBilder + " bilder kunne ikke slettes fra bildelagringen (gjenstandene er slettet)." : ""));
+        alert("✅ Fjernet " + navn.join(', ') + " fra kontoen din.\n\n• " + arkivert + " ligger nå i fellesdatabasen\n• " + slettet + " fantes der fra før og ble slettet helt");
         slettKatData = null;
     }
 
     async function slettMinProfil() {
         if (erAdmin()) { alert("Admin-kontoen kan ikke slettes herfra."); return; }
-        if (!confirm("Slette profilen din, innloggingen OG hele samlingen? Dette kan ikke angres.")) return;
+        if (!confirm("Slette profilen din, innloggingen OG hele samlingen? Dette kan ikke angres. Ett eksemplar uten din personlige info blir liggende i fellesdatabasen.")) return;
         if ((prompt("Skriv SLETT for å bekrefte:") || '').trim().toUpperCase() !== 'SLETT') return;
         visLaster("Sletter kontoen...");
         const { error } = await supabaseDb.rpc('slett_meg');
@@ -3445,6 +3459,80 @@
         document.getElementById('backupBilder').checked = false;
         document.getElementById('backupModal').classList.remove('hidden');
     }
+    // ==========================================
+    // ADMIN: FELLESDATABASEN (eksemplarer som ikke er på noens liste)
+    // ==========================================
+    let fellesRader = [];
+    function apneFellesdatabase() {
+        if (!erAdmin()) return;
+        document.getElementById('fellesModal').classList.remove('hidden');
+        hentFellesdatabase();
+    }
+    function lukkFellesdatabase() { document.getElementById('fellesModal').classList.add('hidden'); }
+    async function hentFellesdatabase() {
+        const liste = document.getElementById('fellesListe');
+        liste.innerHTML = '<p class="text-xs text-slate-500 p-3">Henter...</p>';
+        const { data, error } = await supabaseDb.rpc('admin_arkiv', {
+            p_kategori: document.getElementById('fellesKat').value || null,
+            p_sok: document.getElementById('fellesSok').value.trim() || null
+        });
+        if (error) {
+            const mangler = /admin_arkiv|function|schema cache|PGRST202/i.test(error.message || '');
+            liste.innerHTML = '<p class="text-xs text-rose-300 p-3">' + (mangler ? 'Databasen må oppdateres først: kjør supabase_v069_fellesdatabase_alltid.sql i Supabase (SQL Editor).' : esc('Kunne ikke hente: ' + supabaseFeil(error))) + '</p>';
+            return;
+        }
+        fellesRader = data || [];
+        const ikon = { film: '🎬', tegneserie: '📚', plante: '🌿', brettspill: '🎲' };
+        liste.innerHTML = fellesRader.length ? fellesRader.map(r => {
+            const utg = r.kategori === 'tegneserie' ? tegneserieUtgave({ bladserie: r.bladserie, nr: r.nr, aar: r.aar }) : (r.aar || '');
+            return '<label class="flex items-center gap-3 bg-slate-950 border border-slate-800 rounded-lg px-2.5 py-2 cursor-pointer hover:border-sky-700">' +
+                '<input type="checkbox" class="fellesBoks w-4 h-4 rounded shrink-0" value="' + esc(r.id) + '" onchange="fellesTellValgte()">' +
+                (r.cover ? '<img src="' + esc(r.cover) + '" loading="lazy" class="w-8 h-12 object-cover rounded border border-slate-700 shrink-0">' : '<div class="w-8 h-12 rounded bg-slate-800 shrink-0 flex items-center justify-center">' + (ikon[r.kategori] || '❔') + '</div>') +
+                '<div class="min-w-0 flex-1"><div class="text-sm text-slate-200 font-bold truncate">' + (ikon[r.kategori] || '') + ' ' + esc(r.tittel || '(uten tittel)') + '</div>' +
+                '<div class="text-[11px] text-slate-400 truncate">' + esc(utg) + (r.strekkode ? ' · ▮▮ ' + esc(r.strekkode) : '') + '</div></div>' +
+                '<span class="text-[9px] font-mono text-slate-600 shrink-0">ID ' + esc(r.id) + '</span></label>';
+        }).join('') : '<p class="text-xs text-slate-500 p-3">Ingen eksemplarer i fellesdatabasen' + (document.getElementById('fellesSok').value.trim() ? ' som passer søket' : '') + '.</p>';
+        document.getElementById('fellesAlle').checked = false;
+        fellesTellValgte();
+    }
+    function fellesTellValgte() {
+        const n = document.querySelectorAll('.fellesBoks:checked').length;
+        document.getElementById('fellesAntall').innerText = fellesRader.length + ' vist' + (fellesRader.length >= 2000 ? ' (maks 2000 – snevre inn søket)' : '') + (n ? ' · ' + n + ' valgt' : '');
+        const knapp = document.getElementById('fellesSlettBtn');
+        knapp.disabled = !n;
+        knapp.innerText = n ? '🗑️ Slett ' + n + ' valgte permanent' : '🗑️ Slett valgte permanent';
+    }
+    async function slaaSammenFelles() {
+        if (!confirm("Slå sammen like eksemplarer i fellesdatabasen?\n\nFor hver gjenstand som ligger der flere ganger, beholdes det eldste eksemplaret. Tomme felt i det fylles med info fra de andre, og de andre slettes.")) return;
+        visLaster("Slår sammen...");
+        const { data, error } = await supabaseDb.rpc('admin_slaa_sammen_arkiv');
+        skjulLaster();
+        if (error) {
+            const mangler = /admin_slaa_sammen_arkiv|function|schema cache|PGRST202/i.test(error.message || '');
+            alert(mangler ? "ℹ️ Kjør den nyeste supabase_v069_fellesdatabase_alltid.sql i Supabase først." : "🚨 Kunne ikke slå sammen: " + supabaseFeil(error));
+            return;
+        }
+        alert(data && data.grupper ? "✅ Slo sammen " + data.grupper + " gjenstand" + (data.grupper === 1 ? '' : 'er') + " (" + data.fjernet + " ekstra eksemplarer fjernet)." : "Ingen like eksemplarer å slå sammen.");
+        hentFellesdatabase();
+    }
+    async function slettFellesValgte() {
+        const ider = [...document.querySelectorAll('.fellesBoks:checked')].map(b => b.value);
+        if (!ider.length) return;
+        const navn = fellesRader.filter(r => ider.includes(String(r.id))).slice(0, 8).map(r => '• ' + (r.tittel || '(uten tittel)')).join('\n');
+        if (!confirm("Slette " + ider.length + " eksemplar" + (ider.length === 1 ? '' : 'er') + " PERMANENT fra fellesdatabasen?\n\n" + navn + (ider.length > 8 ? '\n… og ' + (ider.length - 8) + ' til' : '') + "\n\nDette kan ikke angres.")) return;
+        if ((prompt("Skriv SLETT for å bekrefte:") || '').trim().toUpperCase() !== 'SLETT') return;
+        visLaster("Sletter permanent...", ider.length + ' eksemplarer');
+        let slettet = 0;
+        for (let i = 0; i < ider.length; i += 200) {
+            const { data, error } = await supabaseDb.rpc('admin_slett_arkiv', { p_ider: ider.slice(i, i + 200) });
+            if (error) { skjulLaster(); alert("🚨 Kunne ikke slette: " + supabaseFeil(error) + (slettet ? "\n\n" + slettet + " ble slettet før feilen." : "")); hentFellesdatabase(); return; }
+            slettet += data || 0;
+        }
+        skjulLaster();
+        alert("✅ Slettet " + slettet + " eksemplar" + (slettet === 1 ? '' : 'er') + " permanent.");
+        hentFellesdatabase();
+    }
+
     function lukkBackup() { document.getElementById('backupModal').classList.add('hidden'); }
 
     // Henter alle rader for én samling rett fra databasen (alle felt)
@@ -3692,7 +3780,7 @@
             utforSok();
             return;
         }
-        if(confirm("Er du sikker på at du vil slette dette objektet? Dette kan ikke angres!")) {
+        if(confirm("Er du sikker på at du vil slette dette objektet fra samlingen din? Ett eksemplar uten din personlige info blir liggende i fellesdatabasen.")) {
             database = database.filter(item => item.id !== id);
             supabaseDb.from('samlerbase_data').delete().eq('id', id).then();
             utforSok();
@@ -5178,8 +5266,98 @@
         }
     }
 
+    // Slår sammen info fra flere lagrede eksemplarer av samme gjenstand: tomme felt i hovedtreffet fylles fra de andre.
+    // Personlig info og eierskap kopieres aldri.
+    const IKKE_FLETT = new Set(['id', 'eier', 'eier_id', 'synlighet', 'kategori', 'pakke_id', 'pakke_navn', 'pakke_pris', 'disk_nr',
+        'lagret', 'kommentar', 'status', 'tilstand', 'verdi', 'kjopt_dato', 'utlant_til', 'utlant_dato', 'registrert_dato', 'created_at', 'updated_at']);
+    function erTomVerdi(v) { return v == null || v === '' || (Array.isArray(v) && !v.length); }
+    function slaaSammenTreff(hoved, andre) {
+        const ut = { ...hoved };
+        let fylt = 0;
+        andre.filter(a => a && a.id !== hoved.id).forEach(a => Object.keys(a).forEach(k => {
+            if (IKKE_FLETT.has(k) || erTomVerdi(a[k]) || !erTomVerdi(ut[k])) return;
+            ut[k] = a[k]; fylt++;
+        }));
+        ut._flettetFelt = fylt;
+        return ut;
+    }
+
+    // Tegneserier: bare ISBN (978/979 eller 10 siffer) peker på ett bestemt blad.
+    // Andre blad-strekkoder (f.eks. 7023062…) er ofte felles for hele serien – nummeret står i en liten tilleggskode ved siden av.
+    function erSerieStrekkode(kode) {
+        const k = String(kode || '').replace(/[^0-9Xx]/g, '');
+        return !(/^97[89]\d{10}$/.test(k) || /^\d{9}[\dXx]$/.test(k));
+    }
+    const nrNorm = x => String(x || '').toLowerCase().replace(/^\s*(nr|no|nummer)\.?\s*/, '').replace(/[^a-z0-9]/g, '');
+
+    // Skanning av tegneserie med serie-strekkode: fyll bare seriefelt, finn nummeret, og søk på bladserie + nummer
+    async function wizStrekkodeSokTegneserie(strekkode) {
+        const settHvisTom = (id, v) => { const el = document.getElementById(id); if (el && v && !String(el.value || '').trim()) el.value = v; };
+        const sammeKode = database.filter(i => i.kategori === 'tegneserie' && i.strekkode === strekkode);
+        // Seriemal: et blad med samme strekkode (ditt eget først), ellers fellesdatabasen
+        let mal = sammeKode.find(i => i.eier === innloggetBruker) || sammeKode[0] || null;
+        let arkiv = [];
+        try {
+            const { data, error } = await supabaseDb.rpc('arkiv_strekkode', { p_kode: strekkode, p_kategori: 'tegneserie' });
+            if (!error && Array.isArray(data)) arkiv = data;
+        } catch (e) { console.warn('Oppslag i fellesdatabasen feilet:', e); }
+        if (!mal && arkiv.length) mal = arkiv[0];
+        if (mal) {
+            settHvisTom('wizBladserie', mal.bladserie);
+            TEGNESERIE_INFOFELT.filter(([kol]) => ['forlag', 'spraak', 'land'].includes(kol)).forEach(([kol, suf]) => settHvisTom('wiz' + suf, mal[kol]));
+        }
+        // Nummeret: fra skjemaet (f.eks. lest fra coveret), ellers spør
+        skjulLaster();
+        let nr = document.getElementById('wizNummer').value.trim();
+        if (!nr) {
+            const serie = document.getElementById('wizBladserie').value.trim();
+            const svar = prompt("Strekkoden gjelder hele serien" + (serie ? " «" + serie + "»" : "") + ", ikke ett bestemt blad.\n\nHvilket nummer er dette bladet? (står ofte i den lille koden til høyre for strekkoden, eller på forsiden)", '');
+            nr = String(svar || '').trim().replace(/^\s*(nr|no|nummer)\.?\s*/i, '');
+            if (nr) document.getElementById('wizNummer').value = nr;
+        }
+        // Samme strekkode OG samme nummer = samme blad
+        let eksakt = nr ? (sammeKode.filter(i => nrNorm(i.nr) === nrNorm(nr)).sort((a, b) => (b.eier === innloggetBruker) - (a.eier === innloggetBruker))[0]
+                             || arkiv.find(i => nrNorm(i.nr) === nrNorm(nr))) : null;
+        if (eksakt) {
+            const like = [...sammeKode, ...arkiv].filter(i => nrNorm(i.nr) === nrNorm(nr));
+            await hentFulleRader(like.filter(i => i.eier_id));
+            const erEgen = !!eksakt.eier_id && eksakt.eier === innloggetBruker;
+            const flettet = slaaSammenTreff(eksakt, like);
+            eksakt = flettet;
+            if (eksakt.tittel) document.getElementById('wizTittel').value = eksakt.tittel;
+            if (eksakt.aar) { document.getElementById('wizAar').value = eksakt.aar; document.getElementById('wizAarFilm').value = eksakt.aar; }
+            wizKopierFraTreff(eksakt);
+            wizTegneserieSokt = true;
+            const harBilder = wizBrukBilderFraTreff(eksakt);
+            wizEtterStrekkode((eksakt.bladserie || eksakt.tittel || '') + (eksakt.nr ? ' #' + eksakt.nr : '') + (eksakt.aar ? ' (' + eksakt.aar + ')' : '') +
+                (erEgen ? "\n(finnes allerede i samlingen din)" : eksakt.eier_id ? "\n(funnet i " + eksakt.eier + "s samling)" : "\n(funnet i fellesdatabasen)") +
+                (eksakt._flettetFelt ? "\n🔗 Info samlet fra " + like.length + " eksemplarer" : ''), harBilder);
+            return;
+        }
+        // Ikke registrert før: søk i NB/GCD på bladserie + nummer
+        let treffNavn = '';
+        const serie = document.getElementById('wizBladserie').value.trim();
+        if (serie && nr) {
+            visLaster("Søker i Nasjonalbiblioteket og GCD...", serie + ' #' + nr);
+            const info = await hentTegneserieInfo({ sokeord: serie, nr, aar: document.getElementById('wizAar').value.trim() });
+            skjulLaster();
+            if (info) {
+                if (!document.getElementById('wizTittel').value) document.getElementById('wizTittel').value = info.tittel || info.bladserie || '';
+                fyllTegneserieFraAi(info, 'wiz');
+                wizTegneserieSokt = true;
+                treffNavn = (info.bladserie || serie) + ' #' + nr + (info.tittel ? '\n«' + info.tittel + '»' : '') + '\n📚 ' + info.kilder.join(' + ');
+            }
+        }
+        if (!treffNavn && mal) treffNavn = (serie || mal.bladserie || '') + (nr ? ' #' + nr : '') + '\n(serien kjent fra strekkoden – fyll inn resten)';
+        wizEtterStrekkode(treffNavn);
+    }
+
     async function wizStrekkodeSok(strekkode) {
         visLaster("Søker på strekkode...", strekkode);
+        if (aktivKategori === 'tegneserie' && erSerieStrekkode(strekkode)) {
+            try { return await wizStrekkodeSokTegneserie(strekkode); }
+            catch (e) { console.error(e); skjulLaster(); wizEtterStrekkode(''); return; }
+        }
 
         // 1. Sjekk din egen database FØRST
         let egetTreff = database.find(i => i.strekkode === strekkode && i.kategori === aktivKategori && i.eier === innloggetBruker)
@@ -5212,6 +5390,18 @@
                 wizEtterStrekkode("📦 " + (erAutoPakkeNavn(pakke[0].pakke_navn) ? 'Samleboks' : pakke[0].pakke_navn) + " (" + pakke.length + " filmer)" + (erEgen ? "\n(finnes allerede i samlingen din)" : kildeTekst(egetTreff)), harBilderP);
                 return;
             }
+            // Samle info fra alle lagrede eksemplarer med samme strekkode (samme tittel for film)
+            let antallFlettet = 0;
+            {
+                const nT = t => String(t || '').toLowerCase().trim();
+                const like = database.filter(i => i.kategori === aktivKategori && i.strekkode === strekkode && i.id !== egetTreff.id && !i.pakke_id &&
+                    (aktivKategori !== 'film' || nT(i.tittel) === nT(egetTreff.tittel)));
+                if (like.length) {
+                    await hentFulleRader(like);
+                    const f = slaaSammenTreff(egetTreff, like);
+                    if (f._flettetFelt) { egetTreff = f; antallFlettet = like.length + 1; }
+                }
+            }
             if (egetTreff.tittel) document.getElementById('wizTittel').value = egetTreff.tittel;
             if (egetTreff.tittel_eng) document.getElementById('wizTittelEng').value = egetTreff.tittel_eng;
             if (egetTreff.tittel_orig) document.getElementById('wizTittelOrig').value = egetTreff.tittel_orig;
@@ -5228,7 +5418,8 @@
             }
             const harBilder = wizBrukBilderFraTreff(egetTreff);
             const imdbTekst = wizTmdbDetaljer ? "\nIMDb: " + imdbTittelFra(wizTmdbDetaljer) + (wizTmdbDetaljer.aar ? " (" + wizTmdbDetaljer.aar + ")" : "") : '';
-            wizEtterStrekkode((egetTreff.tittel || '') + (egetTreff.aar ? ' (' + egetTreff.aar + ')' : '') + imdbTekst + (erEgen ? "\n(finnes allerede i samlingen din)" : kildeTekst(egetTreff)), harBilder);
+            wizEtterStrekkode((egetTreff.tittel || '') + (egetTreff.aar ? ' (' + egetTreff.aar + ')' : '') + imdbTekst + (erEgen ? "\n(finnes allerede i samlingen din)" : kildeTekst(egetTreff)) +
+                (antallFlettet ? "\n🔗 Info samlet fra " + antallFlettet + " eksemplarer" : ''), harBilder);
             return;
         }
 
