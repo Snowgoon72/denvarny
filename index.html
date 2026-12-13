@@ -3839,6 +3839,28 @@
     // TEGNESERIE-SAMLEBOKS SOM EGEN ENHET
     // Boksen er en egen rad (mediatype «Samleboks»). Bøkene har samme pakke_id og vises inne i boksen.
     // ==========================================
+    // ⧉ Kopi: lager ett eksemplar til av samme gjenstand (tegneserier og spill) – samme utgave, opplag, bilder og info.
+    // Utlån og registreringsdato følger ikke med.
+    function kanDupliseres(i) { return !!i && i.eier === innloggetBruker && (i.kategori === 'tegneserie' || i.kategori === 'brettspill') && !erBoks(i); }
+    async function dupliserEksemplar(id) {
+        const kilde = database.find(i => i.id === id);
+        if (!kanDupliseres(kilde)) return;
+        const utgave = kilde.kategori === 'tegneserie' ? tegneserieUtgave(kilde) : (kilde.aar || '');
+        if (!confirm("Lage en kopi til av «" + (kilde.tittel || 'Uten tittel') + "»" + (utgave ? " (" + utgave + ")" : "") + "?\n\nKopien får samme utgave, opplag, bilder og info. Du kan endre tilstand, plassering og kommentar etterpå.")) return;
+        await hentFullRad(kilde);
+        const kopi = { ...kilde, id: Date.now(), registrert_dato: new Date().toISOString().split('T')[0], utlant_til: null, utlant_dato: null };
+        Object.keys(kopi).forEach(k => { if (k.startsWith('_')) delete kopi[k]; });
+        visLaster("Lager kopi...", kilde.tittel || '');
+        const { error } = await supabaseDb.from('samlerbase_data').insert([kopi]);
+        skjulLaster();
+        if (error) { alert("🚨 Kunne ikke lage kopi: " + supabaseFeil(error)); return; }
+        database.unshift(kopi);
+        if (kopi.pakke_id) ugyldiggjorPakkeIndeks();
+        utforSok();
+        const antall = database.filter(i => i.eier === innloggetBruker && i.kategori === kilde.kategori && sammeVerk(i, kilde) &&
+            (kilde.kategori !== 'tegneserie' || (String(i.bladserie || '') === String(kilde.bladserie || '') && String(i.nr || '') === String(kilde.nr || '') && String(i.tittel || '') === String(kilde.tittel || '')))).length;
+        alert("✅ Kopi lagret. Du har nå " + antall + " eksemplarer av «" + (kilde.tittel || 'Uten tittel') + "».");
+    }
     function erBoks(i) { return !!i && i.kategori === 'tegneserie' && i.mediatype === 'Samleboks'; }
     function boksFor(item) {
         if (!item || item.kategori !== 'tegneserie' || !item.pakke_id || erBoks(item)) return null;
@@ -6853,7 +6875,7 @@
             adminKnapper = '<div class="flex gap-2 shrink-0 self-start sm:self-center mt-2 sm:mt-0"><button onclick="apneDetaljerModal(' + item.id + ')" class="text-cyan-400 hover:text-cyan-300 text-xs px-2.5 py-1.5 border border-slate-800 rounded hover:bg-slate-900 transition font-bold">📖 Detaljer</button><button onclick="toggleKopier(\'gruppe_' + gruppe[0].id + '\')" class="text-amber-400 hover:text-amber-300 text-xs px-2.5 py-1.5 border border-slate-800 rounded hover:bg-slate-900 transition font-bold">Kopier ▼</button></div>';
         } else if (erMin) {
             let oppdaterKnapp = (item.kategori === 'tegneserie' && erBoks(item)) ? '' : (item.kategori === 'tegneserie') ? '<button onclick="oppdaterEnkelTegneserie(' + item.id + ')" class="text-sky-400 text-xs px-2.5 py-1.5 border border-slate-800 rounded hover:bg-slate-900 transition" title="Søk opp info i Nasjonalbiblioteket / GCD">🔄 NB/GCD</button>' : (item.kategori === 'film') ? '<button onclick="oppdaterEnkelFilmTMDb(' + item.id + ')" class="text-indigo-400 text-xs px-2.5 py-1.5 border border-slate-800 rounded hover:bg-slate-900 transition" title="Hent info fra TMDb">🔄 TMDb</button>' : '';
-            adminKnapper = '<div class="flex gap-1.5 shrink-0 self-start sm:self-center mt-2 sm:mt-0"><button onclick="apneEndreModal(' + item.id + ')" class="text-amber-400 text-xs px-2.5 py-1.5 border border-slate-800 rounded hover:bg-slate-900 transition font-bold">✏️ Detaljer/Endre</button>' + oppdaterKnapp + '<button onclick="slettElement(' + item.id + ')" class="text-slate-500 hover:text-rose-400 text-xs px-2.5 py-1.5 border border-slate-800 rounded hover:bg-slate-900 transition">Slett</button></div>';
+            adminKnapper = '<div class="flex gap-1.5 shrink-0 self-start sm:self-center mt-2 sm:mt-0"><button onclick="apneEndreModal(' + item.id + ')" class="text-amber-400 text-xs px-2.5 py-1.5 border border-slate-800 rounded hover:bg-slate-900 transition font-bold">✏️ Detaljer/Endre</button>' + oppdaterKnapp + (kanDupliseres(item) ? '<button onclick="dupliserEksemplar(' + item.id + ')" title="Lag en kopi til av dette eksemplaret (samme utgave og opplag)" class="text-emerald-400 text-xs px-2.5 py-1.5 border border-slate-800 rounded hover:bg-slate-900 transition font-bold">⧉ Kopi</button>' : '') + '<button onclick="slettElement(' + item.id + ')" class="text-slate-500 hover:text-rose-400 text-xs px-2.5 py-1.5 border border-slate-800 rounded hover:bg-slate-900 transition">Slett</button></div>';
         } else {
             adminKnapper = '<div class="shrink-0 self-start sm:self-center mt-2 sm:mt-0"><button onclick="apneEndreModal(' + item.id + ')" class="text-cyan-400 hover:text-cyan-300 text-xs px-2.5 py-1.5 border border-slate-800 rounded hover:bg-slate-900 transition font-bold">📖 Se detaljer</button></div>';
         }
@@ -6917,6 +6939,7 @@
                         '<div class="flex gap-1 shrink-0">' +
                           '<button onclick="apneEndreModal(' + b.id + ')" class="text-amber-400 text-[10px] px-2 py-1 border border-slate-800 rounded hover:bg-slate-950">' + (erMin ? 'Endre' : 'Se') + '</button>' +
                           (erMin ? '<button onclick="oppdaterEnkelTegneserie(' + b.id + ')" title="Søk opp info i NB / GCD" class="text-sky-400 text-[10px] px-2 py-1 border border-slate-800 rounded hover:bg-slate-950">🔄</button>' : '') +
+                          (erMin ? '<button onclick="dupliserEksemplar(' + b.id + ')" title="Lag en kopi til av denne boken i boksen" class="text-emerald-400 text-[10px] px-2 py-1 border border-slate-800 rounded hover:bg-slate-950">⧉</button>' : '') +
                           (erMin ? '<button onclick="slettElement(' + b.id + ')" class="text-slate-500 hover:text-rose-400 text-[10px] px-2 py-1 border border-slate-800 rounded hover:bg-slate-950">Slett</button>' : '') +
                         '</div></div>';
                 }).join('') +
@@ -6979,7 +7002,9 @@
                      (kopi.utlant_til ? '<div class="mt-1">' + utlanMerke(kopi, true) + '</div>' : '') +
                      (kopi.kommentar ? '<div class="mt-1.5 italic text-[10px] text-slate-400 bg-slate-950/50 p-1.5 rounded">💬 ' + kopi.kommentar + '</div>' : '') +
                    '</div></div>' +
-                   '<div class="flex gap-1 shrink-0">' + kopiEndreKnapp + kopiOppdaterKnapp + kopiSlettKnapp + '</div>' +
+                   '<div class="flex gap-1 shrink-0">' + kopiEndreKnapp + kopiOppdaterKnapp +
+                     (erMin && kanDupliseres(kopi) ? '<button onclick="dupliserEksemplar(' + kopi.id + ')" title="Lag en kopi til av dette eksemplaret" class="text-emerald-400 text-[10px] px-2 py-1 border border-slate-800 rounded hover:bg-slate-900 transition">⧉</button>' : '') +
+                     kopiSlettKnapp + '</div>' +
                 '</div>';
             });
             kopierHtml += '</div>';
