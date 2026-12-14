@@ -5664,6 +5664,24 @@
         wizEtterStrekkode(treffNavn);
     }
 
+    // Strekkoder sammenlignes uten mellomrom og ledende nuller (UPC-A «012345678905» = EAN-13 «0012345678905»)
+    function normKode(k) { return String(k || '').replace(/[^0-9Xx]/g, '').toUpperCase().replace(/^0+/, ''); }
+    function sammeKode(a, b) { const x = normKode(a); return !!x && x === normKode(b); }
+    function kodeVarianter(k) {
+        const ren = String(k || '').replace(/[^0-9Xx]/g, '');
+        const uten = ren.replace(/^0+/, '');
+        return [...new Set([ren, uten, '0' + uten, '00' + uten].filter(v => v && v.length >= 8))];
+    }
+    async function arkivStrekkode(kode, kat) {
+        for (const v of kodeVarianter(kode)) {
+            try {
+                const { data, error } = await supabaseDb.rpc('arkiv_strekkode', { p_kode: v, p_kategori: kat });
+                if (!error && Array.isArray(data) && data.length) return data;
+            } catch (e) { console.warn('Oppslag i fellesdatabasen feilet:', e); return []; }
+        }
+        return [];
+    }
+
     async function wizStrekkodeSok(strekkode) {
         visLaster("Søker på strekkode...", strekkode);
         if (aktivKategori === 'tegneserie' && erSerieStrekkode(strekkode)) {
@@ -5672,18 +5690,16 @@
         }
 
         // 1. Sjekk din egen database FØRST
-        let egetTreff = database.find(i => i.strekkode === strekkode && i.kategori === aktivKategori && i.eier === innloggetBruker)
-                       || database.find(i => i.strekkode === strekkode && i.kategori === aktivKategori);
+        let egetTreff = database.find(i => sammeKode(i.strekkode, strekkode) && i.kategori === aktivKategori && i.eier === innloggetBruker && !erBoks(i))
+                       || database.find(i => sammeKode(i.strekkode, strekkode) && i.kategori === aktivKategori && !erBoks(i));
         // 1b. Fellesdatabasen (gjenstander som andre har fjernet fra kontoen sin)
         let arkivPakke = null;
         if (!egetTreff) {
-            try {
-                const { data, error } = await supabaseDb.rpc('arkiv_strekkode', { p_kode: strekkode, p_kategori: aktivKategori });
-                if (!error && Array.isArray(data) && data.length) {
-                    egetTreff = data[0];
-                    if (data.length > 1) arkivPakke = data.slice().sort((a, b) => a.id - b.id);
-                }
-            } catch (e) { console.warn('Oppslag i fellesdatabasen feilet:', e); }
+            const data = await arkivStrekkode(strekkode, aktivKategori);
+            if (data.length) {
+                egetTreff = data[0];
+                if (data.length > 1) arkivPakke = data.slice().sort((a, b) => a.id - b.id);
+            }
         }
         const kildeTekst = t => t.eier_id ? "\n(funnet i " + t.eier + "s samling)" : "\n(funnet i fellesdatabasen)";
         if (egetTreff) {
@@ -5706,7 +5722,7 @@
             let antallFlettet = 0;
             {
                 const nT = t => String(t || '').toLowerCase().trim();
-                const like = database.filter(i => i.kategori === aktivKategori && i.strekkode === strekkode && i.id !== egetTreff.id && !i.pakke_id &&
+                const like = database.filter(i => i.kategori === aktivKategori && sammeKode(i.strekkode, strekkode) && i.id !== egetTreff.id && !i.pakke_id &&
                     (aktivKategori !== 'film' || nT(i.tittel) === nT(egetTreff.tittel)));
                 if (like.length) {
                     await hentFulleRader(like);
@@ -6017,7 +6033,61 @@
         recognition.onspeechend = () => { recognition.stop(); };
     }
 
+    // Fyller det vanlige skjemaet fra et lagret eksemplar (ikke personlig info)
+    function fyllSkjemaFraTreff(t) {
+        const kart = { tittel: 'feltTittel', tittel_orig: 'feltTittelOrig', tittel_eng: 'feltTittelEng', aar: 'feltAar', sjanger: 'feltSjanger',
+            cover: 'feltCover', bruker_bilde: 'feltBrukerBilde', bakside_bilde: 'feltBaksideBilde', ekstra_bilde: 'feltEkstraBilde',
+            utgave: 'feltUtgave', alder: 'feltAlder', produsent: 'feltProdusent', produksjonsland: 'feltProduksjonsland' };
+        Object.entries(kart).forEach(([k, id]) => {
+            const el = document.getElementById(id); let v = t[k];
+            if (!el || erTomVerdi(v)) return;
+            if (Array.isArray(v)) v = v.join(', ');
+            if (!String(el.value || '').trim()) el.value = v;
+        });
+        try { oppdaterRegBilder(); } catch (e) {}
+        const vis = document.getElementById('feltBrukerBilde').value || document.getElementById('feltCover').value;
+        if (vis) { const boks = document.getElementById('regBildeBoks'); if (boks) boks.classList.remove('hidden'); document.getElementById('regBildeForhandsvisning').src = vis; }
+    }
+    // Finner gjenstanden i lagrede eksemplarer (egen samling, andres, fellesdatabasen) og slår sammen info fra dem
+    async function strekkodeTreffILagret(strekkode, kat) {
+        const like = database.filter(i => i.kategori === kat && sammeKode(i.strekkode, strekkode) && !erBoks(i));
+        let treff = like.find(i => i.eier === innloggetBruker) || like[0] || null;
+        let arkiv = [];
+        if (!treff) { arkiv = await arkivStrekkode(strekkode, kat); treff = arkiv[0] || null; }
+        if (!treff) return null;
+        const alle = [...like, ...arkiv];
+        await hentFulleRader(alle.filter(i => i.eier_id));
+        const nT = x => String(x || '').toLowerCase().trim();
+        const flettet = slaaSammenTreff(treff, alle.filter(i => !i.pakke_id && nT(i.tittel) === nT(treff.tittel)));
+        flettet._kilde = (treff.eier_id && treff.eier === innloggetBruker) ? 'finnes allerede i samlingen din'
+            : treff.eier_id ? 'funnet i ' + treff.eier + 's samling' : 'funnet i fellesdatabasen';
+        flettet._antall = alle.length;
+        return flettet;
+    }
+
     async function handterStrekkode(strekkode) {
+      // Film: strekkoden er registrert før → bruk veiviseren, som henter alt fra det lagrede eksemplaret (også samlebokser)
+      if (aktivKategori === 'film') {
+          const kjent = database.some(i => i.kategori === 'film' && sammeKode(i.strekkode, strekkode)) || (await arkivStrekkode(strekkode, 'film')).length;
+          if (kjent) {
+              startWizard();
+              document.getElementById('wizStrekkode').value = strekkode;
+              return wizStrekkodeSok(strekkode);
+          }
+      } else if (aktivKategori !== 'tegneserie') {
+          // Spill, planter m.m.: fyll skjemaet fra det lagrede eksemplaret
+          visLaster("Søker på strekkode...", strekkode);
+          const t = await strekkodeTreffILagret(strekkode, aktivKategori);
+          skjulLaster();
+          if (t) {
+              visManueltSkjema(true);
+              document.getElementById('feltStrekkode').value = strekkode;
+              fyllSkjemaFraTreff(t);
+              alert("✅ Fant «" + (t.tittel || strekkode) + "»" + (t.aar ? " (" + t.aar + ")" : "") + "\n(" + t._kilde + ")" +
+                  (t._antall > 1 ? "\n🔗 Info samlet fra " + t._antall + " eksemplarer" : "") + "\n\nSjekk skjemaet og trykk lagre.");
+              return;
+          }
+      }
       visManueltSkjema(true);
         document.getElementById('feltStrekkode').value = strekkode; 
         const overlay = document.getElementById('loadingOverlay');
