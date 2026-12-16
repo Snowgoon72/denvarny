@@ -336,7 +336,7 @@
             </div>
             <div id="endrePakkeFelter" class="hidden grid grid-cols-3 gap-2 mb-2">
                 <div class="col-span-2"><label class="block text-[10px] text-slate-400 mb-0.5">Boksens navn</label><input type="text" id="endrePakkeNavnFelt" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2 py-1.5 text-white" /></div>
-                <div><label class="block text-[10px] text-slate-400 mb-0.5">Pris for boksen</label><input type="number" id="endrePakkePris" placeholder="kr" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2 py-1.5 text-white" /></div>
+                <div><label class="block text-[10px] text-slate-400 mb-0.5">Pris for boksen</label><input type="number" step="0.01" min="0" inputmode="decimal" id="endrePakkePris" placeholder="kr" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2 py-1.5 text-white" /></div>
                 <div><label class="block text-[10px] text-slate-400 mb-0.5">Disk nr. (denne filmen)</label><input type="text" id="endreDiskNr" placeholder="F.eks. 3" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2 py-1.5 text-white" /></div>
                 <div id="endrePakkeSokBoks" class="col-span-2"><label class="block text-[10px] text-slate-400 mb-0.5">Søk i boksen</label><input type="text" id="endrePakkeSok" oninput="filtrerPakkeListe()" placeholder="Søk blant filmene..." class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2 py-1.5 text-white" /></div>
             </div>
@@ -364,6 +364,15 @@
                 <input type="file" id="endreEkstraInput" accept="image/*" capture="environment" class="hidden" onchange="lastInnEndreBilde(event, true)" />
                 <input type="hidden" id="endreNyttEkstraBase64" />
                 <span id="endreEkstraResultat" class="text-[10px] text-cyan-400 mt-1 max-w-[7rem] text-center"></span>
+            </div>
+            <div class="flex flex-col items-center hidden" id="endreKapittelBoks">
+                <span class="text-[10px] text-slate-500 uppercase font-bold mb-1 tracking-wider">Kapitler</span>
+                <img id="endreKapittelTag" src="" class="w-24 h-32 object-cover rounded-lg border-2 border-slate-700 shadow-xl hidden" />
+                <div id="endreKapittelTom" class="w-24 h-32 rounded-lg border-2 border-dashed border-slate-700 flex items-center justify-center text-2xl text-slate-600">📑</div>
+                <button type="button" onclick="velgEndreKapittelBilde()" class="mt-2 text-[10px] bg-slate-800 hover:bg-slate-700 text-slate-300 py-1.5 px-3 rounded border border-slate-700 transition font-bold">📷 Ta bilde</button>
+                <input type="file" id="endreKapittelInput" accept="image/*" capture="environment" class="hidden" onchange="lastInnEndreBilde(event, 'kapitler')" />
+                <input type="hidden" id="endreNyttKapittelBase64" />
+                <span id="endreKapittelResultat" class="text-[10px] text-violet-300 mt-1 max-w-[7rem] text-center"></span>
             </div>
             <div class="flex flex-col items-center hidden" id="endreImdbBildeBoks">
                 <span class="text-[10px] text-slate-500 uppercase font-bold mb-1 tracking-wider">IMDb</span>
@@ -423,6 +432,10 @@
                 <div><label class="block font-semibold text-slate-400 mb-1">Opplag</label><input type="text" id="endreOpplag" placeholder="F.eks. 1. opplag" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-white" /></div>
                 <div><label class="block font-semibold text-slate-400 mb-1">Språk</label><input type="text" id="endreSpraak" list="spraakListe" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-white" /></div>
                 <div><label class="block font-semibold text-slate-400 mb-1">Utgitt i land</label><input type="text" id="endreLand" list="landListe" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-white" /></div>
+                <div class="col-span-2"><label class="block font-semibold text-slate-400 mb-1">Kapitler / historier</label><textarea id="endreKapitler" rows="4" placeholder="Én historie/kapittel per linje, f.eks.
+Donald Duck: Med luft under vingene (s. 5)
+Onkel Skrue: Gullgruven" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-white"></textarea></div>
+                <div class="col-span-2 text-[11px] text-slate-400" id="endreBidrattAvRad">👥 Info bidratt av: <span id="endreBidrattAv" class="text-slate-200 font-bold">–</span></div>
                 <button type="button" onclick="sokTegneserieInteraktiv('endre')" class="col-span-2 w-full mt-1 bg-sky-600/20 border border-sky-500/50 text-sky-200 hover:bg-sky-600/40 py-2 rounded-lg font-bold text-xs transition">🔎 Søk opp info (Nasjonalbiblioteket / GCD)</button>
             </div>
 
@@ -549,17 +562,17 @@
           <div id="endreTegneseriePrisFelter" class="hidden grid-cols-2 gap-2">
             <div>
               <label class="block font-semibold text-slate-400 mb-1">Cover-pris</label>
-              <input type="number" id="endreCoverPris" oninput="if(!document.getElementById('endreVerdi').value) document.getElementById('endreVerdi').value = this.value" placeholder="Eks: 79" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-white" />
+              <input type="number" step="0.01" min="0" inputmode="decimal" id="endreCoverPris" oninput="if(!document.getElementById('endreVerdi').value) document.getElementById('endreVerdi').value = this.value" placeholder="Eks: 79" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-white" />
             </div>
             <div>
               <label class="block font-semibold text-emerald-400 mb-1">Kjøpspris / Verdi (NOK)</label>
-              <input type="number" id="endreVerdi" placeholder="0" class="w-full bg-slate-900 border border-emerald-500/50 rounded-lg px-3 py-2 text-emerald-400 font-bold" />
+              <input type="number" step="0.01" min="0" inputmode="decimal" id="endreVerdi" placeholder="0" class="w-full bg-slate-900 border border-emerald-500/50 rounded-lg px-3 py-2 text-emerald-400 font-bold" />
             </div>
           </div>
           
           <div id="endreStandardPrisFelt">
               <label class="block font-semibold text-emerald-400 mb-1">Antatt verdi (NOK)</label>
-              <input type="number" id="endreVerdiStandard" placeholder="0" class="w-full bg-slate-900 border border-emerald-500/50 rounded-lg px-3 py-2 text-emerald-400 font-bold" />
+              <input type="number" step="0.01" min="0" inputmode="decimal" id="endreVerdiStandard" placeholder="0" class="w-full bg-slate-900 border border-emerald-500/50 rounded-lg px-3 py-2 text-emerald-400 font-bold" />
           </div>
 
           <div>
@@ -943,6 +956,17 @@
                   <p id="wizEkstraResultat" class="text-teal-300 text-sm font-bold mt-2 whitespace-pre-line"></p>
               </div>
           </div>
+          <!-- Bilde av innholdsfortegnelsen (kun tegneserier): AI-en leser kapitler/historier -->
+          <div id="wizKapittelSeksjon" class="hidden mt-6 pt-4 border-t border-slate-800">
+              <h3 class="font-bold text-white mb-2">Bilde av kapitler / historier (valgfritt)</h3>
+              <p class="text-xs text-slate-400 mb-4">Ta bilde av innholdsfortegnelsen eller siden som lister historiene. AI-en leser kapitlene inn i feltet «Kapitler / historier».</p>
+              <button onclick="document.getElementById('wizKapittelInput').click()" class="w-full bg-violet-600/20 border border-violet-500/50 text-violet-300 hover:bg-violet-600/40 transition py-4 rounded-xl font-bold">📷 Ta bilde av kapitlene</button>
+              <input type="file" id="wizKapittelInput" accept="image/*" capture="environment" class="hidden" onchange="wizardBildeAnalyse(event, false, 'kapitler')" />
+              <div id="wizKapittelPreviewBoks" class="hidden mt-4 text-center">
+                  <img id="wizKapittelPreview" src="" class="w-32 h-32 object-cover mx-auto rounded-lg border-2 border-slate-700 shadow-lg">
+                  <p id="wizKapittelResultat" class="text-violet-300 text-sm font-bold mt-2 whitespace-pre-line"></p>
+              </div>
+          </div>
        </div>
 
        <!-- Steg 4: Titler -->
@@ -956,7 +980,7 @@
             <div id="wizPakkeFelter" class="hidden space-y-2 mt-2">
               <div class="grid grid-cols-3 gap-2">
                 <div class="col-span-2"><label class="block text-[10px] font-bold text-slate-400 uppercase mb-1">Boksens navn</label><input type="text" id="wizPakkeNavn" placeholder="F.eks. Ultimate Collection James Bond" class="w-full bg-slate-950 border border-indigo-500/40 rounded-lg px-3 py-2 text-white focus:border-indigo-400 outline-none"></div>
-                <div><label class="block text-[10px] font-bold text-slate-400 uppercase mb-1">Pris for boksen</label><input type="number" id="wizPakkePris" placeholder="kr" class="w-full bg-slate-950 border border-indigo-500/40 rounded-lg px-3 py-2 text-white focus:border-indigo-400 outline-none"></div>
+                <div><label class="block text-[10px] font-bold text-slate-400 uppercase mb-1">Pris for boksen</label><input type="number" step="0.01" min="0" inputmode="decimal" id="wizPakkePris" placeholder="kr" class="w-full bg-slate-950 border border-indigo-500/40 rounded-lg px-3 py-2 text-white focus:border-indigo-400 outline-none"></div>
               </div>
               <div class="flex justify-between items-end"><label id="wizPakkeListeEtikett" class="block text-[10px] font-bold text-slate-400 uppercase">Filmer i boksen (én per linje)</label><span id="wizPakkeAntall" class="text-[10px] text-indigo-300 font-bold"></span></div>
               <textarea id="wizPakkeListe" rows="7" oninput="wizOppdaterPakkeAntall()" placeholder="Dr. No&#10;From Russia with Love&#10;Disk 3: Goldfinger&#10;..." class="w-full bg-slate-950 border border-indigo-500/40 rounded-lg px-3 py-2 text-white text-sm focus:border-indigo-400 outline-none font-mono"></textarea>
@@ -988,6 +1012,10 @@
                   <div><label class="block text-xs font-bold text-slate-400 uppercase mb-1">Språk</label><input type="text" id="wizSpraak" list="spraakListe" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white focus:border-indigo-500 outline-none"></div>
                   <div><label class="block text-xs font-bold text-slate-400 uppercase mb-1">Utgitt i land</label><input type="text" id="wizLand" list="landListe" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white focus:border-indigo-500 outline-none"></div>
               </div>
+              <div class="mt-3"><label class="block text-xs font-bold text-slate-400 uppercase mb-1">Kapitler / historier</label>
+                  <textarea id="wizKapitler" rows="4" placeholder="Én historie/kapittel per linje, f.eks.
+Donald Duck: Med luft under vingene (s. 5)
+Onkel Skrue: Gullgruven" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white text-sm focus:border-indigo-500 outline-none"></textarea></div>
               <button type="button" onclick="sokTegneserieInteraktiv('wiz')" class="w-full mt-3 bg-sky-600/20 border border-sky-500/50 text-sky-200 hover:bg-sky-600/40 py-2.5 rounded-lg font-bold text-sm transition">🔎 Søk opp info (Nasjonalbiblioteket / GCD)</button>
               <p id="wizSokInfoResultat" class="text-sky-300 text-xs font-bold mt-2 whitespace-pre-line"></p>
               <p class="text-[10px] text-slate-500 mt-1">Data fra Grand Comics Database (comics.org) er lisensiert CC BY-SA 4.0.</p>
@@ -1036,8 +1064,8 @@
           <h3 class="font-bold text-white mb-2">7. Kjøp og Pris</h3>
           <div><label class="block text-xs font-bold text-slate-400 uppercase mb-1">Dato kjøpt</label><input type="date" id="wizKjoptDato" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white focus:border-indigo-500 outline-none"></div>
           <div class="grid grid-cols-2 gap-2">
-              <div><label class="block text-xs font-bold text-slate-400 uppercase mb-1">Cover-pris</label><input type="number" id="wizCoverPris" oninput="if(!document.getElementById('wizKjopsPris').value) document.getElementById('wizKjopsPris').value = this.value" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white focus:border-indigo-500 outline-none"></div>
-              <div><label class="block text-xs font-bold text-slate-400 uppercase mb-1">Kjøpspris</label><input type="number" id="wizKjopsPris" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white focus:border-indigo-500 outline-none"></div>
+              <div><label class="block text-xs font-bold text-slate-400 uppercase mb-1">Cover-pris</label><input type="number" step="0.01" min="0" inputmode="decimal" id="wizCoverPris" oninput="if(!document.getElementById('wizKjopsPris').value) document.getElementById('wizKjopsPris').value = this.value" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white focus:border-indigo-500 outline-none"></div>
+              <div><label class="block text-xs font-bold text-slate-400 uppercase mb-1">Kjøpspris</label><input type="number" step="0.01" min="0" inputmode="decimal" id="wizKjopsPris" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white focus:border-indigo-500 outline-none"></div>
           </div>
        </div>
 
@@ -1363,7 +1391,12 @@
                  <div><label class="block font-semibold text-slate-400 uppercase tracking-wider mb-1">Språk</label><input type="text" id="feltSpraak" list="spraakListe" placeholder="Norsk" class="w-full bg-slate-900 border border-slate-800 rounded-lg px-3 py-2 text-white" /></div>
                  <div><label class="block font-semibold text-slate-400 uppercase tracking-wider mb-1">Utgitt i land</label><input type="text" id="feltLand" list="landListe" placeholder="Norge" class="w-full bg-slate-900 border border-slate-800 rounded-lg px-3 py-2 text-white" /></div>
                </div>
+               <div><label class="block font-semibold text-slate-400 uppercase tracking-wider mb-1">Kapitler / historier</label>
+                 <textarea id="feltKapitler" rows="4" placeholder="Én historie/kapittel per linje, f.eks.
+Donald Duck: Med luft under vingene (s. 5)
+Onkel Skrue: Gullgruven" class="w-full bg-slate-900 border border-slate-800 rounded-lg px-3 py-2 text-white outline-none"></textarea></div>
                <input type="hidden" id="feltEkstraBilde" />
+               <input type="hidden" id="feltKapittelBilde" />
                <div id="regEkstraSlot" class="hidden flex items-center gap-3">
                  <img id="regEkstraForhandsvisning" src="" class="w-16 h-20 object-cover rounded border border-slate-700" />
                  <span class="text-[10px] text-slate-500 uppercase font-bold tracking-wider">Extra bilde</span>
@@ -1437,11 +1470,11 @@
               <div id="tegneseriePrisFelter" class="hidden grid-cols-2 gap-2">
                 <div>
                   <label class="block font-semibold text-slate-400 uppercase tracking-wider mb-1">Cover-pris</label>
-                  <input type="number" id="feltCoverPris" oninput="if(!document.getElementById('feltVerdiTegne').value) document.getElementById('feltVerdiTegne').value = this.value" placeholder="Eks: 79" class="w-full bg-slate-900 border border-slate-800 rounded-lg px-3 py-2 text-white" />
+                  <input type="number" step="0.01" min="0" inputmode="decimal" id="feltCoverPris" oninput="if(!document.getElementById('feltVerdiTegne').value) document.getElementById('feltVerdiTegne').value = this.value" placeholder="Eks: 79" class="w-full bg-slate-900 border border-slate-800 rounded-lg px-3 py-2 text-white" />
                 </div>
                 <div>
                   <label class="block font-semibold text-emerald-500 uppercase tracking-wider mb-1">Kjøpspris / Verdi (NOK)</label>
-                  <input type="number" id="feltVerdiTegne" placeholder="0" class="w-full bg-slate-900 border border-emerald-500/50 rounded-lg px-3 py-2 text-emerald-400 font-bold outline-none" />
+                  <input type="number" step="0.01" min="0" inputmode="decimal" id="feltVerdiTegne" placeholder="0" class="w-full bg-slate-900 border border-emerald-500/50 rounded-lg px-3 py-2 text-emerald-400 font-bold outline-none" />
                 </div>
               </div>
 
@@ -1469,7 +1502,7 @@
                 </div>
                 <div id="standardPrisFelt">
                    <label class="block font-semibold text-emerald-500 uppercase tracking-wider mb-1">Verdi (NOK)</label>
-                   <input type="number" id="feltVerdi" placeholder="Eks: 150" class="w-full bg-slate-900 border border-emerald-500/50 rounded-lg px-3 py-2 text-emerald-400 font-bold outline-none" />
+                   <input type="number" step="0.01" min="0" inputmode="decimal" id="feltVerdi" placeholder="Eks: 150" class="w-full bg-slate-900 border border-emerald-500/50 rounded-lg px-3 py-2 text-emerald-400 font-bold outline-none" />
                 </div>
                 
                 <div class="col-span-3 mt-1">
@@ -1655,7 +1688,7 @@
     // Virker også før Storage er satt opp (da lagres bildet som før).
     // ==========================================
     const BILDE_BUCKET = 'samlerbilder';
-    const BILDEFELT = ['cover', 'bruker_bilde', 'bakside_bilde', 'ekstra_bilde'];
+    const BILDEFELT = ['cover', 'bruker_bilde', 'bakside_bilde', 'ekstra_bilde', 'kapittel_bilde'];
     const bildeUrlCache = new Map();
     let storageVirker = null;   // null = ukjent, true/false etter første forsøk
     const erDataBilde = v => typeof v === 'string' && v.startsWith('data:image');
@@ -1805,12 +1838,13 @@
     // ==========================================
     // (B) LISTEN LASTES UTEN TUNGE FELT – RESTEN HENTES NÅR DU ÅPNER EN GJENSTAND
     // ==========================================
-    const TUNGE_FELT = ['bakside_bilde', 'ekstra_bilde', 'bruker_bilde', 'episoder'];
+    const TUNGE_FELT = ['bakside_bilde', 'ekstra_bilde', 'bruker_bilde', 'episoder', 'kapittel_bilde'];
     const delviseRader = new WeakSet();
     let listeKolonner = null;   // kolonnene i tabellen minus de tunge
     let kjenteKolonner = null;  // alle kolonnene i tabellen (når vi vet dem)
     // Felt som krever en SQL-oppdatering i Supabase. Mangler kolonnen, hoppes feltet over i stedet for at lagringen feiler.
-    const VALGFRIE_KOLONNER = { utlant_til: 'supabase_v049_utlan.sql', utlant_dato: 'supabase_v049_utlan.sql', sone: 'supabase_v050_sone.sql' };
+    const VALGFRIE_KOLONNER = { utlant_til: 'supabase_v049_utlan.sql', utlant_dato: 'supabase_v049_utlan.sql', sone: 'supabase_v050_sone.sql',
+        kapitler: 'supabase_v076_tegneserie_kapitler.sql', kapittel_bilde: 'supabase_v076_tegneserie_kapitler.sql', bidratt_av: 'supabase_v076_tegneserie_kapitler.sql' };
     const advartFiler = new Set();
     async function finnListeKolonner() {
         if (listeKolonner !== null) return listeKolonner;
@@ -2041,7 +2075,7 @@
     // Nullstiller hovedskjemaet helt (form.reset() tømmer IKKE skjulte felt)
     function nullstillHovedSkjema() {
         document.getElementById('hovedSkjema').reset();
-        ['feltCover', 'feltBrukerBilde', 'feltBaksideBilde', 'feltEkstraBilde', 'feltImdbTittel', 'feltImdbBilde', 'feltEpisoder'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
+        ['feltCover', 'feltBrukerBilde', 'feltBaksideBilde', 'feltEkstraBilde', 'feltKapittelBilde', 'feltImdbTittel', 'feltImdbBilde', 'feltEpisoder'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
         document.getElementById('regEkstraSlot').classList.add('hidden');
         document.getElementById('regBildeBoks').classList.add('hidden');
         document.getElementById('regCoverSlot').classList.remove('hidden');
@@ -2073,7 +2107,7 @@
     // [databasekolonne, id-suffiks]  →  felt<Suffiks> / endre<Suffiks> / wiz<Suffiks>
     const TEGNESERIE_INFOFELT = [
         ['forfatter', 'Forfatter'], ['oversatt_av', 'OversattAv'], ['forlag', 'Forlag'],
-        ['opplag', 'Opplag'], ['spraak', 'Spraak'], ['land', 'Land']
+        ['opplag', 'Opplag'], ['spraak', 'Spraak'], ['land', 'Land'], ['kapitler', 'Kapitler']
     ];
     // Fyller tomme felt med det AI-en fant på et bilde. prefiks = 'wiz' | 'endre' | 'felt'.
     // Overskriver aldri noe som allerede er fylt ut. Returnerer en liste med det som ble funnet.
@@ -2096,6 +2130,11 @@
         sett(prefiks === 'wiz' ? 'wizAar' : prefiks + 'Aar', /^\d{4}$/.test(String(data.aar || '').trim()) ? data.aar : '', 'År');
         sett(prefiks === 'wiz' ? 'wizSider' : prefiks + 'AntallSider', parseInt(data.antall_sider, 10) > 0 ? parseInt(data.antall_sider, 10) : '', 'Sider');
         sett(prefiks + 'Bladserie', data.bladserie, 'Bladserie');
+        if (Array.isArray(data.kapitler) && data.kapitler.length) {
+            const el = document.getElementById(prefiks + 'Kapitler');
+            const tekst = data.kapitler.map(k => String(k).trim()).filter(Boolean).join('\n');
+            if (el && tekst && !String(el.value || '').trim()) { el.value = tekst; funnet.push('Kapitler: ' + data.kapitler.length); }
+        }
         return funnet;
     }
 
@@ -3384,8 +3423,8 @@
             navn: 'Tegneserier', fil: 'tegneserier',
             midt: [['bladserie', 'Bladserie'], ['nr', 'Nummer'], ['format', 'Format'], ['antall_sider', 'Antall sider'], ['forfatter', 'Skrevet av'],
                 ['oversatt_av', 'Oversatt av'], ['forlag', 'Utgiver / forlag'], ['opplag', 'Opplag'], ['spraak', 'Språk'], ['land', 'Utgitt i land'],
-                ['cover_pris', 'Coverpris'], ['kjopt_dato', 'Kjøpt dato']],
-            ekstraSlutt: [['ekstra_bilde', 'Ekstra bilde']]
+                ['cover_pris', 'Coverpris'], ['kjopt_dato', 'Kjøpt dato'], ['kapitler', 'Kapitler / historier'], ['bidratt_av', 'Info bidratt av']],
+            ekstraSlutt: [['ekstra_bilde', 'Ekstra bilde'], ['kapittel_bilde', 'Bilde av kapitler']]
         },
         plante: {
             navn: 'Planter', fil: 'planter',
@@ -3747,6 +3786,8 @@
         nyttElement.verdi = document.getElementById('feltVerdiTegne').value;
         TEGNESERIE_INFOFELT.forEach(([kol, suf]) => { nyttElement[kol] = document.getElementById('felt' + suf).value.trim(); });
         nyttElement.ekstra_bilde = document.getElementById('feltEkstraBilde').value || '';
+        nyttElement.kapittel_bilde = document.getElementById('feltKapittelBilde').value || '';
+        nyttElement.bidratt_av = leggTilBidragsyter(bidragFraTreff, innloggetBruker);
       } else if (aktivKategori === 'plante') {
         nyttElement.sjanger = document.getElementById('feltPlanteFamilie').value.trim();
         nyttElement.divisjon = document.getElementById('feltPlanteDivisjon').value.trim();
@@ -3767,6 +3808,7 @@
         nyttElement.verdi = document.getElementById('feltVerdi').value;
       }
       brukBoksPaaElement(nyttElement);
+      if (nyttElement.kategori !== 'tegneserie') { delete nyttElement.bidratt_av; delete nyttElement.kapitler; delete nyttElement.kapittel_bilde; }
       return nyttElement;
     }
 
@@ -3836,6 +3878,14 @@
         return medlemmer.length + (erTegne ? ' bøker: ' : ' filmer: ') + medlemmer.map(m => (erTegne && m.nr ? '#' + m.nr + ' ' : '') + (m.tittel || 'Uten tittel')).join(' / ');
     }
     // ==========================================
+    // Hvem som har bidratt med info (brukernavn, kommaseparert, uten duplikater)
+    let bidragFraTreff = '';   // bidragsytere fra et lagret eksemplar som info ble hentet fra
+    function leggTilBidragsyter(liste, navn) {
+        const ut = [];
+        [...String(liste || '').split(','), String(navn || '')].map(x => x.trim()).filter(Boolean)
+            .forEach(x => { if (!ut.some(y => y.toLowerCase() === x.toLowerCase())) ut.push(x); });
+        return ut.join(', ');
+    }
     // TEGNESERIE-SAMLEBOKS SOM EGEN ENHET
     // Boksen er en egen rad (mediatype «Samleboks»). Bøkene har samme pakke_id og vises inne i boksen.
     // ==========================================
@@ -4418,6 +4468,16 @@
       if (erTegne && item.ekstra_bilde) { ekstraTag.src = item.ekstra_bilde; ekstraTag.classList.remove('hidden'); }
       else { ekstraTag.removeAttribute('src'); ekstraTag.classList.add('hidden'); }
       document.getElementById('endreEkstraTom').classList.toggle('hidden', !!(erTegne && item.ekstra_bilde));
+      // Bilde av kapitler (tegneserier)
+      document.getElementById('endreKapittelBoks').classList.toggle('hidden', !erTegne || erBoks(item));
+      document.getElementById('endreNyttKapittelBase64').value = '';
+      document.getElementById('endreKapittelResultat').innerText = '';
+      const kapTag = document.getElementById('endreKapittelTag');
+      if (erTegne && item.kapittel_bilde) { kapTag.src = item.kapittel_bilde; kapTag.classList.remove('hidden'); }
+      else { kapTag.removeAttribute('src'); kapTag.classList.add('hidden'); }
+      document.getElementById('endreKapittelTom').classList.toggle('hidden', !!(erTegne && item.kapittel_bilde));
+      document.getElementById('endreKapittelInput').disabled = item.eier !== innloggetBruker;
+      document.getElementById('endreBidrattAv').innerText = item.bidratt_av || '–';
       
       if (erPlante) {
           document.getElementById('endrePlanteVanning').value = item.vanning || '';
@@ -4554,6 +4614,9 @@
         TEGNESERIE_INFOFELT.forEach(([kol, suf]) => { item[kol] = document.getElementById('endre' + suf).value.trim(); });
         const nyttEkstra = document.getElementById('endreNyttEkstraBase64').value;
         if (nyttEkstra) item.ekstra_bilde = nyttEkstra;
+        const nyttKapittel = document.getElementById('endreNyttKapittelBase64').value;
+        if (nyttKapittel) item.kapittel_bilde = nyttKapittel;
+        item.bidratt_av = leggTilBidragsyter(item.bidratt_av, innloggetBruker);
       } else if (item.kategori === 'plante') {
           item.vanning = document.getElementById('endrePlanteVanning').value.trim();
           item.sollys = document.getElementById('endrePlanteSollys').value.trim();
@@ -4607,6 +4670,11 @@
     let erVeiviserEkstra = false;   // Extra bilde i veiviseren (tegneserier)
     let erEndreEkstra = false;      // Extra bilde i rediger-vinduet (tegneserier)
 
+    function velgEndreKapittelBilde() {
+        const input = document.getElementById('endreKapittelInput');
+        if (input.disabled) return;
+        input.click();
+    }
     function velgEndreEkstraBilde() {
         const input = document.getElementById('endreEkstraInput');
         if (input.disabled) return;   // ikke din registrering
@@ -4692,6 +4760,39 @@
         }
     }
 
+    // Bilde av kapitler/innholdsfortegnelse: AI-en leser historiene inn i «Kapitler / historier»
+    async function fortsettKapittelAnalyse(kuttetCanvas, hvor) {
+        const ferdigBilde = lagLagringsBilde(kuttetCanvas);
+        let res;
+        if (hvor === 'wiz') {
+            document.getElementById('wizKapittelPreviewBoks').classList.remove('hidden');
+            document.getElementById('wizKapittelPreview').src = ferdigBilde;
+            res = document.getElementById('wizKapittelResultat');
+        } else {
+            document.getElementById('endreNyttKapittelBase64').value = ferdigBilde;
+            const tag = document.getElementById('endreKapittelTag');
+            tag.src = ferdigBilde; tag.classList.remove('hidden');
+            document.getElementById('endreKapittelTom').classList.add('hidden');
+            res = document.getElementById('endreKapittelResultat');
+        }
+        res.innerText = 'Leser kapitlene...';
+        try {
+            const data = await tolkTegneserieBilde(lagAiBilde(kuttetCanvas), 'kapitler');
+            const liste = Array.isArray(data.kapitler) ? data.kapitler.map(k => String(k).trim()).filter(Boolean) : [];
+            const felt = document.getElementById(hvor + 'Kapitler');
+            if (liste.length) {
+                const eksisterende = String(felt.value || '').trim();
+                felt.value = eksisterende && !confirm("Feltet «Kapitler / historier» har allerede innhold.\n\nOK = erstatt med de " + liste.length + " kapitlene fra bildet\nAvbryt = legg dem til nederst")
+                    ? eksisterende + '\n' + liste.join('\n') : liste.join('\n');
+            }
+            const annet = fyllTegneserieFraAi({ ...data, kapitler: [] }, hvor);
+            res.innerText = liste.length ? '✅ ' + liste.length + ' kapitler lest' + (annet.length ? '\n' + annet.join('\n') : '') : 'Bildet er lagret, men AI-en fant ingen kapitler.';
+        } catch (err) {
+            console.error(err);
+            res.innerText = 'Bildet er lagret, men AI-tolkningen feilet.';
+        }
+    }
+
     // Rediger-vinduet: Extra bilde for tegneserier (lagres når du trykker Lagre, tomme felt fylles ut)
     async function fortsettEndreEkstra(kuttetCanvas) {
         const ferdigBilde = lagLagringsBilde(kuttetCanvas);
@@ -4718,10 +4819,14 @@
         const maksStr = ((erVeiviserCrop && (erVeiviserBakside || erVeiviserEkstra)) || erEndreEkstra) ? 2000 : 1200;
         const kuttetCanvas = cropperInstans.getCroppedCanvas({ maxWidth: maksStr, maxHeight: maksStr, imageSmoothingQuality: 'high' });
 
-        if (erVeiviserCrop && erVeiviserEkstra) {
+        if (erVeiviserCrop && erVeiviserEkstra === 'kapitler') {
+            fortsettKapittelAnalyse(kuttetCanvas, 'wiz');
+        } else if (erVeiviserCrop && erVeiviserEkstra) {
             fortsettEkstraAnalyse(kuttetCanvas);
         } else if (erVeiviserCrop) {
             fortsettVeiviserAnalyse(kuttetCanvas, erVeiviserBakside);
+        } else if (erEndreEkstra === 'kapitler' && document.getElementById('endreModal').classList.contains('hidden') === false) {
+            fortsettKapittelAnalyse(kuttetCanvas, 'endre');
         } else if (erEndreEkstra && document.getElementById('endreModal').classList.contains('hidden') === false) {
             fortsettEndreEkstra(kuttetCanvas);
         } else if (document.getElementById('endreModal').classList.contains('hidden') === false) {
@@ -5216,6 +5321,12 @@
         document.getElementById('wizEkstraResultat').innerText = '';
         document.getElementById('wizSokInfoResultat').innerText = '';
         document.getElementById('wizEkstraSeksjon').classList.toggle('hidden', aktivKategori !== 'tegneserie');
+        document.getElementById('wizKapittelSeksjon').classList.toggle('hidden', aktivKategori !== 'tegneserie');
+        document.getElementById('wizKapittelInput').value = '';
+        document.getElementById('wizKapittelPreviewBoks').classList.add('hidden');
+        document.getElementById('wizKapittelPreview').removeAttribute('src');
+        document.getElementById('wizKapittelResultat').innerText = '';
+        bidragFraTreff = '';
         document.getElementById('wizBaksideHjelp').innerText = aktivKategori === 'tegneserie'
             ? 'Baksiden kan gi pris, strekkode, forlag og nummer.'
             : 'Fanger opp lydspor, undertekster, bildeformat og aldersgrense.';
@@ -5638,6 +5749,7 @@
             if (eksakt.tittel) document.getElementById('wizTittel').value = eksakt.tittel;
             if (eksakt.aar) { document.getElementById('wizAar').value = eksakt.aar; document.getElementById('wizAarFilm').value = eksakt.aar; }
             wizKopierFraTreff(eksakt);
+            bidragFraTreff = leggTilBidragsyter(eksakt.bidratt_av, '');
             wizTegneserieSokt = true;
             const harBilder = wizBrukBilderFraTreff(eksakt);
             wizEtterStrekkode((eksakt.bladserie || eksakt.tittel || '') + (eksakt.nr ? ' #' + eksakt.nr : '') + (eksakt.aar ? ' (' + eksakt.aar + ')' : '') +
@@ -5855,6 +5967,8 @@
             document.getElementById('feltCoverPris').value = document.getElementById('wizCoverPris').value;
             document.getElementById('feltVerdiTegne').value = document.getElementById('wizKjopsPris').value;
             TEGNESERIE_INFOFELT.forEach(([, suf]) => { document.getElementById('felt' + suf).value = document.getElementById('wiz' + suf).value; });
+            const wizKapBilde = document.getElementById('wizKapittelPreview').getAttribute('src');
+            if (wizKapBilde) document.getElementById('feltKapittelBilde').value = wizKapBilde;
             const wizEkstra = document.getElementById('wizEkstraPreview').getAttribute('src');
             if (wizEkstra) {
                 document.getElementById('feltEkstraBilde').value = wizEkstra;
@@ -6381,6 +6495,7 @@
     async function lagreTegneserieEndringer(item, nye) {
         const endring = {};
         Object.entries(nye).forEach(([k, v]) => { if (String(item[k] ?? '').trim() !== String(v ?? '').trim()) endring[k] = v; });
+        if (Object.keys(endring).length) { const b = leggTilBidragsyter(item.bidratt_av, innloggetBruker); if (b !== (item.bidratt_av || '')) endring.bidratt_av = b; }
         if (endring.antall_sider !== undefined) endring.antall_sider = parseInt(endring.antall_sider, 10) || null;
         if (!Object.keys(endring).length) return { endret: [] };
         const { error } = await supabaseDb.from('samlerbase_data').update(endring).eq('id', item.id);
@@ -6713,6 +6828,11 @@
 
         let lokalHtml = '<div class="grid grid-cols-2 gap-4">';
         if (item.utlant_til) lokalHtml += '<div class="col-span-2">' + utlanMerke(item) + '</div>';
+        if (item.kategori === 'tegneserie' && String(item.kapitler || '').trim()) {
+            const kap = String(item.kapitler).split('\n').map(x => x.trim()).filter(Boolean);
+            lokalHtml += '<div class="col-span-2 bg-slate-950 border border-slate-800 rounded-lg p-3"><span class="block text-[10px] text-slate-500 uppercase tracking-wider mb-1">📑 Kapitler / historier (' + kap.length + ')</span><ol class="list-decimal list-inside text-xs text-slate-200 space-y-0.5">' + kap.map(x => '<li>' + esc(x) + '</li>').join('') + '</ol></div>';
+        }
+        if (item.kategori === 'tegneserie' && item.bidratt_av) lokalHtml += '<div class="col-span-2 text-[11px] text-slate-400">👥 Info bidratt av: <span class="text-slate-200 font-bold">' + esc(item.bidratt_av) + '</span></div>';
         
         const k = bildeKilder(item);
         const bildeKort = (url, etikett) => '<div class="flex-1 min-w-[140px]"><span class="block text-[10px] text-slate-500 uppercase tracking-wider mb-1">' + etikett + '</span><a href="' + url + '" target="_blank" title="Klikk for stor versjon"><img src="' + url + '" class="w-full h-40 sm:h-48 object-cover rounded-xl border border-slate-700 shadow-lg hover:opacity-90 transition cursor-pointer"></a></div>';
@@ -6722,6 +6842,7 @@
             if (k.cover) lokalHtml += bildeKort(k.cover, 'Cover');
             if (k.bakside) lokalHtml += bildeKort(k.bakside, 'Bakside');
             if (ekstraBilde) lokalHtml += bildeKort(ekstraBilde, 'Extra bilde');
+            if (item.kategori === 'tegneserie' && item.kapittel_bilde) lokalHtml += bildeKort(item.kapittel_bilde, 'Kapitler');
             if (k.imdb) lokalHtml += bildeKort(k.imdb, 'IMDb');
             lokalHtml += '</div>';
         }

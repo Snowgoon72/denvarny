@@ -74,6 +74,19 @@ Returner ALLTID et JSON-objekt med disse feltene:
 - "antall_sider": antall sider hvis det står, ellers "".
 VIKTIG: Ikke gjett navn. Ta bare med det som faktisk står på bildet (unntak: språk og land kan utledes av teksten og prisen).`;
 
+// Tegneserier: bilde av innholdsfortegnelsen / sidene som lister historiene
+const PROMPT_KAPITLER = `Du er en ekspert på tegneserier, særlig norske og nordiske utgivelser (Donald Pocket, Donald Duck & Co, Fantomet, Tex, album).
+Bildet viser innholdsfortegnelsen, eller en side som lister historiene/kapitlene i en tegneserie.
+Returner ALLTID et JSON-objekt med disse feltene:
+- "kapitler": en LISTE med hver historie/kapittel i rekkefølge, som tekst NØYAKTIG slik tittelen står.
+  Står det hovedperson/serie foran tittelen (f.eks. "Donald Duck", "Onkel Skrue"), ta den med slik: "Donald Duck: Tittel".
+  Står det sidetall, legg det til bak: "Tittel (s. 5)". Står det manus/tegner, legg det til bak: "Tittel – manus: X, tegner: Y".
+  Ikke ta med annonser, leserbrev, kryssord, forsider eller tomme linjer. Maks 100. Ingen kapitler synlige → [].
+- "forfatter": hvis én og samme person har skrevet alt, f.eks. "Carl Barks", ellers "".
+- "bladserie": navnet på bladet/serien hvis det står, ellers "".
+- "nr": nummeret hvis det står, ellers "".
+VIKTIG: Ikke gjett. Ta bare med det som faktisk står på bildet.`;
+
 export default async function handler(req, res) {
     if (req.method !== 'POST') return res.status(405).json({ error: 'Kun POST er tillatt' });
 
@@ -81,7 +94,7 @@ export default async function handler(req, res) {
     if (!bildeBase64) return res.status(400).json({ error: 'Mangler bilde' });
 
     const aiPrompt = kategori === 'tegneserie'
-        ? promptTegneserie(bildeType || (erBakside ? 'bakside' : 'forside'))
+        ? (bildeType === 'kapitler' ? PROMPT_KAPITLER : promptTegneserie(bildeType || (erBakside ? 'bakside' : 'forside')))
         : (erBakside ? PROMPT_BAKSIDE : PROMPT_FORSIDE);
 
     try {
