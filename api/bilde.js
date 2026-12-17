@@ -63,7 +63,9 @@ Returner ALLTID et JSON-objekt med disse feltene:
 - "bladserie": navnet på bladet/serien, f.eks. "Donald Duck & Co", "Fantomet", "Tex Willer", "Asterix". Ellers "".
 - "nr": nummeret i serien, f.eks. "12" eller "12/1987" (bare nummeret hvis året står separat). Ellers "".
 - "aar": utgivelsesåret for DETTE bladet/boka (4 siffer), ellers "".
-- "opplag": opplag hvis det står, f.eks. "1. opplag", "2. opplag 1991". Ellers "".
+- "opplag": opplag hvis det står, f.eks. "1. opplag", "2. opplag 1991".
+  Står det FLERE opplag (f.eks. "1. opplag 1985, 2. opplag 1991, 3. opplag 1996" eller "1.–4. opplag"), svar bare med det SISTE/høyeste, f.eks. "3. opplag 1996".
+  Står det ingenting om opplag, svar "".
 - "forfatter": hvem som har skrevet (manus/tekst). Står både manus og tegner, ta med begge slik: "Manus: X, Tegner: Y". Ellers "".
 - "oversatt_av": oversetter, f.eks. fra "Oversatt av", "Oversettelse", "Norsk tekst", "Översättning". Ellers "".
 - "forlag": utgiveren/forlaget, f.eks. "Egmont", "Hjemmet", "Semic", "Bladkompaniet", "Serieforlaget", "Cappelen Damm". Ellers "".

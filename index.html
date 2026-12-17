@@ -2111,19 +2111,37 @@ Onkel Skrue: Gullgruven" class="w-full bg-slate-900 border border-slate-800 roun
     ];
     // Fyller tomme felt med det AI-en fant på et bilde. prefiks = 'wiz' | 'endre' | 'felt'.
     // Overskriver aldri noe som allerede er fylt ut. Returnerer en liste med det som ble funnet.
+    // Flere opplag i teksten («1. opplag 1985, 2. opplag 1991») → det siste/høyeste («2. opplag 1991»)
+    function velgSisteOpplag(tekst) {
+        const t = String(tekst || '').trim();
+        if (!t) return '';
+        const ORD = 'opplag|utgave|upplaga|oplag|painos|printing|print|trykk';
+        const rx = new RegExp('(\\d+)\\s*\\.?\\s*(?:[-–]\\s*(\\d+)\\s*\\.?\\s*)?(' + ORD + ')(.*?)(?=\\s*(?:[,;/\\n]|\\.?\\s*\\d+\\s*\\.?\\s*(?:[-–]\\s*\\d+\\s*\\.?\\s*)?(?:' + ORD + ')|$))', 'gi');
+        const treff = [];
+        let m;
+        while ((m = rx.exec(t))) treff.push({ nr: parseInt(m[2] || m[1], 10), ord: m[3].toLowerCase(), hale: m[4].replace(/[.\s]+$/, '') });
+        if (!treff.length) return t;
+        // Opplag/trykk går foran «utgave»; høyeste nummer vinner
+        const opplag = treff.filter(x => x.ord !== 'utgave');
+        const kandidater = opplag.length ? opplag : treff;
+        const best = kandidater.reduce((a, b) => (b.nr >= a.nr ? b : a));
+        return (best.nr + '. ' + best.ord + best.hale).replace(/\s+/g, ' ').trim();
+    }
+
     function fyllTegneserieFraAi(data, prefiks) {
         const funnet = [];
         const sett = (id, verdi, etikett) => {
             const el = document.getElementById(id);
             verdi = (verdi == null) ? '' : String(verdi).replace(/"/g, '').trim();
             if (!el || !verdi) return;
-            if (!String(el.value || '').trim()) el.value = verdi;
+            // «1. opplag» satt automatisk (ingen opplag funnet tidligere) kan overskrives av et ekte funn
+            if (!String(el.value || '').trim() || el.dataset.standardOpplag === '1') { el.value = verdi; delete el.dataset.standardOpplag; }
             funnet.push(etikett + ': ' + verdi);
         };
         sett(prefiks + 'Forfatter', Array.isArray(data.forfatter) ? data.forfatter.join(', ') : data.forfatter, 'Skrevet av');
         sett(prefiks + 'OversattAv', data.oversatt_av, 'Oversatt av');
         sett(prefiks + 'Forlag', data.forlag, 'Forlag');
-        sett(prefiks + 'Opplag', data.opplag, 'Opplag');
+        sett(prefiks + 'Opplag', velgSisteOpplag(data.opplag), 'Opplag');
         sett(prefiks + 'Spraak', data.spraak, 'Språk');
         sett(prefiks + 'Land', data.land, 'Land');
         sett(prefiks === 'felt' ? 'feltNummer' : prefiks + 'Nummer', data.nr, 'Nr');
@@ -4743,6 +4761,12 @@ Onkel Skrue: Gullgruven" class="w-full bg-slate-900 border border-slate-800 roun
         return data;
     }
 
+    function standardOpplag(prefiks) {
+        const el = document.getElementById(prefiks + 'Opplag');
+        if (el && !String(el.value || '').trim()) { el.value = '1. opplag'; el.dataset.standardOpplag = '1'; return true; }
+        return false;
+    }
+
     // Veiviseren: Extra bilde for tegneserier
     async function fortsettEkstraAnalyse(kuttetCanvas) {
         const ferdigBilde = lagLagringsBilde(kuttetCanvas);
@@ -4752,6 +4776,7 @@ Onkel Skrue: Gullgruven" class="w-full bg-slate-900 border border-slate-800 roun
         try {
             const data = await tolkTegneserieBilde(lagAiBilde(kuttetCanvas), 'ekstra');
             const funnet = fyllTegneserieFraAi(data, 'wiz');
+            if (standardOpplag('wiz')) funnet.push('Opplag: 1. opplag (ikke oppgitt)');
             if (data.format && !document.getElementById('wizFormat').value) { document.getElementById('wizFormat').value = vaskFormatVerdi(data.format); document.getElementById('wizFormat').dataset.ai = '1'; oppdaterPlassFelt('wiz'); }
             document.getElementById('wizEkstraResultat').innerText = funnet.length ? '✅ ' + funnet.join('\n') : 'Bildet er lagret, men AI-en fant ingen utgivelsesinfo.';
         } catch (err) {
@@ -4805,6 +4830,7 @@ Onkel Skrue: Gullgruven" class="w-full bg-slate-900 border border-slate-800 roun
         try {
             const data = await tolkTegneserieBilde(lagAiBilde(kuttetCanvas), 'ekstra');
             const funnet = fyllTegneserieFraAi(data, 'endre');
+            if (standardOpplag('endre')) funnet.push('Opplag: 1. opplag');
             res.innerText = funnet.length ? '✅ Fant ' + funnet.length + ' felt – sjekk og lagre' : 'Ingen info funnet';
         } catch (err) {
             console.error(err);
