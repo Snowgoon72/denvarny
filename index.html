@@ -1207,7 +1207,7 @@ Onkel Skrue: Gullgruven" class="w-full bg-slate-950 border border-slate-700 roun
           <select id="eieFilter" onchange="utforSok()" title="Filtrer på status" class="w-full min-w-0 sm:w-auto sm:flex-none truncate bg-slate-900 border border-amber-500/50 text-amber-400 rounded-lg px-2 py-2 text-sm focus:outline-none font-semibold cursor-pointer">
             <optgroup label="Status">
               <option value="min_alle">Vis alt</option>
-              <option value="min_har">Kun eide</option>
+              <option value="min_har" selected>Kun eide</option>
               <option value="min_mangler">Ønskeliste</option>
               <option value="min_utlant">🤝 Utlånt</option>
             </optgroup>
@@ -1658,7 +1658,7 @@ Onkel Skrue: Gullgruven" class="w-full bg-slate-900 border border-slate-800 roun
         if (!planteMarkedGruppe) return;
         if (aktivKategori === 'plante') { if (!planteMarkedGruppe.parentNode) sel.appendChild(planteMarkedGruppe); }
         else {
-            if (sel.value === 'plante_marked') sel.value = 'min_alle';
+            if (sel.value === 'plante_marked') sel.value = 'min_har';
             if (planteMarkedGruppe.parentNode) planteMarkedGruppe.remove();
         }
     }
@@ -3705,6 +3705,11 @@ Onkel Skrue: Gullgruven" class="w-full bg-slate-900 border border-slate-800 roun
     // Når du registrerer noe du eier som står på ønskelisten, flyttes ønsket til samlingen i stedet for å lage en ny rad.
     // ==========================================
     const tittelNorm = x => String(x || '').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9æøå]/g, '');
+    // Statusfilter etter lagring: standard «Kun eide», men et ønske vises i «Ønskeliste» så du ser at det ble lagret
+    function visStatusFor(item) {
+        document.getElementById('eieFilter').value = item && item.status === 'Har ikke' ? 'min_mangler' : 'min_har';
+        sikreMinSamlingVises();
+    }
     function finnOnskeTreff(nytt) {
         if (!nytt || nytt.status !== 'Har' || erBoks(nytt) || nytt.pakke_id) return null;
         const kandidater = database.filter(i => i.eier === innloggetBruker && i.kategori === nytt.kategori && i.status === 'Har ikke' && !erBoks(i) && i.id !== nytt.id);
@@ -3774,7 +3779,7 @@ Onkel Skrue: Gullgruven" class="w-full bg-slate-900 border border-slate-800 roun
           if (flyttet) {
               huskPlassFor(flyttet);
               nullstillHovedSkjema(); byggLagringsplasserListe();
-              document.getElementById('eieFilter').value = 'min_alle'; sikreMinSamlingVises();
+              visStatusFor(flyttet);
               utforSok();
               alert("✅ Flyttet fra ønskelisten til samlingen din!");
               return;
@@ -3788,7 +3793,7 @@ Onkel Skrue: Gullgruven" class="w-full bg-slate-900 border border-slate-800 roun
       if (nyttElement.pakke_id && registrerIBoks) { ugyldiggjorPakkeIndeks(); avbrytRegistrerIBoks(); }
       nullstillHovedSkjema();   // fyller automatisk inn forrige lagringsplass igjen
       byggLagringsplasserListe();
-      document.getElementById('eieFilter').value = 'min_alle'; sikreMinSamlingVises();
+      visStatusFor(nyttElement);
       utforSok();
       alert("✅ Lagret i samlingen din!");
     }
@@ -6324,7 +6329,7 @@ Onkel Skrue: Gullgruven" class="w-full bg-slate-900 border border-slate-800 roun
                 if (flyttet) {
                     huskPlassFor(flyttet);
                     nullstillHovedSkjema(); byggLagringsplasserListe();
-                    document.getElementById('eieFilter').value = 'min_alle'; sikreMinSamlingVises();
+                    visStatusFor(flyttet);
                     utforSok();
                     apneEndreModal(flyttet.id);   // vanlig visning – «Kanseller» skal ikke slette ønsket
                     return;
@@ -6348,7 +6353,7 @@ Onkel Skrue: Gullgruven" class="w-full bg-slate-900 border border-slate-800 roun
         huskPlassFor(nyttElement);
         nullstillHovedSkjema();
         byggLagringsplasserListe();
-        document.getElementById('eieFilter').value = 'min_alle'; sikreMinSamlingVises();
+        visStatusFor(alle[0]);
         utforSok();
         apneEndreModal(alle[0].id, true);
         if (alle.length > 1 && aktivKategori === 'film') apnePakkeSjekk(alle[0].pakke_id);
@@ -6937,7 +6942,7 @@ Onkel Skrue: Gullgruven" class="w-full bg-slate-900 border border-slate-800 roun
                         if (svar.error) feilSjekk = svar.error;
                     }
                     if(feilSjekk) { document.getElementById('loadingOverlay').classList.add('hidden'); alert("FEIL: Klarte ikke lagre til skyen. " + feilSjekk.message); } 
-                    else { database = await hentAlleFraSkyen('samlerbase_data'); document.getElementById('loadingOverlay').classList.add('hidden'); document.getElementById('eieFilter').value = 'min_alle'; sikreMinSamlingVises(); utforSok(); alert("Importert ferdig!"); }
+                    else { database = await hentAlleFraSkyen('samlerbase_data'); document.getElementById('loadingOverlay').classList.add('hidden'); document.getElementById('eieFilter').value = 'min_har'; sikreMinSamlingVises(); utforSok(); alert("Importert ferdig!"); }
                 }
                 lastOppIbolker();
             }
