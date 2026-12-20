@@ -61,6 +61,7 @@ Bildet viser ${SIDEBESKRIVELSE[bildeType] || SIDEBESKRIVELSE.forside} av en tegn
 Returner ALLTID et JSON-objekt med disse feltene:
 - "tittel": tittelen slik den står på coveret (bare hvis det er forsiden), ellers "".
 - "bladserie": navnet på bladet/serien, f.eks. "Donald Duck & Co", "Fantomet", "Tex Willer", "Asterix". Ellers "".
+- "utgivelsesserie": navnet på utgivelsesserien/samleserien hvis bladet er del av en, f.eks. "Eliteserien", "Spesialalbum", "Klassikere", "Gullserien". Ikke det samme som bladserien. Ellers "".
 - "nr": nummeret i serien, f.eks. "12" eller "12/1987" (bare nummeret hvis året står separat). Ellers "".
 - "aar": utgivelsesåret for DETTE bladet/boka (4 siffer), ellers "".
 - "opplag": opplag hvis det står, f.eks. "1. opplag", "2. opplag 1991".

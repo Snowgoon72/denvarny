@@ -295,7 +295,7 @@ function slaaSammen(...treff) {
 
 export default async function handler(req, res) {
     if (req.method !== 'POST') return res.status(405).json({ error: 'Kun POST er tillatt' });
-    const { strekkode, sokeord, nr, aar, tittel } = req.body || {};
+    const { strekkode, sokeord, nr, aar, tittel, serieSok, serieId } = req.body || {};
 
     Object.keys(sisteFeil).forEach(k => delete sisteFeil[k]);
     try {
@@ -306,6 +306,50 @@ export default async function handler(req, res) {
             // Har vi bladserie og nummer, kan GCD fylle ut kreditter
             const g = nb && nb.bladserie && (nr || nb.nr) ? await gcdFraSerie(nb.bladserie, nr || nb.nr, aar || nb.aar) : null;
             return res.status(200).json({ ...slaaSammen(nb, g), ...kode });
+        }
+        // Hele serien: finn serier med navnet (kandidater å velge mellom)
+        if (serieSok) {
+            const navn = encodeURIComponent(String(serieSok).replace(/["#]/g, ' ').replace(/\s+/g, ' ').trim());
+            const kandidater = [];
+            let url = `https://www.comics.org/api/series/name/${navn}/`;
+            for (let side = 0; url && side < 3; side++) {
+                const d = await gcd(url);
+                if (!d) break;
+                (d.results || []).forEach(sr => {
+                    const id = (String(sr.api_url || '').match(/series\/(\d+)/) || [])[1];
+                    if (!id) return;
+                    kandidater.push({ id, navn: somTekst(sr.name), fra: sr.year_began || '', til: sr.year_ended || '',
+                        land: String(sr.country || '').toLowerCase(), spraak: String(sr.language || '').toLowerCase(),
+                        antall: Array.isArray(sr.active_issues) ? sr.active_issues.length : 0, format: somTekst(sr.publishing_format || '') });
+                });
+                url = d.next || null;
+            }
+            // Norske først, så eksakt navn, så flest utgaver
+            const rens = t => String(t || '').toLowerCase().replace(/&/g, 'og').replace(/[^a-z0-9æøå]/g, '');
+            const mal = rens(serieSok);
+            kandidater.sort((a, b) => ((b.land === 'no') - (a.land === 'no')) || ((rens(b.navn) === mal) - (rens(a.navn) === mal)) || (b.antall - a.antall));
+            if (!kandidater.length && sisteFeil['www.comics.org']) return res.status(200).json({ funnet: false, kandidater: [], gcd_feil: sisteFeil['www.comics.org'] });
+            return res.status(200).json({ funnet: kandidater.length > 0, kandidater: kandidater.slice(0, 40) });
+        }
+        // Hele serien: alle nummer i én serie (fra GCD sin liste over utgaver)
+        if (serieId) {
+            const sr = await gcd(`https://www.comics.org/api/series/${encodeURIComponent(String(serieId).replace(/\D/g, ''))}/`);
+            if (!sr) return res.status(200).json({ funnet: false, gcd_feil: sisteFeil['www.comics.org'] || 'ikke funnet' });
+            const besk = Array.isArray(sr.issue_descriptors) ? sr.issue_descriptors : [];
+            const perNr = new Map();
+            besk.forEach(b => {
+                // «184 - Donald Duck Med luft under vingene [1. opplag]»
+                const m = String(b).match(/^\s*([^\s\-–]+(?:\s*\/\s*\d+)?)\s*(?:[-–]\s*(.*?))?\s*(?:\[(.+?)\])?\s*$/);
+                if (!m) return;
+                const nrT = m[1].trim(), tit = (m[2] || '').trim(), opp = (m[3] || '').trim();
+                if (!perNr.has(nrT)) perNr.set(nrT, { nr: nrT, tittel: tit, opplag: [] });
+                const e = perNr.get(nrT);
+                if (!e.tittel && tit) e.tittel = tit;
+                if (opp && !e.opplag.includes(opp)) e.opplag.push(opp);
+            });
+            return res.status(200).json({ funnet: true, id: String(serieId), navn: somTekst(sr.name), fra: sr.year_began || '', til: sr.year_ended || '',
+                land: String(sr.country || '').toLowerCase(), lenke: 'https://www.comics.org/series/' + String(serieId).replace(/\D/g, '') + '/',
+                utgaver: [...perNr.values()] });
         }
         // Søk på cover-tittel (album, bøker): bare NB, og bare treff som er en bok – ikke en bladårgang
         if (tittel) {
