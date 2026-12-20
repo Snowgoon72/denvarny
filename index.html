@@ -1199,7 +1199,6 @@ Onkel Skrue: Gullgruven" class="w-full bg-slate-950 border border-slate-700 roun
           </select>
 
           <label id="serieForanValg" class="hidden items-center gap-1.5 text-xs text-rose-200 bg-slate-900 border border-rose-500/50 rounded-lg px-2 py-2 cursor-pointer whitespace-nowrap" title="Vis tegneserien (f.eks. Pondus) foran tittelen"><input type="checkbox" id="serieForanBoks" onchange="byttSerieForan()" class="w-4 h-4 rounded"> Serie foran tittel</label>
-          <label id="manglerValg" class="hidden items-center gap-1.5 text-xs text-slate-300 bg-slate-900 border border-slate-600 rounded-lg px-2 py-2 cursor-pointer whitespace-nowrap" title="Vis numre du mangler i seriene du har hentet"><input type="checkbox" id="manglerBoks" onchange="utforSok()" class="w-4 h-4 rounded"> 👻 Vis manglende</label>
           <button type="button" id="helSerieKnapp" onclick="apneHelSerie()" class="hidden whitespace-nowrap bg-slate-900 border border-sky-500/50 text-sky-300 hover:bg-sky-900/40 rounded-lg px-2 py-2 text-xs font-bold" title="Finn alle numrene i serien på nettet (GCD)">📋 Hele serien</button>
           <select id="bladserieFilter" onchange="utforSok()" title="Vis bare én bladserie" class="hidden w-full min-w-0 sm:w-auto sm:flex-none truncate bg-slate-900 border border-rose-500/50 text-rose-300 rounded-lg px-2 py-2 text-sm focus:outline-none font-semibold cursor-pointer">
             <option value="">📚 Alle bladserier</option>
@@ -3702,6 +3701,58 @@ Onkel Skrue: Gullgruven" class="w-full bg-slate-900 border border-slate-800 roun
     }
 
     // ==========================================
+    // 📝 ØNSKELISTE → SAMLING
+    // Når du registrerer noe du eier som står på ønskelisten, flyttes ønsket til samlingen i stedet for å lage en ny rad.
+    // ==========================================
+    const tittelNorm = x => String(x || '').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9æøå]/g, '');
+    function finnOnskeTreff(nytt) {
+        if (!nytt || nytt.status !== 'Har' || erBoks(nytt) || nytt.pakke_id) return null;
+        const kandidater = database.filter(i => i.eier === innloggetBruker && i.kategori === nytt.kategori && i.status === 'Har ikke' && !erBoks(i) && i.id !== nytt.id);
+        if (!kandidater.length) return null;
+        if (nytt.kategori === 'tegneserie') {
+            const serie = serieNokkel(nytt.bladserie), nr = nrNorm(nytt.nr);
+            const utgOk = i => !(i.utgivelsesserie && nytt.utgivelsesserie) || tittelNorm(i.utgivelsesserie) === tittelNorm(nytt.utgivelsesserie);
+            if (serie && nr) { const t = kandidater.find(i => serieNokkel(i.bladserie) === serie && nrNorm(i.nr) === nr && utgOk(i)); if (t) return t; }
+            const kode = String(nytt.strekkode || '').trim();
+            if (kode && !nr) { const t = kandidater.find(i => String(i.strekkode || '').trim() === kode && !nrNorm(i.nr)); if (t) return t; }
+            const tit = tittelNorm(nytt.tittel);
+            return tit ? kandidater.find(i => tittelNorm(i.tittel) === tit && serieNokkel(i.bladserie) === serie && (!nr || !nrNorm(i.nr) || nrNorm(i.nr) === nr)) || null : null;
+        }
+        const kode = String(nytt.strekkode || '').trim();
+        if (kode) { const t = kandidater.find(i => String(i.strekkode || '').trim() === kode); if (t) return t; }
+        const tit = tittelNorm(nytt.tittel);
+        if (!tit) return null;
+        return kandidater.find(i => tittelNorm(i.tittel) === tit && (!i.aar || !nytt.aar || String(i.aar).trim() === String(nytt.aar).trim())) || null;
+    }
+    function onskeNavn(i) {
+        return (i.kategori === 'tegneserie' && i.bladserie ? i.bladserie + (i.nr ? ' #' + i.nr : '') + ' – ' : '') + (i.tittel || '(uten tittel)');
+    }
+    // Spør om ønsket skal flyttes til samlingen. Returnerer den oppdaterte raden, false hvis brukeren vil ha ny rad, eller null ved feil.
+    async function flyttOnskeTilSamling(onske, nytt) {
+        if (!confirm("📝 «" + onskeNavn(onske) + "» står på ønskelisten din.\n\nFlytte den til samlingen? Ønsket oppdateres med det du nå registrerte, så du ikke får to rader.\n\nOK = flytt til samlingen · Avbryt = lagre som ny rad og behold ønsket")) return false;
+        const endring = { ...nytt };
+        delete endring.id;
+        Object.keys(endring).forEach(k => { const v = endring[k]; if ((v === '' || v === null || v === undefined) && onske[k] !== undefined && onske[k] !== null && onske[k] !== '') delete endring[k]; });
+        endring.status = 'Har';
+        visLaster("Flytter til samlingen...", onskeNavn(onske));
+        const { error } = await supabaseDb.from('samlerbase_data').update(endring).eq('id', onske.id);
+        skjulLaster();
+        if (error) { alert("🚨 Kunne ikke flytte ønsket: " + supabaseFeil(error)); return null; }
+        Object.assign(onske, endring);
+        return onske;
+    }
+    // ✅ Fått den: ett trykk på et ønskekort gjør det om til «Har»
+    async function fattDen(id) {
+        const item = database.find(i => i.id === id);
+        if (!item) return;
+        const endring = { status: 'Har', registrert_dato: new Date().toISOString().split('T')[0] };
+        const { error } = await supabaseDb.from('samlerbase_data').update(endring).eq('id', id);
+        if (error) { alert("🚨 Kunne ikke lagre: " + supabaseFeil(error)); return; }
+        Object.assign(item, endring);
+        utforSok();
+    }
+
+    // ==========================================
     // LAGRING OG REDIGERING AV GJENSTANDER
     // ==========================================
     async function lagreNyttElement(e) {
@@ -3715,6 +3766,20 @@ Onkel Skrue: Gullgruven" class="w-full bg-slate-900 border border-slate-800 roun
       }
       
       const nyttElement = byggElementFraSkjema();
+
+      const onske = finnOnskeTreff(nyttElement);
+      if (onske) {
+          const flyttet = await flyttOnskeTilSamling(onske, nyttElement);
+          if (flyttet === null) return;
+          if (flyttet) {
+              huskPlassFor(flyttet);
+              nullstillHovedSkjema(); byggLagringsplasserListe();
+              document.getElementById('eieFilter').value = 'min_alle'; sikreMinSamlingVises();
+              utforSok();
+              alert("✅ Flyttet fra ønskelisten til samlingen din!");
+              return;
+          }
+      }
 
       database.unshift(nyttElement);
       supabaseDb.from('samlerbase_data').insert([nyttElement]).then(res => { if(res.error) { console.error("Klarte ikke lagre:", res.error); alert("🚨 Supabase nektet å lagre: " + supabaseFeil(res.error)); } });
@@ -3976,13 +4041,13 @@ Onkel Skrue: Gullgruven" class="w-full bg-slate-900 border border-slate-800 roun
         const har = new Set(database.filter(i => i.eier === innloggetBruker && i.kategori === 'tegneserie' && serieNokkel(i.bladserie) === nokkel).map(i => nrNorm(i.nr)));
         return liste.utgaver.filter(u => !har.has(nrNorm(u.nr)));
     }
-    // Spøkelseskort i listen (vises bare når «👻 Vis manglende» er på)
-    function manglendeElementer(synlige, aktivBladserie, sok) {
+    // Manglende numre som kort i ønskelisten (alle = alle seriene du har hentet liste for)
+    function manglendeElementer(synlige, aktivBladserie, sok, alle) {
         const navn = mineBladserier();
         const lister = hentSerielister();
         let nokler = Object.keys(lister).filter(k => navn[k] || k === aktivBladserie);
         if (aktivBladserie) nokler = nokler.filter(k => k === serieNokkel(aktivBladserie));
-        else { const vist = new Set(synlige.map(i => serieNokkel(i.bladserie))); nokler = nokler.filter(k => vist.has(k)); }
+        else if (!alle) { const vist = new Set(synlige.map(i => serieNokkel(i.bladserie))); nokler = nokler.filter(k => vist.has(k)); }
         const ut = []; let n = 0;
         // Vanligste utgivelsesserie i bladserien brukes på de manglende numrene (så de sorteres sammen med resten)
         const utgFor = k => {
@@ -4004,10 +4069,10 @@ Onkel Skrue: Gullgruven" class="w-full bg-slate-900 border border-slate-800 roun
         rad.innerHTML = '<div class="flex gap-3 flex-1 items-center min-w-0">' +
             '<div class="w-12 h-[72px] rounded border border-dashed border-slate-600 flex items-center justify-center text-xl text-slate-500 shrink-0">❓</div>' +
             '<div class="min-w-0"><div class="font-bold text-slate-300 truncate">' + navn + '</div>' +
-            '<div class="mt-0.5"><span class="merkelapp inline-block bg-slate-800 text-slate-300 border border-slate-600 px-2 py-0.5 rounded text-xs font-black">👻 Mangler · ' + esc(item.bladserie) + ' #' + esc(item.nr) + '</span></div>' +
+            '<div class="mt-0.5"><span class="merkelapp inline-block bg-slate-800 text-slate-300 border border-slate-600 px-2 py-0.5 rounded text-xs font-black">👻 Mangler (fra serieliste) · ' + esc(item.bladserie) + ' #' + esc(item.nr) + '</span></div>' +
             (item.opplag ? '<div class="text-[10px] text-slate-500 mt-0.5">Opplag: ' + esc(item.opplag) + '</div>' : '') + '</div></div>' +
             '<div class="flex gap-1.5 shrink-0">' +
-              '<button onclick="manglerTilOnskeliste(' + jsArg(item.bladserie) + ', ' + jsArg(item.nr) + ', ' + jsArg(item.tittel || '') + ', ' + jsArg(item.utgivelsesserie || '') + ')" class="text-sky-300 text-xs px-2.5 py-1.5 border border-slate-700 rounded hover:bg-slate-900 font-bold">📝 Ønskeliste</button>' +
+              '<button onclick="manglerTilOnskeliste(' + jsArg(item.bladserie) + ', ' + jsArg(item.nr) + ', ' + jsArg(item.tittel || '') + ', ' + jsArg(item.utgivelsesserie || '') + ')" class="text-sky-300 text-xs px-2.5 py-1.5 border border-slate-700 rounded hover:bg-slate-900 font-bold" title="Lagre nummeret som en egen rad i ønskelisten">💾 Lagre</button>' +
               '<button onclick="registrerManglende(' + jsArg(item.bladserie) + ', ' + jsArg(item.nr) + ', ' + jsArg(item.tittel || '') + ', ' + jsArg(item.utgivelsesserie || '') + ')" class="text-emerald-300 text-xs px-2.5 py-1.5 border border-slate-700 rounded hover:bg-slate-900 font-bold">➕ Registrer</button>' +
             '</div>';
         return rad;
@@ -4074,7 +4139,7 @@ Onkel Skrue: Gullgruven" class="w-full bg-slate-900 border border-slate-800 roun
               '<b>' + esc(liste.navn) + '</b> (' + esc(String(liste.fra || '?')) + '–' + esc(String(liste.til || '')) + ') · koblet til «' + esc(navn) + '»<br>' +
               'Du har <b>' + har + '</b> av <b>' + liste.utgaver.length + '</b> numre · mangler <b>' + mangler.length + '</b>' +
               ' · <a href="' + esc(liste.lenke) + '" target="_blank" class="underline">Se på GCD</a> · hentet ' + esc(liste.hentet) +
-              '<div class="mt-2 flex flex-wrap gap-2"><button type="button" onclick="document.getElementById(\'manglerBoks\').checked = true; lukkHelSerie()" class="bg-sky-600 hover:bg-sky-500 text-white px-2.5 py-1 rounded font-bold">👻 Vis manglende i samlingen</button>' +
+              '<div class="mt-2 flex flex-wrap gap-2"><button type="button" onclick="document.getElementById(\'eieFilter\').value = \'min_mangler\'; lukkHelSerie()" class="bg-sky-600 hover:bg-sky-500 text-white px-2.5 py-1 rounded font-bold">📝 Vis i ønskelisten</button>' +
               '<button type="button" onclick="glemSerieliste(' + jsArg(nokkel) + ')" class="text-slate-300 underline">Glem listen</button></div>' +
             '</div>' +
             (mangler.length ? mangler.map(u => '<div class="flex items-center justify-between gap-2 bg-slate-950 border border-slate-800 rounded-lg px-3 py-1.5">' +
@@ -6251,6 +6316,22 @@ Onkel Skrue: Gullgruven" class="w-full bg-slate-900 border border-slate-800 roun
                 document.getElementById('wizPakkePris').value || document.getElementById('wizKjopsPris').value);
         }
 
+        if (alle.length === 1 && !registrerIBoks) {
+            const onske = finnOnskeTreff(alle[0]);
+            if (onske) {
+                const flyttet = await flyttOnskeTilSamling(onske, alle[0]);
+                if (flyttet === null) { visManueltSkjema(true); return; }
+                if (flyttet) {
+                    huskPlassFor(flyttet);
+                    nullstillHovedSkjema(); byggLagringsplasserListe();
+                    document.getElementById('eieFilter').value = 'min_alle'; sikreMinSamlingVises();
+                    utforSok();
+                    apneEndreModal(flyttet.id);   // vanlig visning – «Kanseller» skal ikke slette ønsket
+                    return;
+                }
+            }
+        }
+
         visLaster("Lagrer...", alle.length > 1 ? alle.length + ' ' + pakkeOrd(alle) : alle[0].tittel);
         const { error } = await supabaseDb.from('samlerbase_data').insert(alle);
         skjulLaster();
@@ -7176,7 +7257,7 @@ Onkel Skrue: Gullgruven" class="w-full bg-slate-900 border border-slate-800 roun
     function tegnListe(elementer) {
       const container = document.getElementById('vareTabell');
       const antallMangler = elementer.filter(i => i._mangler).length;
-      document.getElementById('antallTreff').innerText = (elementer.length - antallMangler) + (antallMangler ? ' (+' + antallMangler + ' mangler)' : '');
+      document.getElementById('antallTreff').innerText = (elementer.length - antallMangler) + (antallMangler ? ' (+' + antallMangler + ' fra serielister)' : '');
       const antallBokser = new Set(elementer.map(i => i.pakke_id || ('id' + i.id))).size;
       document.getElementById('antallBokser').innerText = (aktivKategori === 'film' && antallBokser !== elementer.length) ? ' · ' + antallBokser + ' bokser' : '';
       
@@ -7280,7 +7361,7 @@ Onkel Skrue: Gullgruven" class="w-full bg-slate-900 border border-slate-800 roun
             adminKnapper = '<div class="flex gap-2 shrink-0 self-start sm:self-center mt-2 sm:mt-0"><button onclick="apneDetaljerModal(' + item.id + ')" class="text-cyan-400 hover:text-cyan-300 text-xs px-2.5 py-1.5 border border-slate-800 rounded hover:bg-slate-900 transition font-bold">📖 Detaljer</button><button onclick="toggleKopier(\'gruppe_' + gruppe[0].id + '\')" class="text-amber-400 hover:text-amber-300 text-xs px-2.5 py-1.5 border border-slate-800 rounded hover:bg-slate-900 transition font-bold">Kopier ▼</button></div>';
         } else if (erMin) {
             let oppdaterKnapp = (item.kategori === 'tegneserie' && erBoks(item)) ? '' : (item.kategori === 'tegneserie') ? '<button onclick="oppdaterEnkelTegneserie(' + item.id + ')" class="text-sky-400 text-xs px-2.5 py-1.5 border border-slate-800 rounded hover:bg-slate-900 transition" title="Søk opp info i Nasjonalbiblioteket / GCD">🔄 NB/GCD</button>' : (item.kategori === 'film') ? '<button onclick="oppdaterEnkelFilmTMDb(' + item.id + ')" class="text-indigo-400 text-xs px-2.5 py-1.5 border border-slate-800 rounded hover:bg-slate-900 transition" title="Hent info fra TMDb">🔄 TMDb</button>' : '';
-            adminKnapper = '<div class="flex gap-1.5 shrink-0 self-start sm:self-center mt-2 sm:mt-0"><button onclick="apneEndreModal(' + item.id + ')" class="text-amber-400 text-xs px-2.5 py-1.5 border border-slate-800 rounded hover:bg-slate-900 transition font-bold">✏️ Detaljer/Endre</button>' + oppdaterKnapp + (kanDupliseres(item) ? '<button onclick="dupliserEksemplar(' + item.id + ')" title="Lag en kopi til av dette eksemplaret (samme utgave og opplag)" class="text-emerald-400 text-xs px-2.5 py-1.5 border border-slate-800 rounded hover:bg-slate-900 transition font-bold">⧉ Kopi</button>' : '') + '<button onclick="slettElement(' + item.id + ')" class="text-slate-500 hover:text-rose-400 text-xs px-2.5 py-1.5 border border-slate-800 rounded hover:bg-slate-900 transition">Slett</button></div>';
+            adminKnapper = '<div class="flex gap-1.5 shrink-0 self-start sm:self-center mt-2 sm:mt-0"><button onclick="apneEndreModal(' + item.id + ')" class="text-amber-400 text-xs px-2.5 py-1.5 border border-slate-800 rounded hover:bg-slate-900 transition font-bold">✏️ Detaljer/Endre</button>' + (item.status === 'Har ikke' && item.eier === innloggetBruker && !erBoks(item) ? '<button onclick="fattDen(' + item.id + ')" title="Du har fått den – flytt fra ønskelisten til samlingen" class="text-emerald-300 text-xs px-2.5 py-1.5 border border-emerald-700/60 rounded hover:bg-emerald-900/30 transition font-bold">✅ Fått den</button>' : '') + oppdaterKnapp + (kanDupliseres(item) ? '<button onclick="dupliserEksemplar(' + item.id + ')" title="Lag en kopi til av dette eksemplaret (samme utgave og opplag)" class="text-emerald-400 text-xs px-2.5 py-1.5 border border-slate-800 rounded hover:bg-slate-900 transition font-bold">⧉ Kopi</button>' : '') + '<button onclick="slettElement(' + item.id + ')" class="text-slate-500 hover:text-rose-400 text-xs px-2.5 py-1.5 border border-slate-800 rounded hover:bg-slate-900 transition">Slett</button></div>';
         } else {
             adminKnapper = '<div class="shrink-0 self-start sm:self-center mt-2 sm:mt-0"><button onclick="apneEndreModal(' + item.id + ')" class="text-cyan-400 hover:text-cyan-300 text-xs px-2.5 py-1.5 border border-slate-800 rounded hover:bg-slate-900 transition font-bold">📖 Se detaljer</button></div>';
         }
@@ -7683,6 +7764,11 @@ Onkel Skrue: Gullgruven" class="w-full bg-slate-900 border border-slate-800 roun
         return fritekst.includes(q);
       });
 
+      // 📝 Ønskeliste for tegneserier: numre du mangler i hentede serielister («📋 Hele serien») kommer med,
+      // og går gjennom de samme filtrene og sorteringene som resten av listen
+      if (aktivKategori === 'tegneserie' && filt === 'min_mangler' && visesEier(innloggetBruker)) {
+          filtrert = filtrert.concat(manglendeElementer(filtrert, '', q.trim(), true));
+      }
       byggPlassFilter(filtrert);
       const aktivPlass = document.getElementById('plassFilter').value;
       if (aktivPlass) {
@@ -7706,13 +7792,9 @@ Onkel Skrue: Gullgruven" class="w-full bg-slate-900 border border-slate-800 roun
 
       // 👻 Manglende numre fra hentede serielister (bare tegneserier, bare når valgt)
       const erTegneVisning = aktivKategori === 'tegneserie';
-      ['serieForanValg', 'manglerValg'].forEach(idn => { const el = document.getElementById(idn); el.classList.toggle('hidden', !erTegneVisning); el.classList.toggle('flex', erTegneVisning); });
+      ['serieForanValg'].forEach(idn => { const el = document.getElementById(idn); el.classList.toggle('hidden', !erTegneVisning); el.classList.toggle('flex', erTegneVisning); });
       document.getElementById('helSerieKnapp').classList.toggle('hidden', !erTegneVisning);
       document.getElementById('serieForanBoks').checked = serieForanTittel();
-      if (erTegneVisning && document.getElementById('manglerBoks').checked) {
-          const sok = (document.getElementById('sokeFelt').value || '').trim().toLowerCase();
-          filtrert = filtrert.concat(manglendeElementer(filtrert, aktivBladserie, sok));
-      }
       filtrert.sort((a, b) => {
         if (sortFilt === 'nyeste') return b.id - a.id;
         
