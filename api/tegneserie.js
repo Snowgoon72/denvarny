@@ -341,7 +341,7 @@ export default async function handler(req, res) {
                 // «184 - Donald Duck Med luft under vingene [1. opplag]»
                 const m = String(b).match(/^\s*([^\s\-–]+(?:\s*\/\s*\d+)?)\s*(?:[-–]\s*(.*?))?\s*(?:\[(.+?)\])?\s*$/);
                 if (!m) return;
-                const nrT = m[1].trim(), tit = (m[2] || '').trim(), opp = (m[3] || '').trim();
+                const nrT = m[1].replace(/[\[\]]/g, '').trim(), tit = (m[2] || '').trim(), opp = (m[3] || '').trim();   // «[2]» = samme nummer uten trykt nummer
                 if (!perNr.has(nrT)) perNr.set(nrT, { nr: nrT, tittel: tit, opplag: [] });
                 const e = perNr.get(nrT);
                 if (!e.tittel && tit) e.tittel = tit;
