@@ -1203,7 +1203,7 @@ Onkel Skrue: Gullgruven" class="w-full bg-slate-950 border border-slate-700 roun
           <label id="serieForanValg" class="hidden items-center gap-1.5 text-xs text-rose-200 bg-slate-900 border border-rose-500/50 rounded-lg px-2 py-2 cursor-pointer whitespace-nowrap" title="Vis tegneserien (f.eks. Pondus) foran tittelen"><input type="checkbox" id="serieForanBoks" onchange="byttSerieForan()" class="w-4 h-4 rounded"> Serie foran tittel</label>
           <button type="button" id="helSerieKnapp" onclick="apneHelSerie()" class="hidden whitespace-nowrap bg-slate-900 border border-sky-500/50 text-sky-300 hover:bg-sky-900/40 rounded-lg px-2 py-2 text-xs font-bold" title="Finn alle numrene i serien på nettet (GCD)">📋 Hele serien</button>
           <select id="bladserieFilter" onchange="utforSok()" title="Vis bare én bladserie" class="hidden w-full min-w-0 sm:w-auto sm:flex-none truncate bg-slate-900 border border-rose-500/50 text-rose-300 rounded-lg px-2 py-2 text-sm focus:outline-none font-semibold cursor-pointer">
-            <option value="">📚 Alle bladserier</option>
+            <option value="">📚 Min bladserie</option>
           </select>
 
           <select id="eieFilter" onchange="utforSok()" title="Filtrer på status" class="w-full min-w-0 sm:w-auto sm:flex-none truncate bg-slate-900 border border-amber-500/50 text-amber-400 rounded-lg px-2 py-2 text-sm focus:outline-none font-semibold cursor-pointer">
@@ -7352,11 +7352,13 @@ Onkel Skrue: Gullgruven" class="w-full bg-slate-900 border border-slate-800 roun
       const alleGrupper = [];
       elementer.forEach(item => {
         if (erBoks(item) || item._mangler) { alleGrupper.push([item]); return; }   // samleboks og manglende nummer er egne enheter
-        // Tegneserier grupperes på bladserie + nummer (ulike opplag av samme blad kan ha ulik cover-tittel)
+        // Tegneserier grupperes på bladserie + utgivelsesserie + nummer (ulike opplag av samme blad kan ha ulik cover-tittel).
+        // Pondus Eliteserien #4 og Pondus Julehefte #4 er altså ikke kopier av hverandre.
         const tsN = x => String(x || '').toLowerCase().replace(/[^a-z0-9æøå]/g, '');
+        const tsNokkel = x => 'ts:' + tsN(x.bladserie) + '|' + tsN(x.utgivelsesserie) + '#' + tsN(x.nr) + '_' + x.eier;
         if (item.kategori === 'tegneserie' && tsN(item.bladserie) && tsN(item.nr)) {
             const tit = (item.tittel || '').toLowerCase().trim();
-            const nokkel = 'ts:' + tsN(item.bladserie) + '#' + tsN(item.nr) + '_' + item.eier;
+            const nokkel = tsNokkel(item);
             if (!tittelKlynger.has(nokkel) && tit) {
                 const los = alleGrupper.find(g => g[0].kategori === 'tegneserie' && g[0].eier === item.eier &&
                     g.every(x => !(tsN(x.bladserie) && tsN(x.nr))) && g.some(x => (x.tittel || '').toLowerCase().trim() === tit));
@@ -7364,7 +7366,7 @@ Onkel Skrue: Gullgruven" class="w-full bg-slate-900 border border-slate-800 roun
             }
         }
         const gruppeNokkel = (item.kategori === 'tegneserie' && tsN(item.bladserie) && tsN(item.nr))
-            ? 'ts:' + tsN(item.bladserie) + '#' + tsN(item.nr) + '_' + item.eier
+            ? tsNokkel(item)
             : (item.tittel || 'Uten tittel').toLowerCase().trim() + '_' + item.eier;
         let klynger = tittelKlynger.get(gruppeNokkel);
         if (!klynger) { klynger = []; tittelKlynger.set(gruppeNokkel, klynger); }
@@ -7509,7 +7511,7 @@ Onkel Skrue: Gullgruven" class="w-full bg-slate-900 border border-slate-800 roun
                 '<div class="flex flex-wrap items-center justify-between gap-2">' +
                   '<a href="' + linkUrl + '" target="_blank" class="truncate flex-1 group block hover:opacity-80 transition">' + tittelString + tittelSub + '</a>' + eierBadge +
                 '</div>' +
-                (item.kategori === 'tegneserie' && !erBoks(item) ? '<div class="mt-0.5">' + (antallKopier > 1 ? tegneserieUtgaveMerke({ bladserie: item.bladserie, nr: item.nr }) + ' <span class="text-[11px] text-slate-400">· ' + antallKopier + ' kopier – trykk «Kopier ▼» for å se utgavene</span>' : tegneserieUtgaveMerke(item)) + '</div>' : '') +
+                (item.kategori === 'tegneserie' && !erBoks(item) ? '<div class="mt-0.5">' + (antallKopier > 1 ? tegneserieUtgaveMerke({ bladserie: item.bladserie, utgivelsesserie: item.utgivelsesserie, nr: item.nr }) + ' <span class="text-[11px] text-slate-400">· ' + antallKopier + ' kopier – trykk «Kopier ▼» for å se utgavene</span>' : tegneserieUtgaveMerke(item)) + '</div>' : '') +
                 '<div class="text-[11px] text-slate-400 mt-1">' + metaTekst + '</div>' +
                 utlanKortMerke +
                 pakkeMerke +
@@ -7591,10 +7593,11 @@ Onkel Skrue: Gullgruven" class="w-full bg-slate-900 border border-slate-800 roun
     }
     function sammeVerk(a, b) {
         // Tegneserier: samme blad bare når bladserie og nummer er like (ellers er det to ulike hefter med samme cover-tittel)
-        // Tegneserier: ulike opplag/utgaver av samme blad er kopier. Bare ulik bladserie eller ulikt nummer skiller.
+        // Tegneserier: ulike opplag/utgaver av samme blad er kopier. Ulik bladserie, ulik utgivelsesserie eller ulikt nummer skiller.
         if (a.kategori === 'tegneserie' && b.kategori === 'tegneserie') {
             const n = x => String(x || '').toLowerCase().replace(/[^a-z0-9æøå]/g, '');
             if (n(a.bladserie) && n(b.bladserie) && n(a.bladserie) !== n(b.bladserie)) return false;
+            if (n(a.utgivelsesserie) !== n(b.utgivelsesserie)) return false;
             if (n(a.nr) && n(b.nr) && n(a.nr) !== n(b.nr)) return false;
             return true;
         }
@@ -7782,7 +7785,7 @@ Onkel Skrue: Gullgruven" class="w-full bg-slate-900 border border-slate-800 roun
         });
         const navn = k => Object.entries(skrivemaater[k]).sort((a, b) => b[1] - a[1])[0][0];
         const serier = Object.keys(antall).sort((a, b) => a === 'uten bladserie' ? 1 : b === 'uten bladserie' ? -1 : naturligSortering.compare(a, b));
-        sel.innerHTML = '<option value="">📚 Alle bladserier</option>' + serier.map(k => '<option value="' + esc(k) + '">📚 ' + esc(navn(k)) + ' (' + antall[k] + ')</option>').join('');
+        sel.innerHTML = '<option value="">📚 Min bladserie</option>' + serier.map(k => '<option value="' + esc(k) + '">📚 ' + esc(navn(k)) + ' (' + antall[k] + ')</option>').join('');
         sel.value = serier.includes(valgt) ? valgt : '';
         sel.classList.remove('hidden');
     }
@@ -7867,13 +7870,16 @@ Onkel Skrue: Gullgruven" class="w-full bg-slate-900 border border-slate-800 roun
             return naturligSortering.compare(pa, pb) || naturligSortering.compare(a.tittel || '', b.tittel || '');
         } 
         else if (sortFilt === 'sjanger_serie') {
-            // Tegneserier: bladserie, så nummer i serien (2 før 10), så år og opplag. Andre: sjanger, så tittel.
+            // Tegneserier: Min bladserie, så tegneserie / bladserie, så utgivelsesserie, så nummer i serien (2 før 10), så år og opplag.
+            // Andre: sjanger, så tittel.
             const erTegne = a.kategori === 'tegneserie' && b.kategori === 'tegneserie';
             const ga = String((erTegne ? (a.min_bladserie || a.bladserie) : a.sjanger) || '').trim(), gb = String((erTegne ? (b.min_bladserie || b.bladserie) : b.sjanger) || '').trim();
             if (!ga !== !gb) return ga ? -1 : 1;   // uten serie/sjanger havner sist
             const r = naturligSortering.compare(ga, gb);
             if (r) return r;
             if (erTegne) {
+                const rb = naturligSortering.compare(String(a.bladserie || '').trim(), String(b.bladserie || '').trim());
+                if (rb) return rb;
                 const ua = String(a.utgivelsesserie || '').trim(), ub = String(b.utgivelsesserie || '').trim();
                 const ru = naturligSortering.compare(ua, ub);
                 if (ru) return ru;
