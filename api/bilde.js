@@ -90,6 +90,16 @@ Returner ALLTID et JSON-objekt med disse feltene:
 - "nr": nummeret hvis det står, ellers "".
 VIKTIG: Ikke gjett. Ta bare med det som faktisk står på bildet.`;
 
+// Tegneserier: bilde av en LISTE over numre i en serie (nettside, katalog, bok, egen liste) – brukes til ønskelisten
+const PROMPT_SERIELISTE = `Du er en ekspert på tegneserier, særlig norske og nordiske utgivelser.
+Bildet viser en LISTE over utgivelser/numre i en tegneserieserie, f.eks. fra en nettside, en katalog, baksiden av et blad, en bok eller en håndskrevet liste.
+Returner ALLTID et JSON-objekt med disse feltene:
+- "serie": navnet på serien/bladet hvis det står (f.eks. "Donald Pocket", "Pondus Eliteserien"), ellers "".
+- "utgaver": en LISTE med ett objekt per nummer som står på bildet, i rekkefølge: {"nr": "12", "tittel": "Tittel slik den står", "aar": "1985"}.
+  "nr" er bare nummeret som tekst (f.eks. "12", "12A", "2/1985"). Står det ikke noe nummer, men titlene er nummerert i rekkefølge, bruk plassen i listen.
+  "tittel" og "aar" settes til "" hvis de ikke står. Ta med ALLE linjene, også de som er krysset av eller markert. Ikke ta med overskrifter, priser eller annonser. Maks 400.
+VIKTIG: Ikke gjett. Ta bare med det som faktisk står på bildet.`;
+
 export default async function handler(req, res) {
     if (req.method !== 'POST') return res.status(405).json({ error: 'Kun POST er tillatt' });
 
@@ -97,7 +107,7 @@ export default async function handler(req, res) {
     if (!bildeBase64) return res.status(400).json({ error: 'Mangler bilde' });
 
     const aiPrompt = kategori === 'tegneserie'
-        ? (bildeType === 'kapitler' ? PROMPT_KAPITLER : promptTegneserie(bildeType || (erBakside ? 'bakside' : 'forside')))
+        ? (bildeType === 'kapitler' ? PROMPT_KAPITLER : bildeType === 'serieliste' ? PROMPT_SERIELISTE : promptTegneserie(bildeType || (erBakside ? 'bakside' : 'forside')))
         : (erBakside ? PROMPT_BAKSIDE : PROMPT_FORSIDE);
 
     try {
@@ -120,7 +130,7 @@ export default async function handler(req, res) {
                         ]
                     }
                 ],
-                max_tokens: 3000         // nok til lange språk-, film- og episodelister
+                max_tokens: bildeType === 'serieliste' ? 8000 : 3000   // nok til lange språk-, film- og episodelister (serielister: opptil 400 numre)
             })
         });
 
