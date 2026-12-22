@@ -858,19 +858,20 @@ Onkel Skrue: Gullgruven" class="w-full bg-slate-900 border border-slate-700 roun
   </div>
 
   <!-- HELE SERIEN (GCD) -->
-  <div id="helSerieModal" class="hidden fixed inset-0 bg-black/85 z-[170] flex items-center justify-center p-4 backdrop-blur-sm">
-    <div class="bg-slate-900 p-5 rounded-2xl border border-sky-700/60 max-w-2xl w-full shadow-2xl max-h-[92vh] flex flex-col">
+  <div id="helSerieModal" class="hidden fixed inset-0 bg-black/85 z-[170] flex items-center justify-center p-2 sm:p-4 backdrop-blur-sm">
+    <div class="bg-slate-900 p-3 sm:p-5 rounded-2xl border border-sky-700/60 max-w-2xl w-full shadow-2xl max-h-[94vh] flex flex-col">
       <div class="flex justify-between items-center mb-2">
         <h3 class="font-black text-sky-300 text-base">📋 Hele serien</h3>
         <button type="button" onclick="lukkHelSerie()" class="text-slate-400 hover:text-white font-bold text-xl px-2">✕</button>
       </div>
-      <p class="text-xs text-slate-400 mb-3">Finn alle numrene i en serie i Grand Comics Database, eller ta bilde av en liste over numrene. Numrene du mangler vises i ønskelisten (listen lagres på denne enheten).</p>
-      <div class="flex gap-2 mb-2">
-        <input id="helSerieSok" type="search" placeholder="Serienavn, f.eks. Donald Pocket" onkeydown="if(event.key==='Enter') sokHelSerie()" class="flex-1 bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white">
-        <button type="button" onclick="sokHelSerie()" class="bg-sky-600 hover:bg-sky-500 text-white text-sm font-bold px-3 py-2 rounded-lg">🔎 Søk i GCD</button>
-        <label class="bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 text-sm font-bold px-3 py-2 rounded-lg cursor-pointer whitespace-nowrap" title="Ta bilde av en liste over numrene i serien (nettside, katalog, bok, egen liste). Du kan velge flere bilder.">📷 Bilde av liste<input type="file" id="helSerieBilde" accept="image/*" multiple class="hidden" onchange="lesSerielisteBilder(this)"></label>
+      <p class="text-xs text-slate-400 mb-2">Finn alle numrene i en serie i Grand Comics Database, eller ta bilde av en liste over numrene. Numrene du mangler vises i ønskelisten (listen lagres på denne enheten).</p>
+      <input id="helSerieSok" type="search" placeholder="Serienavn, f.eks. Donald Pocket" oninput="velgKoblingFraSok()" onkeydown="if(event.key==='Enter') sokHelSerie()" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2.5 text-base sm:text-sm text-white mb-2">
+      <div class="grid grid-cols-2 gap-2 mb-2">
+        <button type="button" onclick="sokHelSerie()" class="bg-sky-600 hover:bg-sky-500 text-white text-sm font-bold px-3 py-2.5 rounded-lg">🔎 Søk i GCD</button>
+        <label class="bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 text-sm font-bold px-3 py-2.5 rounded-lg cursor-pointer text-center" title="Ta bilde av en liste over numrene i serien (nettside, katalog, bok, egen liste). Du kan velge flere bilder.">📷 Bilde av liste<input type="file" id="helSerieBilde" accept="image/*" multiple class="hidden" onchange="lesSerielisteBilder(this)"></label>
       </div>
-      <p class="text-[10px] text-slate-500 mb-2">Koble til bladserien i samlingen din: <select id="helSerieKobling" class="bg-slate-950 border border-slate-700 rounded px-1 py-0.5 text-slate-200 text-[11px]"></select></p>
+      <label class="block text-[11px] text-slate-400 mb-2">Lagres i bladserien:
+        <select id="helSerieKobling" class="mt-1 w-full bg-slate-950 border border-slate-700 rounded-lg px-2 py-2 text-slate-200 text-sm"></select></label>
       <div id="helSerieInnhold" class="flex-1 overflow-y-auto space-y-1.5 min-h-[120px] pr-1"></div>
       <p class="text-[10px] text-slate-500 mt-2">Data fra Grand Comics Database (comics.org), CC BY-SA 4.0.</p>
     </div>
@@ -4143,13 +4144,20 @@ Onkel Skrue: Gullgruven" class="w-full bg-slate-900 border border-slate-800 roun
             '<option value="__ny">➕ Ny bladserie (navnet i søkefeltet)</option>';
         kob.onchange = () => { const m = helSerieMal(); const l = m && hentSerielister()[m.nokkel]; if (l) visHelSerie(m.nokkel, l); };
         if (valgt && navn[serieNokkel(valgt)]) kob.value = serieNokkel(valgt);
-        document.getElementById('helSerieSok').value = valgt || (navn[kob.value] || '');
+        document.getElementById('helSerieSok').value = valgt || '';
         document.getElementById('helSerieModal').classList.remove('hidden');
-        if (!Object.keys(navn).length) kob.value = '__ny';
+        if (!Object.keys(navn).length || !valgt) kob.value = '__ny';
         const lagret = hentSerielister()[kob.value];
         if (lagret) visHelSerie(kob.value, lagret); else document.getElementById('helSerieInnhold').innerHTML = '<p class="text-xs text-slate-500 p-2">Søk på serienavnet for å hente alle numrene fra GCD. Finnes ikke serien der, ta bilde av en liste over numrene med «📷 Bilde av liste».</p>';
     }
     function lukkHelSerie() { document.getElementById('helSerieModal').classList.add('hidden'); utforSok(); }
+    // Søketeksten bestemmer bladserien: en du har med samme navn, ellers «Ny bladserie» (kan endres i listen etterpå)
+    function velgKoblingFraSok() {
+        const kob = document.getElementById('helSerieKobling');
+        const k = serieNokkel(document.getElementById('helSerieSok').value.trim());
+        if (!k) return;
+        kob.value = [...kob.options].some(o => o.value === k) ? k : '__ny';
+    }
     // Bladserien listen kobles til: en du har, eller en ny (navnet i søkefeltet)
     function helSerieMal() {
         const kob = document.getElementById('helSerieKobling').value;
@@ -4276,9 +4284,11 @@ Onkel Skrue: Gullgruven" class="w-full bg-slate-900 border border-slate-800 roun
         if (!r || !r.funnet) { inn.innerHTML = '<p class="text-xs text-rose-300 p-2">Fant ingen serie med navnet «' + esc(sok) + '» i GCD' + (r && r.gcd_feil ? ' (GCD svarte ikke: ' + esc(r.gcd_feil) + ' – prøv igjen om litt)' : '') + '.</p>' +
             '<p class="text-xs text-slate-300 p-2">Har du en liste over numrene (nettside, katalog, bok, egen liste)? Ta bilde av den med <b>📷 Bilde av liste</b> – da lages ønskelisten fra bildet.</p>'; return; }
         const flagg = { no: '🇳🇴', se: '🇸🇪', dk: '🇩🇰', fi: '🇫🇮', us: '🇺🇸', gb: '🇬🇧', de: '🇩🇪', nl: '🇳🇱', it: '🇮🇹', fr: '🇫🇷' };
-        inn.innerHTML = '<p class="text-[11px] text-slate-400 mb-1">Velg riktig serie:</p>' + r.kandidater.map(k =>
-            '<button type="button" onclick="hentHelSerie(\'' + k.id + '\')" class="w-full text-left bg-slate-950 border border-slate-800 hover:border-sky-600 rounded-lg px-3 py-2 flex justify-between gap-2">' +
-              '<span class="text-sm text-slate-200 font-bold truncate">' + (flagg[k.land] || '🏳️') + ' ' + esc(k.navn) + '</span>' +
+        const mal = helSerieMal();
+        inn.innerHTML = '<p class="text-[11px] text-slate-400 mb-1">Velg riktig serie. Den lagres i bladserien <b class="text-sky-300">' + esc(mal ? mal.navn : sok) + '</b>' +
+              (document.getElementById('helSerieKobling').value === '__ny' ? ' (ny)' : '') + ' – du kan endre det over før du velger.</p>' + r.kandidater.map(k =>
+            '<button type="button" onclick="hentHelSerie(\'' + k.id + '\')" class="w-full text-left bg-slate-950 border border-slate-800 hover:border-sky-600 rounded-lg px-3 py-2.5 flex flex-col sm:flex-row sm:justify-between gap-0.5 sm:gap-2">' +
+              '<span class="text-sm text-slate-200 font-bold">' + (flagg[k.land] || '🏳️') + ' ' + esc(k.navn) + '</span>' +
               '<span class="text-[11px] text-slate-400 shrink-0">' + esc(String(k.fra || '?')) + '–' + esc(String(k.til || '')) + ' · ' + k.antall + ' utg.</span></button>').join('');
     }
     async function hentHelSerie(id) {
@@ -4289,7 +4299,8 @@ Onkel Skrue: Gullgruven" class="w-full bg-slate-900 border border-slate-800 roun
         inn.innerHTML = '<p class="text-xs text-slate-500 p-2">Henter alle numrene...</p>';
         const r = await fetch('/api/tegneserie', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ serieId: id }) }).then(x => x.json()).catch(() => null);
         if (!r || !r.funnet) { inn.innerHTML = '<p class="text-xs text-rose-300 p-2">Kunne ikke hente serien' + (r && r.gcd_feil ? ' (' + esc(r.gcd_feil) + ')' : '') + '. Prøv igjen om litt.</p>'; return; }
-        const liste = { id: r.id, navn: r.navn, bladserie: mal.navn, lenke: r.lenke, fra: r.fra, til: r.til, utgaver: r.utgaver, skjult: (hentSerielister()[kob] || {}).skjult || [], hentet: new Date().toISOString().slice(0, 10) };
+        const nyttNavn = document.getElementById('helSerieKobling').value === '__ny' && serieNokkel(r.navn) === kob ? r.navn : mal.navn;
+        const liste = { id: r.id, navn: r.navn, bladserie: nyttNavn, lenke: r.lenke, fra: r.fra, til: r.til, utgaver: r.utgaver, skjult: (hentSerielister()[kob] || {}).skjult || [], hentet: new Date().toISOString().slice(0, 10) };
         lagreSerieliste(kob, liste);
         visHelSerie(kob, liste);
     }
@@ -4306,16 +4317,16 @@ Onkel Skrue: Gullgruven" class="w-full bg-slate-900 border border-slate-800 roun
               'Du har <b>' + har + '</b> av <b>' + liste.utgaver.length + '</b> numre (ønsker regnes med) · mangler <b>' + mangler.length + '</b>' +
               (antSkjult ? ' · ' + antSkjult + ' fjernet (<a href="#" onclick="visSkjulteIgjen(' + jsArg(nokkel) + '); return false;" class="underline">vis igjen</a>)' : '') +
               (liste.lenke ? ' · <a href="' + esc(liste.lenke) + '" target="_blank" class="underline">Se på GCD</a>' : ' · 📷 fra bilde (ta flere bilder for å legge til)') + ' · hentet ' + esc(liste.hentet) +
-              '<div class="mt-2 flex flex-wrap gap-2">' +
-                (mangler.length ? '<button type="button" onclick="alleTilOnskeliste(' + jsArg(nokkel) + ')" class="bg-emerald-600 hover:bg-emerald-500 text-white px-2.5 py-1 rounded font-bold">📝 Legg alle ' + mangler.length + ' i ønskelisten</button>' : '') +
-                '<button type="button" onclick="document.getElementById(\'eieFilter\').value = \'min_mangler\'; lukkHelSerie()" class="bg-sky-600 hover:bg-sky-500 text-white px-2.5 py-1 rounded font-bold">📝 Vis i ønskelisten</button>' +
-                (onsker ? '<button type="button" onclick="fjernSeriensOnsker(' + jsArg(nokkel) + ')" class="text-rose-300 border border-rose-800/60 px-2.5 py-1 rounded font-bold">🗑️ Fjern seriens ønsker (' + onsker + ')</button>' : '') +
-                '<button type="button" onclick="glemSerieliste(' + jsArg(nokkel) + ')" class="text-slate-300 underline">Glem listen</button></div>' +
+              '<div class="mt-2 grid grid-cols-1 sm:grid-cols-2 gap-2">' +
+                (mangler.length ? '<button type="button" onclick="alleTilOnskeliste(' + jsArg(nokkel) + ')" class="sm:col-span-2 bg-emerald-600 hover:bg-emerald-500 text-white text-sm px-3 py-2.5 rounded-lg font-bold">💾 Lagre alle ' + mangler.length + ' i ønskelisten</button>' : '') +
+                '<button type="button" onclick="document.getElementById(\'eieFilter\').value = \'min_mangler\'; lukkHelSerie()" class="bg-sky-600 hover:bg-sky-500 text-white text-sm px-3 py-2.5 rounded-lg font-bold">📝 Vis i ønskelisten</button>' +
+                (onsker ? '<button type="button" onclick="fjernSeriensOnsker(' + jsArg(nokkel) + ')" class="text-rose-300 border border-rose-800/60 text-sm px-3 py-2.5 rounded-lg font-bold">🗑️ Fjern seriens ønsker (' + onsker + ')</button>' : '') +
+                '<button type="button" onclick="glemSerieliste(' + jsArg(nokkel) + ')" class="text-slate-300 border border-slate-700 text-sm px-3 py-2.5 rounded-lg">Glem listen</button></div>' +
             '</div>' +
-            (mangler.length ? mangler.map(u => '<div class="flex items-center justify-between gap-2 bg-slate-950 border border-slate-800 rounded-lg px-3 py-1.5">' +
-                '<span class="text-xs text-slate-200 truncate"><b class="text-sky-300">#' + esc(u.nr) + '</b> ' + esc(u.tittel || '') + '</span>' +
-                '<button type="button" onclick="manglerTilOnskeliste(' + jsArg(navn) + ', ' + jsArg(u.nr) + ', ' + jsArg(u.tittel || '') + ').then(() => visHelSerie(' + jsArg(nokkel) + ', hentSerielister()[' + jsArg(nokkel) + ']))" class="text-[11px] text-sky-300 border border-slate-700 rounded px-2 py-0.5 shrink-0">📝 Ønskeliste</button></div>').join('')
-              : '<p class="text-xs text-emerald-300 p-2">🎉 Du har alle numrene i serien!</p>');
+            (mangler.length ? mangler.map(u => '<div class="flex items-center justify-between gap-2 bg-slate-950 border border-slate-800 rounded-lg px-3 py-2">' +
+                '<span class="text-xs text-slate-200 min-w-0 break-words"><b class="text-sky-300">#' + esc(u.nr) + '</b> ' + esc(u.tittel || '') + '</span>' +
+                '<button type="button" onclick="manglerTilOnskeliste(' + jsArg(navn) + ', ' + jsArg(u.nr) + ', ' + jsArg(u.tittel || '') + ').then(() => visHelSerie(' + jsArg(nokkel) + ', hentSerielister()[' + jsArg(nokkel) + ']))" class="text-xs text-sky-300 border border-slate-700 rounded-lg px-2.5 py-1.5 shrink-0">📝 Lagre</button></div>').join('')
+              : (onsker ? '<p class="text-xs text-emerald-300 p-2">✅ Alle numrene står i samlingen eller ønskelisten din.</p>' : '<p class="text-xs text-emerald-300 p-2">🎉 Du har alle numrene i serien!</p>'));
     }
     function glemSerieliste(nokkel) {
         const alle = hentSerielister(); delete alle[nokkel];
