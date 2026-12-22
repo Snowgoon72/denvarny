@@ -4098,7 +4098,7 @@ Onkel Skrue: Gullgruven" class="w-full bg-slate-900 border border-slate-800 roun
         };
         nokler.forEach(k => { const utg = utgFor(k); manglerISerie(k, true).forEach(u => {
             if (sok && !(String(u.tittel || '').toLowerCase().includes(sok) || String(u.nr).toLowerCase() === sok)) return;
-            ut.push({ _mangler: true, id: -(++n), kategori: 'tegneserie', eier: innloggetBruker, bladserie: navn[k] || lister[k].bladserie || lister[k].navn, min_bladserie: minBladserieFor(navn[k] || lister[k].bladserie || lister[k].navn), utgivelsesserie: utg, nr: u.nr, tittel: u.tittel || '', opplag: (u.opplag || []).join(', '), status: 'Mangler' });
+            ut.push({ _mangler: true, id: -(++n), kategori: 'tegneserie', eier: innloggetBruker, bladserie: navn[k] || lister[k].bladserie || lister[k].navn, min_bladserie: minBladserieFor(navn[k] || lister[k].bladserie || lister[k].navn), utgivelsesserie: utg, nr: u.nr, aar: u.aar || '', tittel: u.tittel || '', opplag: (u.opplag || []).join(', '), status: 'Mangler' });
         }); });
         return ut;
     }
@@ -4203,26 +4203,40 @@ Onkel Skrue: Gullgruven" class="w-full bg-slate-900 border border-slate-800 roun
         visHelSerie(mal.nokkel, liste);
         if (feil.length) alert("Noen bilder kunne ikke leses:\n" + feil.join('\n'));
     }
-    // 📝 Alle numrene du mangler i serien legges i ønskelisten som egne rader
-    async function alleTilOnskeliste(nokkel) {
-        const liste = hentSerielister()[nokkel]; if (!liste) return;
-        const mangler = manglerISerie(nokkel, true);
-        if (!mangler.length) { alert("Ingen numre å legge til – du har alle (eller de står allerede i ønskelisten)."); return; }
-        const navn = mineBladserier()[nokkel] || liste.bladserie || liste.navn;
-        if (!confirm("Legge alle " + mangler.length + " numrene du mangler i «" + navn + "» i ønskelisten?")) return;
-        const dato = new Date().toISOString().split('T')[0], start = Date.now(), min = minBladserieFor(navn) || null;
-        const utg = (manglendeElementer([], '', '', true).find(g => serieNokkel(g.bladserie) === nokkel) || {}).utgivelsesserie || null;
-        const rader = mangler.map((u, i) => ({ id: start + i, eier: innloggetBruker, kategori: 'tegneserie', tittel: u.tittel || (navn + ' #' + u.nr), bladserie: navn, min_bladserie: min,
-            utgivelsesserie: utg, nr: u.nr, aar: u.aar || '', status: 'Har ikke', registrert_dato: dato, bidratt_av: innloggetBruker }));
+    // 📝 Lagrer manglende numre (spøkelseskort fra serielister) som vanlige ønsker, i bolker på 200
+    async function lagreManglendeSomOnsker(spokelser, tekst) {
+        if (!spokelser.length) { alert("Ingen numre å legge til – du har alle (eller de står allerede i ønskelisten)."); return false; }
+        if (!confirm(tekst)) return false;
+        const dato = new Date().toISOString().split('T')[0], start = Date.now();
+        const rader = spokelser.map((g, i) => ({ id: start + i, eier: innloggetBruker, kategori: 'tegneserie', tittel: g.tittel || (g.bladserie + ' #' + g.nr),
+            bladserie: g.bladserie, min_bladserie: g.min_bladserie || minBladserieFor(g.bladserie) || null, utgivelsesserie: g.utgivelsesserie || null,
+            nr: g.nr, aar: g.aar || '', status: 'Har ikke', registrert_dato: dato, bidratt_av: innloggetBruker }));
         visLaster("Legger i ønskelisten...", rader.length + ' numre');
         for (let i = 0; i < rader.length; i += 200) {
             const { error } = await supabaseDb.from('samlerbase_data').insert(rader.slice(i, i + 200));
-            if (error) { skjulLaster(); alert("🚨 Kunne ikke lagre: " + supabaseFeil(error) + (i ? "\n\n" + i + " ble lagt til før feilen." : "")); database.unshift(...rader.slice(0, i)); visHelSerie(nokkel, liste); return; }
+            if (error) {
+                skjulLaster(); database.unshift(...rader.slice(0, i));
+                alert("🚨 Kunne ikke lagre: " + supabaseFeil(error) + (i ? "\n\n" + i + " ble lagt til før feilen." : ""));
+                return true;
+            }
         }
         skjulLaster();
         database.unshift(...rader);
-        visHelSerie(nokkel, liste);
         alert("✅ La " + rader.length + " numre i ønskelisten.");
+        return true;
+    }
+    // Fra «📋 Hele serien»: alle numrene du mangler i serien
+    async function alleTilOnskeliste(nokkel) {
+        const liste = hentSerielister()[nokkel]; if (!liste) return;
+        const spokelser = manglendeElementer([], '', '', true).filter(g => serieNokkel(g.bladserie) === nokkel);
+        const navn = spokelser.length ? spokelser[0].bladserie : (mineBladserier()[nokkel] || liste.bladserie || liste.navn);
+        if (await lagreManglendeSomOnsker(spokelser, "Legge alle " + spokelser.length + " numrene du mangler i «" + navn + "» i ønskelisten?")) visHelSerie(nokkel, liste);
+    }
+    // Fra ønskelisten: alle manglende numre som vises nå (følger filtrene og søket)
+    async function visteTilOnskeliste() {
+        const spokelser = (sisteElementer || []).filter(i => i._mangler);
+        const serier = [...new Set(spokelser.map(g => g.bladserie))];
+        if (await lagreManglendeSomOnsker(spokelser, "Lagre alle " + spokelser.length + " manglende numre som vises" + (serier.length === 1 ? " i «" + serier[0] + "»" : " (" + serier.length + " bladserier)") + " i ønskelisten?")) utforSok();
     }
     // 🗑️ Fjerner alle ønsker (status «Har ikke») i bladserien
     async function fjernSeriensOnsker(nokkel) {
@@ -7452,6 +7466,15 @@ Onkel Skrue: Gullgruven" class="w-full bg-slate-900 border border-slate-800 roun
       if (elementer.length === 0) {
           container.innerHTML = '<p class="text-slate-500 text-center py-6 text-sm">Fant ingenting her.</p>';
           return;
+      }
+
+      // Manglende numre fra serielister: lagre alle som vises med ett trykk
+      if (antallMangler) {
+          const linje = document.createElement('div');
+          linje.className = 'flex flex-wrap items-center justify-between gap-2 bg-sky-500/10 border border-sky-500/40 rounded-xl px-3 py-2 text-xs text-sky-100';
+          linje.innerHTML = '<span>👻 <b>' + antallMangler + '</b> manglende numre fra serielister vises (stiplede kort). Lagre dem som vanlige ønsker, eller fjern dem du ikke vil ha med ✖.</span>' +
+              '<button type="button" onclick="visteTilOnskeliste()" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-3 py-1.5 rounded-lg shrink-0">💾 Lagre alle ' + antallMangler + ' i ønskelisten</button>';
+          container.appendChild(linje);
       }
 
       // Tegneserier i en samleboks vises inne i boksen: et treff på en bok viser boksen (én gang)
