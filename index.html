@@ -408,9 +408,11 @@
             
             <!-- Tegneserie felter -->
             <div id="endreTegneserieFelter" class="hidden grid-cols-2 gap-2 col-span-2 w-full">
-                <div><label class="block font-semibold text-slate-400 mb-1">Tegneserie / bladserie</label><input type="text" id="endreBladserie" oninput="minBladserieHint('endre')" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-white" /></div>
+                <div><label class="block font-semibold text-slate-400 mb-1">Univers <span class="font-normal text-slate-500">(Disney, Marvel)</span></label><input type="text" id="endreUnivers" onfocus="hierarkiHint('endre')" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-white" /></div>
+                <div><label class="block font-semibold text-slate-400 mb-1">Tegneserie / bladserie <span class="font-normal text-slate-500">(Donald Duck)</span></label><input type="text" id="endreHovedserie" onfocus="hierarkiHint('endre')" oninput="hierarkiHint('endre')" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-white" /></div>
+                <div><label class="block font-semibold text-slate-400 mb-1">Underserie <span class="font-normal text-slate-500">(Donald Pocket)</span></label><input type="text" id="endreBladserie" oninput="minBladserieHint('endre'); hierarkiHint('endre')" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-white" /></div>
                 <div><label class="block font-semibold text-slate-400 mb-1">Nummer</label><input type="text" id="endreNummer" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-white" /></div>
-                <div class="col-span-2"><label class="block font-semibold text-slate-400 mb-1">Min bladserie <span class="font-normal text-slate-500">(ditt eget navn – brukes i bladserie-filteret)</span></label><input type="text" id="endreMinBladserie" onfocus="minBladserieHint('endre')" placeholder="Samme som tegneserie / bladserie" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-white" /></div>
+                <div class="col-span-2"><label class="block font-semibold text-slate-400 mb-1">Min bladserie <span class="font-normal text-slate-500">(ditt eget navn – brukes i bladserie-filteret)</span></label><input type="text" id="endreMinBladserie" onfocus="minBladserieHint('endre')" placeholder="Samme som underserien" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-white" /></div>
                 <div class="col-span-2"><label class="block font-semibold text-slate-400 mb-1">Utgivelsesserie</label><input type="text" id="endreUtgivelsesserie" placeholder="F.eks. Eliteserien" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-white" /></div>
                 <div><label class="block font-semibold text-slate-400 mb-1">Antall sider</label><input type="number" id="endreAntallSider" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-white" /></div>
                 <div>
@@ -1017,8 +1019,12 @@ Onkel Skrue: Gullgruven" class="w-full bg-slate-900 border border-slate-700 roun
           <h3 class="font-bold text-white mb-2">5. Serie og Utgivelse</h3>
           
           <div id="wizSeksjonTegneserie">
-              <div><label class="block text-xs font-bold text-slate-400 uppercase mb-1">Tegneserie / bladserie</label><input type="text" id="wizBladserie" oninput="minBladserieHint('wiz')" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white focus:border-indigo-500 outline-none"></div>
-              <div class="mt-3"><label class="block text-xs font-bold text-slate-400 uppercase mb-1">Min bladserie <span class="normal-case font-normal text-slate-500">(ditt eget navn – tomt = samme som over)</span></label><input type="text" id="wizMinBladserie" onfocus="minBladserieHint('wiz')" placeholder="Samme som tegneserie / bladserie" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white focus:border-indigo-500 outline-none"></div>
+              <div class="grid grid-cols-2 gap-3">
+                <div><label class="block text-xs font-bold text-slate-400 uppercase mb-1">Univers <span class="normal-case font-normal text-slate-500">(Disney, Marvel)</span></label><input type="text" id="wizUnivers" onfocus="hierarkiHint('wiz')" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white focus:border-indigo-500 outline-none"></div>
+                <div><label class="block text-xs font-bold text-slate-400 uppercase mb-1">Tegneserie / bladserie <span class="normal-case font-normal text-slate-500">(Donald Duck)</span></label><input type="text" id="wizHovedserie" onfocus="hierarkiHint('wiz')" oninput="hierarkiHint('wiz')" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white focus:border-indigo-500 outline-none"></div>
+              </div>
+              <div class="mt-3"><label class="block text-xs font-bold text-slate-400 uppercase mb-1">Underserie <span class="normal-case font-normal text-slate-500">(bladet som utgis, f.eks. Donald Pocket, Skrue Pocket)</span></label><input type="text" id="wizBladserie" oninput="minBladserieHint('wiz'); hierarkiHint('wiz')" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white focus:border-indigo-500 outline-none"></div>
+              <div class="mt-3"><label class="block text-xs font-bold text-slate-400 uppercase mb-1">Min bladserie <span class="normal-case font-normal text-slate-500">(ditt eget navn – tomt = samme som underserien)</span></label><input type="text" id="wizMinBladserie" onfocus="minBladserieHint('wiz')" placeholder="Samme som underserien" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white focus:border-indigo-500 outline-none"></div>
               <div class="mt-3"><label class="block text-xs font-bold text-slate-400 uppercase mb-1">Utgivelsesserie (valgfritt)</label><input type="text" id="wizUtgivelsesserie" placeholder="F.eks. Eliteserien, Spesialalbum, Klassikere" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white focus:border-indigo-500 outline-none"></div>
               <div class="grid grid-cols-2 gap-2 mt-3">
                   <div><label class="block text-xs font-bold text-slate-400 uppercase mb-1">Nummer</label><input type="text" id="wizNummer" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white focus:border-indigo-500 outline-none"></div>
@@ -1394,10 +1400,12 @@ Onkel Skrue: Gullgruven" class="w-full bg-slate-950 border border-slate-700 roun
             <!-- TEGNESERIE FELTER -->
             <div id="tegneserieFelter" class="hidden space-y-3 p-3 bg-slate-900/50 rounded-lg border border-slate-800/50">
                <div class="grid grid-cols-2 gap-2">
-                 <div><label class="block font-semibold text-slate-400 uppercase tracking-wider mb-1">Tegneserie / bladserie</label><input type="text" id="feltBladserie" oninput="minBladserieHint('felt')" class="w-full bg-slate-900 border border-slate-800 rounded-lg px-3 py-2 text-white" /></div>
+                 <div><label class="block font-semibold text-slate-400 uppercase tracking-wider mb-1">Univers</label><input type="text" id="feltUnivers" onfocus="hierarkiHint('felt')" placeholder="f.eks. Disney, Marvel" class="w-full bg-slate-900 border border-slate-800 rounded-lg px-3 py-2 text-white" /></div>
+                 <div><label class="block font-semibold text-slate-400 uppercase tracking-wider mb-1">Tegneserie / bladserie</label><input type="text" id="feltHovedserie" onfocus="hierarkiHint('felt')" oninput="hierarkiHint('felt')" placeholder="f.eks. Donald Duck" class="w-full bg-slate-900 border border-slate-800 rounded-lg px-3 py-2 text-white" /></div>
+                 <div><label class="block font-semibold text-slate-400 uppercase tracking-wider mb-1">Underserie</label><input type="text" id="feltBladserie" oninput="minBladserieHint('felt'); hierarkiHint('felt')" placeholder="f.eks. Donald Pocket" class="w-full bg-slate-900 border border-slate-800 rounded-lg px-3 py-2 text-white" /></div>
                  <div><label class="block font-semibold text-slate-400 uppercase tracking-wider mb-1">Nummer i serie</label><input type="text" id="feltNummer" class="w-full bg-slate-900 border border-slate-800 rounded-lg px-3 py-2 text-white" /></div>
                </div>
-               <div><label class="block font-semibold text-slate-400 uppercase tracking-wider mb-1">Min bladserie</label><input type="text" id="feltMinBladserie" onfocus="minBladserieHint('felt')" placeholder="Samme som tegneserie / bladserie" class="w-full bg-slate-900 border border-slate-800 rounded-lg px-3 py-2 text-white outline-none"></div>
+               <div><label class="block font-semibold text-slate-400 uppercase tracking-wider mb-1">Min bladserie</label><input type="text" id="feltMinBladserie" onfocus="minBladserieHint('felt')" placeholder="Samme som underserien" class="w-full bg-slate-900 border border-slate-800 rounded-lg px-3 py-2 text-white outline-none"></div>
                <div><label class="block font-semibold text-slate-400 uppercase tracking-wider mb-1">Utgivelsesserie</label><input type="text" id="feltUtgivelsesserie" placeholder="F.eks. Eliteserien" class="w-full bg-slate-900 border border-slate-800 rounded-lg px-3 py-2 text-white outline-none"></div>
                
                <div class="grid grid-cols-2 gap-2">
@@ -1885,7 +1893,8 @@ Onkel Skrue: Gullgruven" class="w-full bg-slate-900 border border-slate-800 roun
     const VALGFRIE_KOLONNER = { utlant_til: 'supabase_v049_utlan.sql', utlant_dato: 'supabase_v049_utlan.sql', sone: 'supabase_v050_sone.sql',
         kapitler: 'supabase_v076_tegneserie_kapitler.sql', kapittel_bilde: 'supabase_v076_tegneserie_kapitler.sql', bidratt_av: 'supabase_v076_tegneserie_kapitler.sql',
         utgivelsesserie: 'supabase_v078_utgivelsesserie.sql',
-        min_bladserie: 'supabase_v081_min_bladserie.sql' };
+        min_bladserie: 'supabase_v081_min_bladserie.sql',
+        hovedserie: 'supabase_v087_hovedserie_univers.sql', univers: 'supabase_v087_hovedserie_univers.sql' };
     const advartFiler = new Set();
     async function finnListeKolonner() {
         if (listeKolonner !== null) return listeKolonner;
@@ -2183,11 +2192,42 @@ Onkel Skrue: Gullgruven" class="w-full bg-slate-900 border border-slate-800 roun
     function minBladserieHint(prefiks) {
         const b = (document.getElementById(prefiks + 'Bladserie') || {}).value || '';
         const felt = document.getElementById(prefiks + 'MinBladserie');
-        if (felt) felt.placeholder = b.trim() ? minBladserieFor(b) : 'Samme som tegneserie / bladserie';
+        if (felt) felt.placeholder = b.trim() ? minBladserieFor(b) : 'Samme som underserien';
+    }
+    // 🌐 UNIVERS › TEGNESERIE / BLADSERIE (hovedserie) › UNDERSERIE (kolonnen bladserie, f.eks. Donald Pocket)
+    // Hovedserie og univers huskes per underserie (og univers per hovedserie) fra dine lagrede tegneserier.
+    function husketHierarki(underserie) {
+        const k = minBladserieNokkel(underserie); if (!k) return {};
+        const egne = database.filter(i => i.eier === innloggetBruker && i.kategori === 'tegneserie' && minBladserieNokkel(i.bladserie) === k && String(i.hovedserie || '').trim());
+        if (!egne.length) return {};
+        const siste = egne.reduce((a, b) => (b.id > a.id ? b : a));
+        return { hovedserie: String(siste.hovedserie).trim(), univers: String(siste.univers || '').trim() || husketUnivers(siste.hovedserie) };
+    }
+    function husketUnivers(hovedserie) {
+        const k = minBladserieNokkel(hovedserie); if (!k) return '';
+        const egne = database.filter(i => i.eier === innloggetBruker && i.kategori === 'tegneserie' && minBladserieNokkel(i.hovedserie) === k && String(i.univers || '').trim());
+        return egne.length ? String(egne.reduce((a, b) => (b.id > a.id ? b : a)).univers).trim() : '';
+    }
+    // Fyller hovedserie og univers som står tomme: husket verdi, ellers hovedserie = underserien
+    function fyllHierarki(el) {
+        if (!el || el.kategori !== 'tegneserie') return el;
+        const h = husketHierarki(el.bladserie);
+        el.hovedserie = String(el.hovedserie || '').trim() || h.hovedserie || String(el.bladserie || '').trim() || null;
+        el.univers = String(el.univers || '').trim() || h.univers || husketUnivers(el.hovedserie) || null;
+        return el;
+    }
+    function hierarkiHint(prefiks) {
+        const b = ((document.getElementById(prefiks + 'Bladserie') || {}).value || '').trim();
+        const hf = document.getElementById(prefiks + 'Hovedserie'), uf = document.getElementById(prefiks + 'Univers');
+        const h = husketHierarki(b);
+        const hoved = (hf && hf.value.trim()) || h.hovedserie || b;
+        if (hf) hf.placeholder = h.hovedserie || b || 'f.eks. Donald Duck';
+        if (uf) uf.placeholder = h.univers || husketUnivers(hoved) || 'f.eks. Disney, Marvel';
     }
     const TEGNESERIE_INFOFELT = [
         ['forfatter', 'Forfatter'], ['oversatt_av', 'OversattAv'], ['forlag', 'Forlag'],
-        ['opplag', 'Opplag'], ['spraak', 'Spraak'], ['land', 'Land'], ['kapitler', 'Kapitler'], ['utgivelsesserie', 'Utgivelsesserie']
+        ['opplag', 'Opplag'], ['spraak', 'Spraak'], ['land', 'Land'], ['kapitler', 'Kapitler'], ['utgivelsesserie', 'Utgivelsesserie'],
+        ['hovedserie', 'Hovedserie'], ['univers', 'Univers']
     ];
     // Fyller tomme felt med det AI-en fant på et bilde. prefiks = 'wiz' | 'endre' | 'felt'.
     // Overskriver aldri noe som allerede er fylt ut. Returnerer en liste med det som ble funnet.
@@ -2227,7 +2267,9 @@ Onkel Skrue: Gullgruven" class="w-full bg-slate-900 border border-slate-800 roun
         sett(prefiks === 'felt' ? 'feltNummer' : prefiks + 'Nummer', data.nr, 'Nr');
         sett(prefiks === 'wiz' ? 'wizAar' : prefiks + 'Aar', /^\d{4}$/.test(String(data.aar || '').trim()) ? data.aar : '', 'År');
         sett(prefiks === 'wiz' ? 'wizSider' : prefiks + 'AntallSider', parseInt(data.antall_sider, 10) > 0 ? parseInt(data.antall_sider, 10) : '', 'Sider');
-        sett(prefiks + 'Bladserie', data.bladserie, 'Bladserie');
+        sett(prefiks + 'Bladserie', data.bladserie, 'Underserie');
+        sett(prefiks + 'Hovedserie', data.hovedserie, 'Tegneserie / bladserie');
+        sett(prefiks + 'Univers', data.univers, 'Univers');
         sett(prefiks + 'Utgivelsesserie', data.utgivelsesserie, 'Utgivelsesserie');
         if (Array.isArray(data.kapitler) && data.kapitler.length) {
             const el = document.getElementById(prefiks + 'Kapitler');
@@ -3520,7 +3562,7 @@ Onkel Skrue: Gullgruven" class="w-full bg-slate-900 border border-slate-800 roun
         },
         tegneserie: {
             navn: 'Tegneserier', fil: 'tegneserier',
-            midt: [['bladserie', 'Tegneserie / bladserie'], ['min_bladserie', 'Min bladserie'], ['utgivelsesserie', 'Utgivelsesserie'], ['nr', 'Nummer'], ['format', 'Format'], ['antall_sider', 'Antall sider'], ['forfatter', 'Skrevet av'],
+            midt: [['univers', 'Univers'], ['hovedserie', 'Tegneserie / bladserie'], ['bladserie', 'Underserie'], ['min_bladserie', 'Min bladserie'], ['utgivelsesserie', 'Utgivelsesserie'], ['nr', 'Nummer'], ['format', 'Format'], ['antall_sider', 'Antall sider'], ['forfatter', 'Skrevet av'],
                 ['oversatt_av', 'Oversatt av'], ['forlag', 'Utgiver / forlag'], ['opplag', 'Opplag'], ['spraak', 'Språk'], ['land', 'Utgitt i land'],
                 ['cover_pris', 'Coverpris'], ['kjopt_dato', 'Kjøpt dato'], ['kapitler', 'Kapitler / historier'], ['bidratt_av', 'Info bidratt av']],
             ekstraSlutt: [['ekstra_bilde', 'Ekstra bilde'], ['kapittel_bilde', 'Bilde av kapitler']]
@@ -3958,6 +4000,7 @@ Onkel Skrue: Gullgruven" class="w-full bg-slate-900 border border-slate-800 roun
         nyttElement.cover_pris = document.getElementById('feltCoverPris').value;
         nyttElement.verdi = document.getElementById('feltVerdiTegne').value;
         TEGNESERIE_INFOFELT.forEach(([kol, suf]) => { nyttElement[kol] = document.getElementById('felt' + suf).value.trim(); });
+        if (nyttElement.kategori === 'tegneserie') fyllHierarki(nyttElement);
         nyttElement.ekstra_bilde = document.getElementById('feltEkstraBilde').value || '';
         nyttElement.kapittel_bilde = document.getElementById('feltKapittelBilde').value || '';
         nyttElement.bidratt_av = leggTilBidragsyter(bidragFraTreff, innloggetBruker);
@@ -3981,7 +4024,7 @@ Onkel Skrue: Gullgruven" class="w-full bg-slate-900 border border-slate-800 roun
         nyttElement.verdi = document.getElementById('feltVerdi').value;
       }
       brukBoksPaaElement(nyttElement);
-      if (nyttElement.kategori !== 'tegneserie') { delete nyttElement.bidratt_av; delete nyttElement.kapitler; delete nyttElement.kapittel_bilde; delete nyttElement.utgivelsesserie; delete nyttElement.min_bladserie; }
+      if (nyttElement.kategori !== 'tegneserie') { delete nyttElement.bidratt_av; delete nyttElement.kapitler; delete nyttElement.kapittel_bilde; delete nyttElement.utgivelsesserie; delete nyttElement.min_bladserie; delete nyttElement.hovedserie; delete nyttElement.univers; }
       return nyttElement;
     }
 
@@ -4235,6 +4278,7 @@ Onkel Skrue: Gullgruven" class="w-full bg-slate-900 border border-slate-800 roun
         const dato = new Date().toISOString().split('T')[0], start = Date.now();
         const rader = spokelser.map((g, i) => ({ id: start + i, eier: innloggetBruker, kategori: 'tegneserie', tittel: g.tittel || (g.bladserie + ' #' + g.nr),
             bladserie: g.bladserie, min_bladserie: g.min_bladserie || minBladserieFor(g.bladserie) || null, utgivelsesserie: g.utgivelsesserie || null,
+            hovedserie: husketHierarki(g.bladserie).hovedserie || g.bladserie || null, univers: husketHierarki(g.bladserie).univers || null,
             nr: g.nr, aar: g.aar || '', status: 'Har ikke', registrert_dato: dato, bidratt_av: innloggetBruker }));
         visLaster("Legger i ønskelisten...", rader.length + ' numre');
         for (let i = 0; i < rader.length; i += 200) {
@@ -4404,6 +4448,8 @@ Onkel Skrue: Gullgruven" class="w-full bg-slate-900 border border-slate-800 roun
         document.getElementById('wizPakkeBoks').classList.add('hidden');   // en bok i en boks er ikke selv en boks
         // Bladserie fra boksen som utgangspunkt
         if (boks.bladserie) document.getElementById('wizBladserie').value = boks.bladserie;
+        if (boks.hovedserie) document.getElementById('wizHovedserie').value = boks.hovedserie;
+        if (boks.univers) document.getElementById('wizUnivers').value = boks.univers;
         if (boks.min_bladserie && boks.min_bladserie !== boks.bladserie) document.getElementById('wizMinBladserie').value = boks.min_bladserie;
     }
     // Legger boks-tilhørighet på en ny bok før lagring
@@ -4718,7 +4764,7 @@ Onkel Skrue: Gullgruven" class="w-full bg-slate-900 border border-slate-800 roun
             const pakkeId = 'pk' + Date.now();
             const endring = { pakke_id: pakkeId, pakke_navn: item.tittel || null };
             TEGNE_BOK_FELT.forEach(k => { endring[k] = ny[k] == null ? (k === 'antall_sider' ? null : '') : ny[k]; });
-            ['bladserie', 'forlag', 'spraak', 'land'].forEach(k => { if (ny[k]) endring[k] = ny[k]; });
+            ['bladserie', 'hovedserie', 'univers', 'forlag', 'spraak', 'land'].forEach(k => { if (ny[k]) endring[k] = ny[k]; });
             ['ekstra_bilde', 'bakside_bilde'].forEach(k => delete endring[k]);
             visLaster("Lagrer...", ny.tittel);
             const { error } = await supabaseDb.from('samlerbase_data').update(endring).eq('id', item.id);
@@ -5096,7 +5142,24 @@ Onkel Skrue: Gullgruven" class="w-full bg-slate-900 border border-slate-800 roun
         item.cover_pris = document.getElementById('endreCoverPris').value;
         let formatInn = document.getElementById('endreTegneserieFormat').value;
         item.format = formatInn ? [formatInn] : [];
+        const gammelHoved = String(item.hovedserie || '').trim(), gammelUniv = String(item.univers || '').trim();
         TEGNESERIE_INFOFELT.forEach(([kol, suf]) => { item[kol] = document.getElementById('endre' + suf).value.trim(); });
+        if (item.kategori === 'tegneserie') {
+            const egenHoved = item.hovedserie, egenUniv = item.univers;
+            fyllHierarki(item);
+            if ((egenHoved && egenHoved !== gammelHoved) || (egenUniv && egenUniv !== gammelUniv)) {
+                const k = minBladserieNokkel(item.bladserie);
+                const andre = database.filter(i => i.id !== item.id && i.eier === innloggetBruker && i.kategori === 'tegneserie' && k && minBladserieNokkel(i.bladserie) === k
+                    && (String(i.hovedserie || '').trim() !== String(item.hovedserie || '') || String(i.univers || '').trim() !== String(item.univers || '')));
+                if (andre.length && confirm("Bruke «" + [item.univers, item.hovedserie].filter(Boolean).join(' › ') + "» på alle " + andre.length + " andre tegneserier i underserien «" + item.bladserie + "» også?")) {
+                    const endring = { hovedserie: item.hovedserie || null, univers: item.univers || null };
+                    andre.forEach(i => Object.assign(i, endring));
+                    const ider = andre.map(i => i.id);
+                    for (let n = 0; n < ider.length; n += 200)
+                        supabaseDb.from('samlerbase_data').update(endring).in('id', ider.slice(n, n + 200)).then(svar => { if (svar.error) alert("🚨 Kunne ikke oppdatere de andre: " + supabaseFeil(svar.error)); });
+                }
+            }
+        }
         const nyttEkstra = document.getElementById('endreNyttEkstraBase64').value;
         if (nyttEkstra) item.ekstra_bilde = nyttEkstra;
         const nyttKapittel = document.getElementById('endreNyttKapittelBase64').value;
@@ -7143,7 +7206,11 @@ Onkel Skrue: Gullgruven" class="w-full bg-slate-900 border border-slate-800 roun
                 nyItem.kategori = 'film'; nyItem.tittel = row['Title'] || row['Tittel'] || 'Ukjent'; nyItem.tittel_eng = row['Orignal title'] || row['Tittel_eng'] || row['Original title'] || ''; nyItem.sjanger = row['Genre'] || row['Sjanger'] || ''; nyItem.aar = row['Year'] || row['År'] || ''; nyItem.imdb = row['Link to IMDb'] || row['IMDb/Link'] || row['imdb'] || '';
                 let fmt = row['Disc format'] || row['Format'] || ''; nyItem.format = fmt ? fmt.split('/').map(f => f.trim()) : [];
               } else {
-                nyItem.kategori = 'tegneserie'; nyItem.bladserie = row['Bladserie'] || row['Tegneserie / bladserie'] || ''; nyItem.min_bladserie = row['Min bladserie'] || nyItem.bladserie || null; nyItem.nr = row['nr'] || row['Nummer'] || ''; nyItem.tittel = row['Navn'] || row['Tittel'] || nyItem.bladserie + " #" + nyItem.nr; nyItem.aar = row['år'] || row['År'] || '';
+                nyItem.kategori = 'tegneserie';
+                const nyttOppsett = row['Underserie'] !== undefined;   // backup fra v087+: Univers / Tegneserie / bladserie / Underserie
+                nyItem.bladserie = (nyttOppsett ? row['Underserie'] : (row['Bladserie'] || row['Tegneserie / bladserie'])) || '';
+                nyItem.hovedserie = (nyttOppsett ? row['Tegneserie / bladserie'] : row['Hovedserie']) || nyItem.bladserie || null;
+                nyItem.univers = row['Univers'] || null; nyItem.min_bladserie = row['Min bladserie'] || nyItem.bladserie || null; nyItem.nr = row['nr'] || row['Nummer'] || ''; nyItem.tittel = row['Navn'] || row['Tittel'] || nyItem.bladserie + " #" + nyItem.nr; nyItem.aar = row['år'] || row['År'] || '';
               }
               nyeItemsArray.push(nyItem);
             });
@@ -7379,7 +7446,9 @@ Onkel Skrue: Gullgruven" class="w-full bg-slate-900 border border-slate-800 roun
             if (item.eid_fra) lokalHtml += flis('Eid fra', datoTekst(item.eid_fra));
             lokalHtml += flis('Tilstand', item.tilstand || 'Ok', 'text-amber-400');
         } else if (item.kategori === 'tegneserie') {
-            lokalHtml += flis('Bladserie', item.bladserie || '-', 'text-amber-400');
+            if (item.univers) lokalHtml += flis('Univers', item.univers, 'text-amber-400');
+            lokalHtml += flis('Tegneserie / bladserie', item.hovedserie || item.bladserie || '-', 'text-amber-400');
+            lokalHtml += flis('Underserie', item.bladserie || '-', 'text-amber-400');
             if (item.min_bladserie && item.min_bladserie !== item.bladserie) lokalHtml += flis('Min bladserie', item.min_bladserie, 'text-amber-400');
             lokalHtml += flis('Nummer', item.nr || '-', 'text-amber-400');
             lokalHtml += flis('Format & Tilstand', (item.format && item.format.length > 0 ? item.format.join(', ') : 'Ikke oppgitt') + ' • ' + (item.tilstand || 'Ok'));
@@ -7681,7 +7750,7 @@ Onkel Skrue: Gullgruven" class="w-full bg-slate-900 border border-slate-800 roun
                 '<div class="flex flex-wrap items-center justify-between gap-2">' +
                   '<a href="' + linkUrl + '" target="_blank" class="truncate flex-1 group block hover:opacity-80 transition">' + tittelString + tittelSub + '</a>' + eierBadge +
                 '</div>' +
-                (item.kategori === 'tegneserie' && !erBoks(item) ? '<div class="mt-0.5">' + (antallKopier > 1 ? tegneserieUtgaveMerke({ bladserie: item.bladserie, utgivelsesserie: item.utgivelsesserie, nr: item.nr }) + ' <span class="text-[11px] text-slate-400">· ' + antallKopier + ' kopier – trykk «Kopier ▼» for å se utgavene</span>' : tegneserieUtgaveMerke(item)) + '</div>' : '') +
+                (item.kategori === 'tegneserie' && !erBoks(item) ? '<div class="mt-0.5">' + (antallKopier > 1 ? tegneserieUtgaveMerke({ hovedserie: item.hovedserie, bladserie: item.bladserie, utgivelsesserie: item.utgivelsesserie, nr: item.nr }) + ' <span class="text-[11px] text-slate-400">· ' + antallKopier + ' kopier – trykk «Kopier ▼» for å se utgavene</span>' : tegneserieUtgaveMerke(item)) + '</div>' : '') +
                 '<div class="text-[11px] text-slate-400 mt-1">' + metaTekst + '</div>' +
                 utlanKortMerke +
                 pakkeMerke +
@@ -7749,7 +7818,8 @@ Onkel Skrue: Gullgruven" class="w-full bg-slate-900 border border-slate-800 roun
     // «Donald Pocket #184 · 1996 · 1. opplag»
     function tegneserieUtgave(i, medSerie = true) {
         const deler = [];
-        const serie = [i.bladserie, i.utgivelsesserie].map(x => String(x || '').trim()).filter(Boolean).join(' · ');
+        const hoved = String(i.hovedserie || '').trim();
+        const serie = [hoved && minBladserieNokkel(hoved) !== minBladserieNokkel(i.bladserie) ? hoved : '', i.bladserie, i.utgivelsesserie].map(x => String(x || '').trim()).filter(Boolean).join(' · ');
         if (medSerie && (serie || i.nr)) deler.push(serie + (i.nr ? (serie ? ' ' : '') + '#' + i.nr : ''));
         else if (!medSerie && i.utgivelsesserie && i.nr) deler.push(i.utgivelsesserie + ' #' + i.nr);
         else if (i.nr) deler.push('#' + i.nr);
@@ -8008,7 +8078,7 @@ Onkel Skrue: Gullgruven" class="w-full bg-slate-900 border border-slate-800 roun
             if (filt === 'min_mangler' && item.status !== 'Har ikke') return false;
             if (filt === 'min_utlant' && !(item.utlant_til && item.eier === innloggetBruker)) return false;
         }
-        const fritekst = ((item.tittel||'') + ' ' + (item.min_bladserie||'') + ' ' + (item.utgivelsesserie||'') + (item.nr ? ' #' + item.nr + ' nr ' + item.nr : '') + ' ' + typerFor(item).join(' ') + ' ' + (item.skuespillere||'') + ' ' + (item.regissor||'') + ' ' + (item.produksjonsland||'') + ' ' + (item.pakke_navn||'') + ' ' + (item.imdb_tittel||'') + ' ' + (item.utgave||'') + ' ' + (item.kommentar||'') + ' ' + (item.tittel_eng||'') + ' ' + (item.tittel_orig||'') + ' ' + (item.sjanger||'') + ' ' + (item.bladserie||'') + ' ' + (item.forfatter||'') + ' ' + (item.oversatt_av||'') + ' ' + (item.forlag||'') + ' ' + (item.eier||'')).toLowerCase();
+        const fritekst = ((item.tittel||'') + ' ' + (item.hovedserie||'') + ' ' + (item.univers||'') + ' ' + (item.min_bladserie||'') + ' ' + (item.utgivelsesserie||'') + (item.nr ? ' #' + item.nr + ' nr ' + item.nr : '') + ' ' + typerFor(item).join(' ') + ' ' + (item.skuespillere||'') + ' ' + (item.regissor||'') + ' ' + (item.produksjonsland||'') + ' ' + (item.pakke_navn||'') + ' ' + (item.imdb_tittel||'') + ' ' + (item.utgave||'') + ' ' + (item.kommentar||'') + ' ' + (item.tittel_eng||'') + ' ' + (item.tittel_orig||'') + ' ' + (item.sjanger||'') + ' ' + (item.bladserie||'') + ' ' + (item.forfatter||'') + ' ' + (item.oversatt_av||'') + ' ' + (item.forlag||'') + ' ' + (item.eier||'')).toLowerCase();
         return sokTreff(fritekst, q);
       });
 
@@ -8063,6 +8133,8 @@ Onkel Skrue: Gullgruven" class="w-full bg-slate-900 border border-slate-800 roun
             const r = naturligSortering.compare(ga, gb);
             if (r) return r;
             if (erTegne) {
+                const rh = naturligSortering.compare(String(a.hovedserie || a.bladserie || '').trim(), String(b.hovedserie || b.bladserie || '').trim());
+                if (rh) return rh;
                 const rb = naturligSortering.compare(String(a.bladserie || '').trim(), String(b.bladserie || '').trim());
                 if (rb) return rb;
                 const ua = String(a.utgivelsesserie || '').trim(), ub = String(b.utgivelsesserie || '').trim();

@@ -60,7 +60,9 @@ const promptTegneserie = (bildeType) => `Du er en ekspert på tegneserier og teg
 Bildet viser ${SIDEBESKRIVELSE[bildeType] || SIDEBESKRIVELSE.forside} av en tegneserie.
 Returner ALLTID et JSON-objekt med disse feltene:
 - "tittel": tittelen slik den står på coveret (bare hvis det er forsiden), ellers "".
-- "bladserie": navnet på bladet/serien, f.eks. "Donald Duck & Co", "Fantomet", "Tex Willer", "Asterix". Ellers "".
+- "bladserie": navnet på bladet/serien som utgis (underserien), f.eks. "Donald Pocket", "Skrue Pocket", "Donald Duck & Co", "Fantomet", "Tex Willer", "Asterix". Ellers "".
+- "hovedserie": hovedfiguren/tegneserien bladet hører til, f.eks. "Donald Duck" for Donald Pocket og Skrue Pocket, "Spider-Man" for Spider-Man-blader. Ofte det samme som bladserie (f.eks. "Pondus", "Fantomet"). Ellers "".
+- "univers": universet/rettighetshaveren hvis det er tydelig, f.eks. "Disney", "Marvel", "DC". Ellers "".
 - "utgivelsesserie": navnet på utgivelsesserien/samleserien hvis bladet er del av en, f.eks. "Eliteserien", "Spesialalbum", "Klassikere", "Gullserien". Ikke det samme som bladserien. Ellers "".
 - "nr": nummeret i serien, f.eks. "12" eller "12/1987" (bare nummeret hvis året står separat). Ellers "".
 - "aar": utgivelsesåret for DETTE bladet/boka (4 siffer), ellers "".
@@ -86,7 +88,9 @@ Returner ALLTID et JSON-objekt med disse feltene:
   Står det sidetall, legg det til bak: "Tittel (s. 5)". Står det manus/tegner, legg det til bak: "Tittel – manus: X, tegner: Y".
   Ikke ta med annonser, leserbrev, kryssord, forsider eller tomme linjer. Maks 100. Ingen kapitler synlige → [].
 - "forfatter": hvis én og samme person har skrevet alt, f.eks. "Carl Barks", ellers "".
-- "bladserie": navnet på bladet/serien hvis det står, ellers "".
+- "bladserie": navnet på bladet/serien som utgis (f.eks. "Donald Pocket") hvis det står, ellers "".
+- "hovedserie": hovedfiguren/tegneserien (f.eks. "Donald Duck") hvis det er tydelig, ellers "".
+- "univers": f.eks. "Disney", "Marvel", "DC" hvis det er tydelig, ellers "".
 - "nr": nummeret hvis det står, ellers "".
 VIKTIG: Ikke gjett. Ta bare med det som faktisk står på bildet.`;
 
