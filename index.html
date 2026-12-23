@@ -3801,7 +3801,18 @@ Onkel Skrue: Gullgruven" class="w-full bg-slate-900 border border-slate-800 roun
         if (nytt.kategori === 'tegneserie') {
             const serie = serieNokkel(nytt.bladserie), nr = nrNorm(nytt.nr);
             const utgOk = i => !(i.utgivelsesserie && nytt.utgivelsesserie) || tittelNorm(i.utgivelsesserie) === tittelNorm(nytt.utgivelsesserie);
-            if (serie && nr) { const t = kandidater.find(i => serieNokkel(i.bladserie) === serie && nrNorm(i.nr) === nr && utgOk(i)); if (t) return t; }
+            if (nr) {
+                // Beste treff først: samme underserie og utgivelsesserie › samme underserie › samme Min bladserie / hovedserie › samme cover-tittel.
+                // Du får alltid spørsmål før noe flyttes, så et litt løsere treff er bedre enn at ønsket blir liggende.
+                const nokler = x => [x.bladserie, x.min_bladserie, x.hovedserie].map(serieNokkel).filter(Boolean);
+                const mine = new Set(nokler(nytt)), tit0 = tittelNorm(nytt.tittel);
+                const medNr = kandidater.filter(i => nrNorm(i.nr) === nr);
+                const t = (serie && medNr.find(i => serieNokkel(i.bladserie) === serie && utgOk(i)))
+                    || (serie && medNr.find(i => serieNokkel(i.bladserie) === serie))
+                    || medNr.find(i => nokler(i).some(k => mine.has(k)))
+                    || (tit0 && medNr.find(i => tittelNorm(i.tittel) === tit0));
+                if (t) return t;
+            }
             const kode = String(nytt.strekkode || '').trim();
             if (kode && !nr) { const t = kandidater.find(i => String(i.strekkode || '').trim() === kode && !nrNorm(i.nr)); if (t) return t; }
             const tit = tittelNorm(nytt.tittel);
