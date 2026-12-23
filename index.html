@@ -4219,7 +4219,7 @@ Onkel Skrue: Gullgruven" class="w-full bg-slate-900 border border-slate-800 roun
     }
     function apneHelSerie() {
         const bs = document.getElementById('bladserieFilter');
-        const valgt = bs.value ? bs.options[bs.selectedIndex].text.replace(/^📚\s*/, '').replace(/\s*\(\d+\)$/, '') : '';
+        const valgt = bs.value ? (bs.options[bs.selectedIndex].dataset.navn || '') : '';
         const navn = mineBladserier();
         const kob = document.getElementById('helSerieKobling');
         kob.innerHTML = Object.entries(navn).sort((a, b) => naturligSortering.compare(a[1], b[1])).map(([k, v]) => '<option value="' + esc(k) + '">' + esc(v) + '</option>').join('') +
@@ -8064,17 +8064,33 @@ Onkel Skrue: Gullgruven" class="w-full bg-slate-900 border border-slate-800 roun
         const sel = document.getElementById('bladserieFilter');
         if (aktivKategori !== 'tegneserie') { sel.value = ''; sel.classList.add('hidden'); return; }
         const valgt = sel.value;
+        // Min bladserie, med underseriene under: «Disney» › «Donald Pocket», «Skrue Pocket».
         // «Donald Duck & Co» og «donald duck & co» regnes som samme serie; vanligste skrivemåte vises
-        const antall = {}, skrivemaater = {};
+        const antall = {}, skrivemaater = {}, under = {};
+        const tell = (o, b) => { o[b] = (o[b] || 0) + 1; };
         grunnlag.forEach(i => {
             const b = bladserieFor(i), k = b.toLowerCase();
             antall[k] = (antall[k] || 0) + 1;
-            (skrivemaater[k] = skrivemaater[k] || {})[b] = (skrivemaater[k][b] || 0) + 1;
+            tell(skrivemaater[k] = skrivemaater[k] || {}, b);
+            const u = String(i.bladserie || '').trim();
+            if (u) { const uk = u.toLowerCase(); const g = under[k] = under[k] || {}; g[uk] = g[uk] || { antall: 0, navn: {} }; g[uk].antall++; tell(g[uk].navn, u); }
         });
-        const navn = k => Object.entries(skrivemaater[k]).sort((a, b) => b[1] - a[1])[0][0];
+        const vanligst = o => Object.entries(o).sort((a, b) => b[1] - a[1])[0][0];
         const serier = Object.keys(antall).sort((a, b) => a === 'uten bladserie' ? 1 : b === 'uten bladserie' ? -1 : naturligSortering.compare(a, b));
-        sel.innerHTML = '<option value="">📚 Min bladserie</option>' + serier.map(k => '<option value="' + esc(k) + '">📚 ' + esc(navn(k)) + ' (' + antall[k] + ')</option>').join('');
-        sel.value = serier.includes(valgt) ? valgt : '';
+        const verdier = [];
+        let html = '<option value="">📚 Min bladserie</option>';
+        serier.forEach(k => {
+            const gnavn = vanligst(skrivemaater[k]);
+            html += '<option value="m:' + esc(k) + '" data-navn="' + esc(gnavn) + '">📚 ' + esc(gnavn) + ' (' + antall[k] + ')</option>'; verdier.push('m:' + k);
+            const u = under[k] || {};
+            const uk = Object.keys(u).sort((a, b) => naturligSortering.compare(a, b));
+            if (uk.length > 1 || (uk.length === 1 && uk[0] !== k)) uk.forEach(x => {
+                const unavn = vanligst(u[x].navn);
+                html += '<option value="u:' + esc(k) + '|' + esc(x) + '" data-navn="' + esc(unavn) + '">\u00a0\u00a0\u00a0└ ' + esc(unavn) + ' (' + u[x].antall + ')</option>'; verdier.push('u:' + k + '|' + x);
+            });
+        });
+        sel.innerHTML = html;
+        sel.value = verdier.includes(valgt) ? valgt : '';
         sel.classList.remove('hidden');
     }
 
@@ -8131,9 +8147,11 @@ Onkel Skrue: Gullgruven" class="w-full bg-slate-900 border border-slate-800 roun
       byggBladserieFilter(filtrert);
       const aktivBladserie = document.getElementById('bladserieFilter').value;
       if (aktivBladserie) {
-          filtrert = filtrert.filter(i => bladserieFor(i).toLowerCase() === aktivBladserie);
+          const [gruppe, underserie] = aktivBladserie.slice(2).split('|');
+          filtrert = filtrert.filter(i => bladserieFor(i).toLowerCase() === gruppe && (!underserie || String(i.bladserie || '').trim().toLowerCase() === underserie));
           const bsSel = document.getElementById('bladserieFilter');
-          filterTekstFelt.innerText += ' · ' + bsSel.options[bsSel.selectedIndex].text.replace(/\s*\(\d+\)$/, '');
+          const opt = bsSel.options[bsSel.selectedIndex];
+          filterTekstFelt.innerText += ' · 📚 ' + (underserie ? bsSel.querySelector('option[value="m:' + CSS.escape(gruppe) + '"]').dataset.navn + ' › ' : '') + opt.dataset.navn;
       }
       byggTypeFilter(filtrert);
       const aktivType = document.getElementById('typeFilter').value;
