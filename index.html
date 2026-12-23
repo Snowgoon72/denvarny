@@ -1823,7 +1823,11 @@ Onkel Skrue: Gullgruven" class="w-full bg-slate-900 border border-slate-800 roun
     supabaseDb.from = function (tabell) {
         const qb = _opprinneligFrom(tabell);
         if (tabell !== 'samlerbase_data') return qb;
-        ['insert', 'update', 'upsert'].forEach(m => { if (typeof qb[m] !== 'function') return; const orig = qb[m].bind(qb); qb[m] = (verdier, ...rest) => utsattSporring(v => orig(rensRader(v), ...rest), verdier); });
+        ['insert', 'update', 'upsert'].forEach(m => { if (typeof qb[m] !== 'function') return; const orig = qb[m].bind(qb); qb[m] = (verdier, ...rest) => {
+            // Nye rader får tidspunktet de ble registrert (brukes av «Nyeste først»)
+            if (m === 'insert') { const t = Date.now(); (Array.isArray(verdier) ? verdier : [verdier]).forEach((r, i) => { if (r && typeof r === 'object' && r.registrert_tid == null) r.registrert_tid = t + i; }); }
+            return utsattSporring(v => orig(rensRader(v), ...rest), verdier);
+        }; });
         return qb;
     };
 
@@ -1894,7 +1898,8 @@ Onkel Skrue: Gullgruven" class="w-full bg-slate-900 border border-slate-800 roun
         kapitler: 'supabase_v076_tegneserie_kapitler.sql', kapittel_bilde: 'supabase_v076_tegneserie_kapitler.sql', bidratt_av: 'supabase_v076_tegneserie_kapitler.sql',
         utgivelsesserie: 'supabase_v078_utgivelsesserie.sql',
         min_bladserie: 'supabase_v081_min_bladserie.sql',
-        hovedserie: 'supabase_v087_hovedserie_univers.sql', univers: 'supabase_v087_hovedserie_univers.sql' };
+        hovedserie: 'supabase_v087_hovedserie_univers.sql', univers: 'supabase_v087_hovedserie_univers.sql',
+        registrert_tid: 'supabase_v090_registrert_tid.sql' };
     const advartFiler = new Set();
     async function finnListeKolonner() {
         if (listeKolonner !== null) return listeKolonner;
@@ -3834,6 +3839,7 @@ Onkel Skrue: Gullgruven" class="w-full bg-slate-900 border border-slate-800 roun
         delete endring.id;
         Object.keys(endring).forEach(k => { const v = endring[k]; if ((v === '' || v === null || v === undefined) && onske[k] !== undefined && onske[k] !== null && onske[k] !== '') delete endring[k]; });
         endring.status = 'Har';
+        endring.registrert_tid = Date.now();   // havner øverst i «Nyeste først», selv om raden ble laget da ønsket ble lagt inn
         visLaster("Flytter til samlingen...", onskeNavn(onske));
         const { error } = await supabaseDb.from('samlerbase_data').update(endring).eq('id', onske.id);
         skjulLaster();
@@ -3845,7 +3851,7 @@ Onkel Skrue: Gullgruven" class="w-full bg-slate-900 border border-slate-800 roun
     async function fattDen(id) {
         const item = database.find(i => i.id === id);
         if (!item) return;
-        const endring = { status: 'Har', registrert_dato: new Date().toISOString().split('T')[0] };
+        const endring = { status: 'Har', registrert_dato: new Date().toISOString().split('T')[0], registrert_tid: Date.now() };
         const { error } = await supabaseDb.from('samlerbase_data').update(endring).eq('id', id);
         if (error) { alert("🚨 Kunne ikke lagre: " + supabaseFeil(error)); return; }
         Object.assign(item, endring);
@@ -8143,7 +8149,8 @@ Onkel Skrue: Gullgruven" class="w-full bg-slate-900 border border-slate-800 roun
       document.getElementById('sokeFelt').placeholder = erTegneVisning ? '🔎 Søk i tittel, bladserie, Min bladserie, utgivelsesserie og nummer – f.eks. «pondus eliteserien 4»' : '🔎 Søk (tittel, sjanger, kommentar)...';
       document.getElementById('serieForanBoks').checked = serieForanTittel();
       filtrert.sort((a, b) => {
-        if (sortFilt === 'nyeste') return b.id - a.id;
+        // Nyeste først: når den ble registrert (et ønske du har fått, teller fra da det kom i samlingen), ellers id
+        if (sortFilt === 'nyeste') return (Number(b.registrert_tid) || b.id) - (Number(a.registrert_tid) || a.id);
         
         let valA = '', valB = '';
         if (sortFilt === 'tittel') { valA = (a.tittel||'').toLowerCase(); valB = (b.tittel||'').toLowerCase(); } 
