@@ -1166,10 +1166,10 @@ Onkel Skrue: Gullgruven" class="w-full bg-slate-950 border border-slate-700 roun
           <button onclick="loggUt()" class="bg-slate-800 hover:bg-rose-900 hover:text-rose-400 text-slate-300 text-xs px-3 py-1.5 rounded border border-slate-700 transition">Logg ut</button>
         </div>
 
-      <div class="flex flex-col sm:flex-row items-center gap-2 w-full mt-3">
-        <input type="text" id="sokeFelt" oninput="planleggSok()" placeholder="Søk (tittel, sjanger, kommentar)..." class="w-full sm:flex-1 bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-amber-500" />
+      <div class="flex flex-col gap-2 w-full mt-3">
+        <input type="search" id="sokeFelt" oninput="planleggSok()" placeholder="🔎 Søk (tittel, sjanger, kommentar)..." class="w-full bg-slate-900 border border-slate-700 rounded-lg px-4 py-2.5 text-base focus:outline-none focus:border-amber-500" />
         
-        <div class="grid grid-cols-2 gap-2 w-full sm:flex sm:items-center sm:w-auto">
+        <div class="grid grid-cols-2 gap-2 w-full sm:flex sm:flex-wrap sm:items-center">
           <select id="sorteringFilt" onchange="utforSok()" class="w-full min-w-0 sm:w-auto sm:flex-none truncate bg-slate-900 border border-slate-700 text-slate-300 rounded-lg px-2 py-2 text-sm focus:outline-none cursor-pointer">
             <option value="nyeste">Nyeste først</option>
             <option value="tittel">Cover tittel</option>
@@ -1183,27 +1183,14 @@ Onkel Skrue: Gullgruven" class="w-full bg-slate-950 border border-slate-700 roun
             <option value="eier">Eier</option>
           </select>
 
-          <select id="visAntallValg" onchange="byttVisAntall()" title="Hvor mange som vises om gangen (færre = raskere)" class="w-full min-w-0 sm:w-auto sm:flex-none truncate bg-slate-900 border border-slate-700 text-slate-300 rounded-lg px-2 py-2 text-sm focus:outline-none cursor-pointer">
-            <option value="50">Vis 50</option>
-            <option value="100">Vis 100</option>
-            <option value="200">Vis 200</option>
-            <option value="0">Vis alle</option>
-          </select>
-
           <select id="samlingVisning" onchange="byttSamlingVisning()" title="Hvem sin samling vil du se?" class="w-full min-w-0 sm:w-auto sm:flex-none truncate bg-slate-900 border border-sky-500/50 text-sky-300 rounded-lg px-2 py-2 text-sm focus:outline-none font-semibold cursor-pointer">
             <option value="meg">👤 Min samling</option>
-          </select>
-
-          <select id="typeFilter" onchange="utforSok()" title="Vis bare én type (f.eks. DVD) – kombipakker vises under alle typene sine" class="hidden w-full min-w-0 sm:w-auto sm:flex-none truncate bg-slate-900 border border-emerald-500/50 text-emerald-300 rounded-lg px-2 py-2 text-sm focus:outline-none font-semibold cursor-pointer">
-            <option value="">💿 Alle typer</option>
           </select>
 
           <select id="plassFilter" onchange="utforSok()" title="Vis bare én lagringsplass" class="hidden w-full min-w-0 sm:w-auto sm:flex-none truncate bg-slate-900 border border-indigo-500/50 text-indigo-300 rounded-lg px-2 py-2 text-sm focus:outline-none font-semibold cursor-pointer">
             <option value="">📦 Alle plasser</option>
           </select>
 
-          <label id="serieForanValg" class="hidden items-center gap-1.5 text-xs text-rose-200 bg-slate-900 border border-rose-500/50 rounded-lg px-2 py-2 cursor-pointer whitespace-nowrap" title="Vis tegneserien (f.eks. Pondus) foran tittelen"><input type="checkbox" id="serieForanBoks" onchange="byttSerieForan()" class="w-4 h-4 rounded"> Serie foran tittel</label>
-          <button type="button" id="helSerieKnapp" onclick="apneHelSerie()" class="hidden whitespace-nowrap bg-slate-900 border border-sky-500/50 text-sky-300 hover:bg-sky-900/40 rounded-lg px-2 py-2 text-xs font-bold" title="Finn alle numrene i serien på nettet (GCD)">📋 Hele serien</button>
           <select id="bladserieFilter" onchange="utforSok()" title="Vis bare én bladserie" class="hidden w-full min-w-0 sm:w-auto sm:flex-none truncate bg-slate-900 border border-rose-500/50 text-rose-300 rounded-lg px-2 py-2 text-sm focus:outline-none font-semibold cursor-pointer">
             <option value="">📚 Min bladserie</option>
           </select>
@@ -1219,6 +1206,30 @@ Onkel Skrue: Gullgruven" class="w-full bg-slate-950 border border-slate-700 roun
               <option value="plante_marked">🌱 Til salgs / Bytte / Gis bort</option>
             </optgroup>
           </select>
+
+          <!-- ☰ Flere valg: valg som brukes sjeldnere -->
+          <div class="relative" id="flereValgBoks">
+            <button type="button" id="flereValgKnapp" onclick="byttFlereValg(event)" class="w-full sm:w-auto whitespace-nowrap bg-slate-900 border border-slate-600 text-slate-200 hover:bg-slate-800 rounded-lg px-3 py-2 text-sm font-semibold" title="Flere valg for visningen">☰ Flere valg <span id="flereValgMerke" class="hidden ml-1 bg-emerald-600 text-white text-[10px] font-bold rounded-full px-1.5 py-0.5">1</span></button>
+            <div id="flereValgPanel" class="hidden absolute right-0 z-50 mt-1 w-[calc(100vw-2rem)] max-w-sm sm:w-72 bg-slate-900 border border-slate-600 rounded-xl shadow-2xl p-3 space-y-2">
+              <label class="block text-[11px] text-slate-400">Antall om gangen
+                <select id="visAntallValg" onchange="byttVisAntall()" title="Hvor mange som vises om gangen (færre = raskere)" class="mt-1 w-full bg-slate-900 border border-slate-700 text-slate-300 rounded-lg px-2 py-2 text-sm focus:outline-none cursor-pointer">
+                  <option value="50">Vis 50</option>
+                  <option value="100">Vis 100</option>
+                  <option value="200">Vis 200</option>
+                  <option value="0">Vis alle</option>
+                </select>
+
+              </label>
+              <label id="typeFilterValg" class="hidden text-[11px] text-slate-400">Type
+                <select id="typeFilter" onchange="utforSok()" title="Vis bare én type (f.eks. DVD) – kombipakker vises under alle typene sine" class="mt-1 w-full bg-slate-900 border border-emerald-500/50 text-emerald-300 rounded-lg px-2 py-2 text-sm focus:outline-none font-semibold cursor-pointer">
+                  <option value="">💿 Alle typer</option>
+                </select>
+
+              </label>
+              <label id="serieForanValg" class="hidden items-center gap-2 text-sm text-rose-200 bg-slate-950 border border-rose-500/40 rounded-lg px-3 py-2.5 cursor-pointer" title="Vis tegneserien (f.eks. Pondus) foran tittelen"><input type="checkbox" id="serieForanBoks" onchange="byttSerieForan()" class="w-4 h-4 rounded"> Serie foran tittel</label>
+              <button type="button" id="helSerieKnapp" onclick="lukkFlereValg(); apneHelSerie()" class="hidden w-full text-left bg-slate-950 border border-sky-500/40 text-sky-300 hover:bg-sky-900/40 rounded-lg px-3 py-2.5 text-sm font-bold" title="Finn alle numrene i serien på nettet (GCD) eller fra bilde av en liste">📋 Hele serien</button>
+            </div>
+          </div>
         </div>
       </div>
     </div>
@@ -4082,6 +4093,11 @@ Onkel Skrue: Gullgruven" class="w-full bg-slate-900 border border-slate-800 roun
         const skjult = new Set(utenSkjulte ? (liste.skjult || []) : []);
         return liste.utgaver.filter(u => !har.has(nrNorm(u.nr)) && !skjult.has(nrNorm(u.nr)));
     }
+    // Søk: alle ordene må finnes (i hvilken som helst rekkefølge), f.eks. «pondus eliteserien 4» eller «#12»
+    function sokTreff(tekst, q) {
+        const ord = String(q || '').toLowerCase().split(/\s+/).filter(Boolean);
+        return ord.every(w => tekst.includes(w));
+    }
     // Manglende numre som kort i ønskelisten (alle = alle seriene du har hentet liste for)
     function manglendeElementer(synlige, aktivBladserie, sok, alle) {
         const navn = mineBladserier();
@@ -4098,7 +4114,8 @@ Onkel Skrue: Gullgruven" class="w-full bg-slate-900 border border-slate-800 roun
             return (Object.entries(t).sort((a, b) => b[1] - a[1])[0] || [''])[0];
         };
         nokler.forEach(k => { const utg = utgFor(k); manglerISerie(k, true).forEach(u => {
-            if (sok && !(String(u.tittel || '').toLowerCase().includes(sok) || String(u.nr).toLowerCase() === sok)) return;
+            const bl = navn[k] || lister[k].bladserie || lister[k].navn;
+            if (sok && !sokTreff([u.tittel, bl, minBladserieFor(bl), utg, '#' + u.nr, 'nr ' + u.nr].join(' ').toLowerCase(), sok.toLowerCase())) return;
             ut.push({ _mangler: true, id: -(++n), kategori: 'tegneserie', eier: innloggetBruker, bladserie: navn[k] || lister[k].bladserie || lister[k].navn, min_bladserie: minBladserieFor(navn[k] || lister[k].bladserie || lister[k].navn), utgivelsesserie: utg, nr: u.nr, aar: u.aar || '', tittel: u.tittel || '', opplag: (u.opplag || []).join(', '), status: 'Mangler' });
         }); });
         return ut;
@@ -7885,6 +7902,16 @@ Onkel Skrue: Gullgruven" class="w-full bg-slate-900 border border-slate-800 roun
         const unike = [...new Set(liste.map(t => String(t || '').trim()).filter(Boolean))];
         return unike.length ? unike : ['Ikke oppgitt'];
     }
+    // ☰ Flere valg
+    function byttFlereValg(e) { if (e) e.stopPropagation(); document.getElementById('flereValgPanel').classList.toggle('hidden'); }
+    function lukkFlereValg() { document.getElementById('flereValgPanel').classList.add('hidden'); }
+    document.addEventListener('click', e => { const boks = document.getElementById('flereValgBoks'); if (boks && !boks.contains(e.target)) lukkFlereValg(); });
+    // Merke på knappen når et valg i menyen filtrerer listen, så det ikke glemmes
+    function oppdaterFlereValgMerke() {
+        const aktive = document.getElementById('typeFilter').value ? 1 : 0;
+        const m = document.getElementById('flereValgMerke');
+        m.textContent = aktive; m.classList.toggle('hidden', !aktive);
+    }
     // Bygger valgene ut fra typene som finnes i det du ser på nå (med antall).
     // En kombipakke telles under hver av typene sine.
     function byggTypeFilter(grunnlag) {
@@ -7897,7 +7924,11 @@ Onkel Skrue: Gullgruven" class="w-full bg-slate-900 border border-slate-800 roun
         // Behold valget hvis typen fortsatt finnes
         sel.value = typer.includes(valgt) ? valgt : '';
         // Vis filteret bare når det er noe å velge mellom
-        sel.classList.toggle('hidden', typer.length < 2 && !sel.value);
+        const vis = !(typer.length < 2 && !sel.value);
+        sel.classList.remove('hidden');
+        document.getElementById('typeFilterValg').classList.toggle('hidden', !vis);
+        document.getElementById('typeFilterValg').classList.toggle('block', vis);
+        oppdaterFlereValgMerke();
     }
 
     // ---------- Lagringsplass ----------
@@ -7977,8 +8008,8 @@ Onkel Skrue: Gullgruven" class="w-full bg-slate-900 border border-slate-800 roun
             if (filt === 'min_mangler' && item.status !== 'Har ikke') return false;
             if (filt === 'min_utlant' && !(item.utlant_til && item.eier === innloggetBruker)) return false;
         }
-        const fritekst = ((item.tittel||'') + ' ' + typerFor(item).join(' ') + ' ' + (item.skuespillere||'') + ' ' + (item.regissor||'') + ' ' + (item.produksjonsland||'') + ' ' + (item.pakke_navn||'') + ' ' + (item.imdb_tittel||'') + ' ' + (item.utgave||'') + ' ' + (item.kommentar||'') + ' ' + (item.tittel_eng||'') + ' ' + (item.tittel_orig||'') + ' ' + (item.sjanger||'') + ' ' + (item.bladserie||'') + ' ' + (item.forfatter||'') + ' ' + (item.oversatt_av||'') + ' ' + (item.forlag||'') + ' ' + (item.eier||'')).toLowerCase();
-        return fritekst.includes(q);
+        const fritekst = ((item.tittel||'') + ' ' + (item.min_bladserie||'') + ' ' + (item.utgivelsesserie||'') + (item.nr ? ' #' + item.nr + ' nr ' + item.nr : '') + ' ' + typerFor(item).join(' ') + ' ' + (item.skuespillere||'') + ' ' + (item.regissor||'') + ' ' + (item.produksjonsland||'') + ' ' + (item.pakke_navn||'') + ' ' + (item.imdb_tittel||'') + ' ' + (item.utgave||'') + ' ' + (item.kommentar||'') + ' ' + (item.tittel_eng||'') + ' ' + (item.tittel_orig||'') + ' ' + (item.sjanger||'') + ' ' + (item.bladserie||'') + ' ' + (item.forfatter||'') + ' ' + (item.oversatt_av||'') + ' ' + (item.forlag||'') + ' ' + (item.eier||'')).toLowerCase();
+        return sokTreff(fritekst, q);
       });
 
       // 📝 Ønskeliste for tegneserier: numre du mangler i hentede serielister («📋 Hele serien») kommer med,
@@ -8011,6 +8042,7 @@ Onkel Skrue: Gullgruven" class="w-full bg-slate-900 border border-slate-800 roun
       const erTegneVisning = aktivKategori === 'tegneserie';
       ['serieForanValg'].forEach(idn => { const el = document.getElementById(idn); el.classList.toggle('hidden', !erTegneVisning); el.classList.toggle('flex', erTegneVisning); });
       document.getElementById('helSerieKnapp').classList.toggle('hidden', !erTegneVisning);
+      document.getElementById('sokeFelt').placeholder = erTegneVisning ? '🔎 Søk i tittel, bladserie, Min bladserie, utgivelsesserie og nummer – f.eks. «pondus eliteserien 4»' : '🔎 Søk (tittel, sjanger, kommentar)...';
       document.getElementById('serieForanBoks').checked = serieForanTittel();
       filtrert.sort((a, b) => {
         if (sortFilt === 'nyeste') return b.id - a.id;
