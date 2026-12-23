@@ -4066,8 +4066,13 @@ Onkel Skrue: Gullgruven" class="w-full bg-slate-900 border border-slate-800 roun
         const erOnske = item && item.status === 'Har ikke';
         if (confirm(erOnske ? "Fjerne «" + (item.tittel || 'Uten tittel') + "» fra ønskelisten?" : "Er du sikker på at du vil slette dette objektet fra samlingen din? Ett eksemplar uten din personlige info blir liggende i fellesdatabasen.")) {
             database = database.filter(item => item.id !== id);
-            supabaseDb.from('samlerbase_data').delete().eq('id', id).then();
+            if (erOnske) skjulISerieliste([item]);   // ellers dukker nummeret opp igjen som «mangler» fra serielisten
             utforSok();
+            const { error } = await supabaseDb.from('samlerbase_data').delete().eq('id', id);
+            if (error) {
+                database.unshift(item); utforSok();
+                alert("🚨 Kunne ikke slette «" + (item.tittel || '') + "»: " + supabaseFeil(error));
+            }
         }
     }
     
@@ -4320,9 +4325,21 @@ Onkel Skrue: Gullgruven" class="w-full bg-slate-900 border border-slate-800 roun
         }
         skjulLaster();
         const sett = new Set(ider); database = database.filter(i => !sett.has(i.id));
+        skjulISerieliste(onsker);
         const liste = hentSerielister()[nokkel];
         if (liste) visHelSerie(nokkel, liste);
         utforSok();
+    }
+    // Når et ønske fjernes, skjules nummeret også i serielisten – ellers kommer det tilbake som et manglende nummer
+    function skjulISerieliste(rader) {
+        const alle = hentSerielister(); const endret = {};
+        rader.filter(i => i && i.kategori === 'tegneserie' && nrNorm(i.nr)).forEach(i => {
+            const k = serieNokkel(i.bladserie), liste = alle[k];
+            if (!liste) return;
+            liste.skjult = [...new Set([...(liste.skjult || []), nrNorm(i.nr)])];
+            endret[k] = liste;
+        });
+        Object.entries(endret).forEach(([k, l]) => lagreSerieliste(k, l));
     }
     // ✖ Skjuler et manglende nummer fra ønskelisten (du vil ikke ha det). Kan vises igjen i «Hele serien».
     function skjulManglende(bladserie, nr) {
