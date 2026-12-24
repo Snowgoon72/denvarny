@@ -4160,10 +4160,19 @@ Onkel Skrue: Gullgruven" class="w-full bg-slate-900 border border-slate-800 roun
         return navn;
     }
     // Manglende numre i en serie: alt i listen som du ikke har registrert (uansett status)
+    // GCD-navn som «Tommy og Tigern julehefte [Tommy & Tigern julehefte]» → «Tommy og Tigern julehefte»
+    const rensGcdNavn = t => String(t || '').replace(/\s*\[[^\]]*\]/g, '').trim();
+    // Alle navnene en serieliste kan være lagret under (nøkkelen, bladserien den ble koblet til, GCD-navnet)
+    function listeNokler(nokkel, liste) {
+        return new Set([nokkel, serieNokkel(liste && liste.bladserie), serieNokkel(rensGcdNavn(liste && liste.navn)), serieNokkel(liste && liste.navn)].filter(Boolean));
+    }
+    // Bladserien manglende numre i listen lagres som: den du har i samlingen, ellers den listen ble koblet til, ellers GCD-navnet
+    function listeBladserie(nokkel, liste) { return mineBladserier()[nokkel] || (liste && liste.bladserie) || rensGcdNavn(liste && liste.navn); }
     function manglerISerie(nokkel, utenSkjulte) {
         const liste = hentSerielister()[nokkel];
         if (!liste) return [];
-        const har = new Set(database.filter(i => i.eier === innloggetBruker && i.kategori === 'tegneserie' && serieNokkel(i.bladserie) === nokkel).map(i => nrNorm(i.nr)));
+        const nokler = listeNokler(nokkel, liste);
+        const har = new Set(database.filter(i => i.eier === innloggetBruker && i.kategori === 'tegneserie' && nokler.has(serieNokkel(i.bladserie))).map(i => nrNorm(i.nr)));
         const skjult = new Set(utenSkjulte ? (liste.skjult || []) : []);
         return liste.utgaver.filter(u => !har.has(nrNorm(u.nr)) && !skjult.has(nrNorm(u.nr)));
     }
@@ -4188,9 +4197,10 @@ Onkel Skrue: Gullgruven" class="w-full bg-slate-900 border border-slate-800 roun
             return (Object.entries(t).sort((a, b) => b[1] - a[1])[0] || [''])[0];
         };
         nokler.forEach(k => { const utg = ''; manglerISerie(k, true).forEach(u => {   // underserien (figur) varierer fra nummer til nummer – gjettes ikke
-            const bl = navn[k] || lister[k].bladserie || lister[k].navn;
+            // Har du blader med GCD-navnet (f.eks. etter at bladserien fikk nytt navn), brukes det
+            const bl = navn[serieNokkel(rensGcdNavn(lister[k].navn))] || navn[k] || lister[k].bladserie || rensGcdNavn(lister[k].navn);
             if (sok && !sokTreff([u.tittel, bl, minBladserieFor(bl), utg, '#' + u.nr, 'nr ' + u.nr].join(' ').toLowerCase(), sok.toLowerCase())) return;
-            ut.push({ _mangler: true, id: -(++n), kategori: 'tegneserie', eier: innloggetBruker, bladserie: navn[k] || lister[k].bladserie || lister[k].navn, min_bladserie: minBladserieFor(navn[k] || lister[k].bladserie || lister[k].navn), utgivelsesserie: utg, nr: u.nr, aar: u.aar || '', tittel: u.tittel || '', opplag: (u.opplag || []).join(', '), status: 'Mangler' });
+            ut.push({ _mangler: true, _liste: k, id: -(++n), kategori: 'tegneserie', eier: innloggetBruker, bladserie: bl, min_bladserie: minBladserieFor(bl), utgivelsesserie: utg, nr: u.nr, aar: u.aar || '', tittel: u.tittel || '', opplag: (u.opplag || []).join(', '), status: 'Mangler' });
         }); });
         return ut;
     }
@@ -4206,7 +4216,7 @@ Onkel Skrue: Gullgruven" class="w-full bg-slate-900 border border-slate-800 roun
             '<div class="flex gap-1.5 shrink-0">' +
               '<button onclick="manglerTilOnskeliste(' + jsArg(item.bladserie) + ', ' + jsArg(item.nr) + ', ' + jsArg(item.tittel || '') + ', ' + jsArg(item.utgivelsesserie || '') + ')" class="text-sky-300 text-xs px-2.5 py-1.5 border border-slate-700 rounded hover:bg-slate-900 font-bold" title="Lagre nummeret som en egen rad i ønskelisten">💾 Lagre</button>' +
               '<button onclick="registrerManglende(' + jsArg(item.bladserie) + ', ' + jsArg(item.nr) + ', ' + jsArg(item.tittel || '') + ', ' + jsArg(item.utgivelsesserie || '') + ')" class="text-emerald-300 text-xs px-2.5 py-1.5 border border-slate-700 rounded hover:bg-slate-900 font-bold">➕ Registrer</button>' +
-              '<button onclick="skjulManglende(' + jsArg(item.bladserie) + ', ' + jsArg(item.nr) + ')" title="Fjern fra ønskelisten (du vil ikke ha dette nummeret)" class="text-slate-500 hover:text-rose-400 text-xs px-2.5 py-1.5 border border-slate-700 rounded hover:bg-slate-900">✖ Fjern</button>' +
+              '<button onclick="skjulManglende(' + jsArg(item.bladserie) + ', ' + jsArg(item.nr) + ', ' + jsArg(item._liste || '') + ')" title="Fjern fra ønskelisten (du vil ikke ha dette nummeret)" class="text-slate-500 hover:text-rose-400 text-xs px-2.5 py-1.5 border border-slate-700 rounded hover:bg-slate-900">✖ Fjern</button>' +
             '</div>';
         return rad;
     }
@@ -4328,7 +4338,7 @@ Onkel Skrue: Gullgruven" class="w-full bg-slate-900 border border-slate-800 roun
     // Fra «📋 Hele serien»: alle numrene du mangler i serien
     async function alleTilOnskeliste(nokkel) {
         const liste = hentSerielister()[nokkel]; if (!liste) return;
-        const spokelser = manglendeElementer([], '', '', true).filter(g => serieNokkel(g.bladserie) === nokkel);
+        const spokelser = manglendeElementer([], '', '', true).filter(g => g._liste === nokkel);
         const navn = spokelser.length ? spokelser[0].bladserie : (mineBladserier()[nokkel] || liste.bladserie || liste.navn);
         if (await lagreManglendeSomOnsker(spokelser, "Legge alle " + spokelser.length + " numrene du mangler i «" + navn + "» i ønskelisten?")) visHelSerie(nokkel, liste);
     }
@@ -4340,7 +4350,8 @@ Onkel Skrue: Gullgruven" class="w-full bg-slate-900 border border-slate-800 roun
     }
     // 🗑️ Fjerner alle ønsker (status «Har ikke») i bladserien
     async function fjernSeriensOnsker(nokkel) {
-        const onsker = database.filter(i => i.eier === innloggetBruker && i.kategori === 'tegneserie' && i.status === 'Har ikke' && !erBoks(i) && serieNokkel(i.bladserie) === nokkel);
+        const nokler = listeNokler(nokkel, hentSerielister()[nokkel]);
+        const onsker = database.filter(i => i.eier === innloggetBruker && i.kategori === 'tegneserie' && i.status === 'Har ikke' && !erBoks(i) && nokler.has(serieNokkel(i.bladserie)));
         if (!onsker.length) return;
         if (!confirm("Fjerne alle " + onsker.length + " ønskene i «" + (onsker[0].bladserie || '') + "» fra ønskelisten?\n\nDet du eier blir ikke berørt.")) return;
         const ider = onsker.map(i => i.id);
@@ -4360,7 +4371,9 @@ Onkel Skrue: Gullgruven" class="w-full bg-slate-900 border border-slate-800 roun
     function skjulISerieliste(rader) {
         const alle = hentSerielister(); const endret = {};
         rader.filter(i => i && i.kategori === 'tegneserie' && nrNorm(i.nr)).forEach(i => {
-            const k = serieNokkel(i.bladserie), liste = alle[k];
+            const ik = serieNokkel(i.bladserie);
+            const k = alle[ik] ? ik : Object.keys(alle).find(n => listeNokler(n, alle[n]).has(ik));
+            const liste = k && alle[k];
             if (!liste) return;
             liste.skjult = [...new Set([...(liste.skjult || []), nrNorm(i.nr)])];
             endret[k] = liste;
@@ -4368,8 +4381,8 @@ Onkel Skrue: Gullgruven" class="w-full bg-slate-900 border border-slate-800 roun
         Object.entries(endret).forEach(([k, l]) => lagreSerieliste(k, l));
     }
     // ✖ Skjuler et manglende nummer fra ønskelisten (du vil ikke ha det). Kan vises igjen i «Hele serien».
-    function skjulManglende(bladserie, nr) {
-        const k = serieNokkel(bladserie), alle = hentSerielister(), liste = alle[k];
+    function skjulManglende(bladserie, nr, listeNokkel) {
+        const alle = hentSerielister(), k = listeNokkel && alle[listeNokkel] ? listeNokkel : serieNokkel(bladserie), liste = alle[k];
         if (!liste) return;
         liste.skjult = [...new Set([...(liste.skjult || []), nrNorm(nr)])];
         lagreSerieliste(k, liste);
@@ -4403,7 +4416,7 @@ Onkel Skrue: Gullgruven" class="w-full bg-slate-900 border border-slate-800 roun
         inn.innerHTML = '<p class="text-xs text-slate-500 p-2">Henter alle numrene...</p>';
         const r = await fetch('/api/tegneserie', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ serieId: id }) }).then(x => x.json()).catch(() => null);
         if (!r || !r.funnet) { inn.innerHTML = '<p class="text-xs text-rose-300 p-2">Kunne ikke hente serien' + (r && r.gcd_feil ? ' (' + esc(r.gcd_feil) + ')' : '') + '. Prøv igjen om litt.</p>'; return; }
-        const nyttNavn = document.getElementById('helSerieKobling').value === '__ny' && serieNokkel(r.navn) === kob ? r.navn : mal.navn;
+        const nyttNavn = document.getElementById('helSerieKobling').value === '__ny' && serieNokkel(rensGcdNavn(r.navn)) === kob ? rensGcdNavn(r.navn) : mal.navn;
         const liste = { id: r.id, navn: r.navn, bladserie: nyttNavn, lenke: r.lenke, fra: r.fra, til: r.til, utgaver: r.utgaver, skjult: (hentSerielister()[kob] || {}).skjult || [], hentet: new Date().toISOString().slice(0, 10) };
         lagreSerieliste(kob, liste);
         visHelSerie(kob, liste);
@@ -4413,8 +4426,9 @@ Onkel Skrue: Gullgruven" class="w-full bg-slate-900 border border-slate-800 roun
         const mangler = manglerISerie(nokkel, true);
         const antSkjult = alleMangler.length - mangler.length;
         const har = liste.utgaver.length - alleMangler.length;
-        const navn = mineBladserier()[nokkel] || liste.bladserie || liste.navn;
-        const onsker = database.filter(i => i.eier === innloggetBruker && i.kategori === 'tegneserie' && i.status === 'Har ikke' && !erBoks(i) && serieNokkel(i.bladserie) === nokkel).length;
+        const navn = mineBladserier()[nokkel] || liste.bladserie || rensGcdNavn(liste.navn);
+        const lnokler = listeNokler(nokkel, liste);
+        const onsker = database.filter(i => i.eier === innloggetBruker && i.kategori === 'tegneserie' && i.status === 'Har ikke' && !erBoks(i) && lnokler.has(serieNokkel(i.bladserie))).length;
         document.getElementById('helSerieInnhold').innerHTML =
             '<div class="bg-sky-500/10 border border-sky-500/40 rounded-lg p-3 mb-2 text-xs text-sky-100">' +
               '<b>' + esc(liste.navn) + '</b> (' + esc(String(liste.fra || '?')) + '–' + esc(String(liste.til || '')) + ') · koblet til «' + esc(navn) + '»<br>' +
