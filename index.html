@@ -3812,10 +3812,16 @@ Onkel Skrue: Gullgruven" class="w-full bg-slate-900 border border-slate-800 roun
                 const nokler = x => [x.bladserie, x.min_bladserie, x.hovedserie].map(serieNokkel).filter(Boolean);
                 const mine = new Set(nokler(nytt)), tit0 = tittelNorm(nytt.tittel);
                 const medNr = kandidater.filter(i => nrNorm(i.nr) === nr);
+                // Ulike underserier (Donald Pocket / Skrue Pocket) blandes aldri, selv om de har samme Min bladserie eller hovedserie.
+                // Løst treff bare når underserien på den ene er navnet på gruppen til den andre (f.eks. «Donald Duck» skrevet som underserie).
+                // …og bare når det er ett mulig ønske (finnes både Donald Pocket #4 og Skrue Pocket #4, gjettes det ikke)
+                const entydig = liste => new Set(liste.map(i => serieNokkel(i.bladserie))).size === 1 ? liste[0] : null;
+                const ulikUnderserie = i => serie && serieNokkel(i.bladserie) && serieNokkel(i.bladserie) !== serie;
                 const t = (serie && medNr.find(i => serieNokkel(i.bladserie) === serie && utgOk(i)))
                     || (serie && medNr.find(i => serieNokkel(i.bladserie) === serie))
-                    || medNr.find(i => nokler(i).some(k => mine.has(k)))
-                    || (tit0 && medNr.find(i => tittelNorm(i.tittel) === tit0));
+                    || entydig(medNr.filter(i => { if (!ulikUnderserie(i)) return nokler(i).some(k => mine.has(k));
+                        const hans = new Set(nokler(i)); return hans.has(serie) || [nytt.min_bladserie, nytt.hovedserie].map(serieNokkel).includes(serieNokkel(i.bladserie)); }))
+                    || (tit0 && medNr.find(i => tittelNorm(i.tittel) === tit0 && !ulikUnderserie(i)));
                 if (t) return t;
             }
             const kode = String(nytt.strekkode || '').trim();
