@@ -60,10 +60,10 @@ const promptTegneserie = (bildeType) => `Du er en ekspert på tegneserier og teg
 Bildet viser ${SIDEBESKRIVELSE[bildeType] || SIDEBESKRIVELSE.forside} av en tegneserie.
 Returner ALLTID et JSON-objekt med disse feltene:
 - "tittel": tittelen slik den står på coveret (bare hvis det er forsiden), ellers "".
-- "bladserie": navnet på bladet/serien som utgis (underserien), f.eks. "Donald Pocket", "Skrue Pocket", "Donald Duck & Co", "Fantomet", "Tex Willer", "Asterix". Ellers "".
-- "hovedserie": hovedfiguren/tegneserien bladet hører til, f.eks. "Donald Duck" for Donald Pocket og Skrue Pocket, "Spider-Man" for Spider-Man-blader. Ofte det samme som bladserie (f.eks. "Pondus", "Fantomet"). Ellers "".
+- "bladserie": UTGIVELSESSERIEN – bladet/serien som har nummeret, f.eks. "Donald Pocket", "Donald Duck & Co", "Pocket serien", "Fantomet", "Tex Willer", "Asterix", "Pondus Eliteserien". Ellers "".
+- "hovedserie": hovedfiguren/tegneserien bladet hører til, f.eks. "Donald Duck" for Donald Pocket og Skrue Pocket, "Spider-Man" for Spider-Man-blader. Ofte det samme som bladserie (f.eks. "Pondus", "Fantomet"). For "Pocket serien" med Conan: "Conan". Ellers "".
 - "univers": universet/rettighetshaveren hvis det er tydelig, f.eks. "Disney", "Marvel", "DC". Ellers "".
-- "utgivelsesserie": navnet på utgivelsesserien/samleserien hvis bladet er del av en, f.eks. "Eliteserien", "Spesialalbum", "Klassikere", "Gullserien". Ikke det samme som bladserien. Ellers "".
+- "underserie": figuren/temaet dette nummeret handler om, slik det står på coveret, f.eks. "Onkel Skrue" i en Donald Pocket, "Conan" i Pocket serien. Ikke det samme som bladserie. Ellers "".
 - "nr": nummeret i serien, f.eks. "12" eller "12/1987" (bare nummeret hvis året står separat). Ellers "".
 - "aar": utgivelsesåret for DETTE bladet/boka (4 siffer), ellers "".
 - "opplag": opplag hvis det står, f.eks. "1. opplag", "2. opplag 1991".
@@ -90,6 +90,7 @@ Returner ALLTID et JSON-objekt med disse feltene:
 - "forfatter": hvis én og samme person har skrevet alt, f.eks. "Carl Barks", ellers "".
 - "bladserie": navnet på bladet/serien som utgis (f.eks. "Donald Pocket") hvis det står, ellers "".
 - "hovedserie": hovedfiguren/tegneserien (f.eks. "Donald Duck") hvis det er tydelig, ellers "".
+- "underserie": figuren/temaet på coveret (f.eks. "Onkel Skrue") hvis det er tydelig, ellers "".
 - "univers": f.eks. "Disney", "Marvel", "DC" hvis det er tydelig, ellers "".
 - "nr": nummeret hvis det står, ellers "".
 VIKTIG: Ikke gjett. Ta bare med det som faktisk står på bildet.`;
