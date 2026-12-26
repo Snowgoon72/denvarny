@@ -355,12 +355,14 @@ function gcdFormat(serie, sider) {
     // «21 x 28,5cm» / «130 x 185 mm» → største mål i cm
     const tall = (somTekst(serie.dimensions).replace(/,/g, '.').match(/\d+(?:\.\d+)?/g) || []).map(Number).filter(n => n > 0);
     let mal = tall.length ? Math.max(...tall.slice(0, 2)) : 0;
-    if (mal > 60) mal = mal / 10;   // mm
+    if (/"|”|″|inch|\bin\b/i.test(somTekst(serie.dimensions))) mal = mal * 2.54;   // amerikanske mål i tommer (8.5" x 11")
+    else if (mal > 60) mal = mal / 10;   // mm
     const liten = mal && mal <= 20;
     if (/hard|innbundet|indbundet|inbunden|gebunden|cartonn/.test(bind)) return liten ? 'Hardcover (HC)' : 'Seriealbum (innbundet)';
     if (/pocket|lomme/.test(bind + ' ' + navn) || (liten && sider >= 100)) return 'Pocket';
     if (/stift|stapl|saddle|hæftet|häftad/.test(bind)) return 'Hefte';
-    if (/softcover|paperback|limbund|heftet|tpb|trade/.test(bind)) return liten ? 'Pocket' : (mal >= 26 ? 'Album' : 'Trade Paperback (TPB)');
+    if (/trade paperback|\btpb\b/.test(bind)) return liten ? 'Pocket' : 'Trade Paperback (TPB)';
+    if (/softcover|paperback|squarebound|limbund|heftet|trade/.test(bind)) return liten ? 'Pocket' : (mal >= 26 ? 'Album' : 'Trade Paperback (TPB)');
     return '';
 }
 // Forsidebilde fra GCD (ca. 400 px bredt) – bare ekte skann, ikke «mangler bilde»-plassholdere
