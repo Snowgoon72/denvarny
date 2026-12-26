@@ -198,8 +198,42 @@ function gcdHeaders() {
 }
 const gcd = url => hentJson(url.includes('format=json') ? url : url + (url.includes('?') ? '&' : '?') + 'format=json', gcdHeaders());
 
+// Bøker/album uten nummer («The Essential Calvin and Hobbes»): GCD har dem som egne serier der nummeret er tomt
+// (beskrivelse "" for førsteutgaven, "[49th Printing]" for senere opplag). Finn serien på navnet og ta riktig utgave.
+async function gcdUtenNummer(serie, aar) {
+    const rensNavn = t => String(t || '').replace(/\s*\[[^\]]*\]/g, '').replace(/\s*\(\d{4}\s+series\)\s*$/i, '').toLowerCase().replace(/&/g, 'and').replace(/^the\s+/, '').replace(/[^a-z0-9æøå]/g, '');
+    const navn = encodeURIComponent(String(serie).replace(/^the\s+/i, '')).replace(/%2F/g, '/');
+    const d = await gcd(`https://www.comics.org/api/series/name/${navn}/`);
+    const liste = d ? (Array.isArray(d) ? d : (d.results || [])) : [];
+    const eksakte = liste.filter(sr => rensNavn(sr.name) === rensNavn(serie));
+    if (!eksakte.length) return null;
+    // Norsk først, så eldste
+    eksakte.sort((a, b) => (String(b.country || '').toLowerCase() === 'no') - (String(a.country || '').toLowerCase() === 'no') || (a.year_began || 9999) - (b.year_began || 9999));
+    for (const sr of eksakte.slice(0, 3)) {
+        const besk = Array.isArray(sr.issue_descriptors) ? sr.issue_descriptors.map(somTekst) : [];
+        const ider = Array.isArray(sr.active_issues) ? sr.active_issues : [];
+        if (!ider.length || besk.length !== ider.length) continue;
+        // Bare serier der numrene mangler (ettbindsverk) – ellers trengs et nummer
+        const utenNr = besk.map((b, i) => ({ b, i })).filter(x => !x.b || /^\s*\[[^\]]*\]\s*$/.test(x.b));
+        if (!utenNr.length) continue;
+        let valgt = utenNr[0];
+        if (aar && utenNr.length > 1) {
+            const utgaver = await Promise.all(utenNr.slice(0, 6).map(x => gcd(ider[x.i])));
+            const k = utgaver.findIndex(u => u && fireSiffer(u.key_date || u.publication_date || u.on_sale_date) === String(aar));
+            if (k >= 0) return { utgave: utgaver[k], beskrivelse: utenNr[k].b };
+        }
+        return { utgave: ider[valgt.i], beskrivelse: valgt.b };
+    }
+    return null;
+}
+
 async function gcdFraSerie(serie, nr, aar) {
-    if (!serie || !nr) return null;
+    if (!serie) return null;
+    if (!nr) {
+        const funn = await gcdUtenNummer(serie, aar);
+        if (!funn) return null;
+        return gcdUtgaveTilInfo(funn.utgave, funn.beskrivelse, '');
+    }
     const navn = encodeURIComponent(serie).replace(/%2F/g, '/');
     const forsok = [];
     if (aar) forsok.push(`https://www.comics.org/api/series/name/${navn}/issue/${encodeURIComponent(nr)}/year/${aar}/`);
@@ -230,19 +264,27 @@ async function gcdFraSerie(serie, nr, aar) {
         if (utgave) break;
     }
     if (!utgave) return null;
+    return gcdUtgaveTilInfo(utgave, somTekst(utgave.descriptor || ''), nr);
+}
+
+// Gjør et GCD-nummer (objekt eller api-url) om til appens felt
+async function gcdUtgaveTilInfo(utgave, beskrivelse, nr) {
     // «184 - Donald Duck Med luft under vingene [1. opplag]» → tittel og opplag
-    const beskrivelse = somTekst(utgave.descriptor || '');
     if (typeof utgave === 'string') utgave = await gcd(utgave);
     else if (utgave.api_url && !utgave.story_set) utgave = (await gcd(utgave.api_url)) || utgave;
     if (!utgave) return null;
 
     const ut = { kilde: 'Grand Comics Database' };
-    ut.nr = somTekst(utgave.number) || String(nr);
-    const bm = (beskrivelse || somTekst(utgave.descriptor || '')).match(/^\s*[^-]+?\s+-\s+(.+?)\s*(?:\[(.+?)\])?\s*$/);
+    const nummer = somTekst(utgave.number);
+    ut.nr = /^\[?nn\]?$/i.test(nummer) ? '' : (nummer || String(nr || ''));
+    const besk = beskrivelse || somTekst(utgave.descriptor || '');
+    const bm = besk.match(/^\s*[^-]+?\s+-\s+(.+?)\s*(?:\[(.+?)\])?\s*$/);
     if (bm) {
         if (bm[1]) ut.tittel = bm[1].trim();
         if (bm[2] && /opplag|utgave|print|uppl/i.test(bm[2])) ut.opplag = bm[2].replace(/\s+bc\s+[\d ]+$/i, '').trim();
     }
+    const bare = besk.match(/^\s*\[([^\]]+)\]\s*$/);   // «[49th Printing]»
+    if (bare && /opplag|utgave|print|uppl/i.test(bare[1])) ut.opplag = bare[1].trim();
     ut.aar = fireSiffer(utgave.key_date || utgave.publication_date || utgave.on_sale_date);
     const sider = parseInt(utgave.page_count, 10);
     if (sider > 0) ut.antall_sider = String(sider);
@@ -398,6 +440,12 @@ export default async function handler(req, res) {
             const perNr = new Map();
             besk.forEach((b, i) => {
                 // «184 - Donald Duck Med luft under vingene [1. opplag]»
+                if (!String(b).trim() || /^\s*\[[^\]]*\]\s*$/.test(String(b))) {   // bok uten nummer: "" eller «[49th Printing]»
+                    const opp = (String(b).match(/\[([^\]]+)\]/) || [])[1] || '';
+                    if (!perNr.has('')) perNr.set('', { nr: '', tittel: '', opplag: [], gid: ider[i] || '' });
+                    if (opp && !perNr.get('').opplag.includes(opp)) perNr.get('').opplag.push(opp);
+                    return;
+                }
                 const m = String(b).match(/^\s*([^\s\-–]+(?:\s*\/\s*\d+)?)\s*(?:[-–]\s*(.*?))?\s*(?:\[(.+?)\])?\s*$/);
                 if (!m) return;
                 const nrT = m[1].replace(/[\[\]]/g, '').trim(), tit = (m[2] || '').trim(), opp = (m[3] || '').trim();   // «[2]» = samme nummer uten trykt nummer
@@ -414,10 +462,11 @@ export default async function handler(req, res) {
         // Søk på cover-tittel (album, bøker): bare NB, og bare treff som er en bok – ikke en bladårgang
         if (tittel) {
             const ren = String(tittel).replace(/["#]/g, ' ').replace(/\s+/g, ' ').trim();
-            const nb = ren.length > 2 ? await nbFraTittel(ren) : null;
-            if (!nb || nb._tidsskrift) return res.status(200).json({ funnet: false, kilder: [] });
-            delete nb._tidsskrift;
-            return res.status(200).json(slaaSammen(nb, null));
+            const [nb0, g] = ren.length > 2 ? await Promise.all([nbFraTittel(ren), gcdUtenNummer(ren, fireSiffer(aar)).then(f => f ? gcdUtgaveTilInfo(f.utgave, f.beskrivelse, '') : null)]) : [null, null];
+            const nb = nb0 && !nb0._tidsskrift ? nb0 : null;
+            if (nb) delete nb._tidsskrift;
+            if (!nb && !g) return res.status(200).json({ funnet: false, kilder: [], gcd_feil: sisteFeil['www.comics.org'] || undefined });
+            return res.status(200).json(slaaSammen(nb, g));   // NB først for norske bøker, GCD fyller hull (format, forside, historier)
         }
         if (sokeord) {
             let ren = String(sokeord).replace(/["#]/g, ' ').replace(/\s+/g, ' ').trim();
