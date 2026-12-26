@@ -277,6 +277,8 @@ async function gcdFraSerie(serie, nr, aar) {
     if (forsteFeature) ut.underserie = forsteFeature;
     const pris = gcdPris(utgave.price);
     if (pris) ut.cover_pris = pris;
+    const forside = gcdForside(utgave);
+    if (forside) ut.forside_url = forside;
 
     // Serie: navn, land, språk, forlag
     const serieUrl = typeof utgave.series === 'string' ? utgave.series : (utgave.series && utgave.series.api_url);
@@ -319,6 +321,11 @@ function gcdFormat(serie, sider) {
     if (/softcover|paperback|limbund|heftet|tpb|trade/.test(bind)) return liten ? 'Pocket' : (mal >= 26 ? 'Album' : 'Trade Paperback (TPB)');
     return '';
 }
+// Forsidebilde fra GCD (ca. 400 px bredt) – bare ekte skann, ikke «mangler bilde»-plassholdere
+function gcdForside(utgave) {
+    const u = somTekst(utgave && utgave.cover);
+    return /^https:\/\/files\d*\.comics\.org\//.test(u) && !/nocover|no_cover|placeholder/i.test(u) ? u : '';
+}
 // «44,50 NOK» → 44.5 (bare norske kroner)
 function gcdPris(pris) {
     const m = somTekst(pris).match(/(\d+(?:[.,]\d+)?)\s*(?:NOK|kr)\b/i);
@@ -338,7 +345,7 @@ function slaaSammen(...treff) {
 
 export default async function handler(req, res) {
     if (req.method !== 'POST') return res.status(405).json({ error: 'Kun POST er tillatt' });
-    const { strekkode, sokeord, nr, aar, tittel, serieSok, serieId } = req.body || {};
+    const { strekkode, sokeord, nr, aar, tittel, serieSok, serieId, forsideId } = req.body || {};
 
     Object.keys(sisteFeil).forEach(k => delete sisteFeil[k]);
     try {
@@ -375,18 +382,28 @@ export default async function handler(req, res) {
             return res.status(200).json({ funnet: kandidater.length > 0, kandidater: kandidater.slice(0, 40) });
         }
         // Hele serien: alle nummer i én serie (fra GCD sin liste over utgaver)
+        // Forsidebilde for ett GCD-nummer (brukes av ønskelisten og «Hele serien»)
+        if (forsideId) {
+            const id = String(forsideId).replace(/\D/g, '');
+            const ut = id ? await gcd(`https://www.comics.org/api/issue/${id}/`) : null;
+            res.setHeader('Cache-Control', 's-maxage=604800, stale-while-revalidate=86400');
+            return res.status(200).json({ id, forside: ut ? gcdForside(ut) : '', gcd_feil: ut ? undefined : (sisteFeil['www.comics.org'] || 'ikke funnet') });
+        }
         if (serieId) {
             const sr = await gcd(`https://www.comics.org/api/series/${encodeURIComponent(String(serieId).replace(/\D/g, ''))}/`);
             if (!sr) return res.status(200).json({ funnet: false, gcd_feil: sisteFeil['www.comics.org'] || 'ikke funnet' });
             const besk = Array.isArray(sr.issue_descriptors) ? sr.issue_descriptors : [];
+            // active_issues står i samme rekkefølge som issue_descriptors → GCD-id per nummer (for forsidebilder)
+            const ider = Array.isArray(sr.active_issues) && sr.active_issues.length === besk.length ? sr.active_issues.map(u => (String(u).match(/\/issue\/(\d+)/) || [])[1] || '') : [];
             const perNr = new Map();
-            besk.forEach(b => {
+            besk.forEach((b, i) => {
                 // «184 - Donald Duck Med luft under vingene [1. opplag]»
                 const m = String(b).match(/^\s*([^\s\-–]+(?:\s*\/\s*\d+)?)\s*(?:[-–]\s*(.*?))?\s*(?:\[(.+?)\])?\s*$/);
                 if (!m) return;
                 const nrT = m[1].replace(/[\[\]]/g, '').trim(), tit = (m[2] || '').trim(), opp = (m[3] || '').trim();   // «[2]» = samme nummer uten trykt nummer
-                if (!perNr.has(nrT)) perNr.set(nrT, { nr: nrT, tittel: tit, opplag: [] });
+                if (!perNr.has(nrT)) perNr.set(nrT, { nr: nrT, tittel: tit, opplag: [], gid: ider[i] || '' });
                 const e = perNr.get(nrT);
+                if (!e.gid && ider[i]) e.gid = ider[i];
                 if (!e.tittel && tit) e.tittel = tit;
                 if (opp && !e.opplag.includes(opp)) e.opplag.push(opp);
             });

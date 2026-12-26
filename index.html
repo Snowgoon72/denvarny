@@ -375,7 +375,8 @@
                 <span id="endreKapittelResultat" class="text-[10px] text-violet-300 mt-1 max-w-[7rem] text-center"></span>
             </div>
             <div class="flex flex-col items-center hidden" id="endreImdbBildeBoks">
-                <span class="text-[10px] text-slate-500 uppercase font-bold mb-1 tracking-wider">IMDb</span>
+                <input type="hidden" id="endreImdbBilde">
+                <span id="endreImdbBildeEtikett" class="text-[10px] text-slate-500 uppercase font-bold mb-1 tracking-wider">IMDb</span>
                 <a id="endreImdbBildeLenke" href="#" target="_blank"><img id="endreImdbBildeTag" src="" class="w-24 h-32 object-cover rounded-lg border-2 border-slate-700 shadow-xl" /></a>
             </div>
         </div>
@@ -832,7 +833,7 @@ Onkel Skrue: Gullgruven" class="w-full bg-slate-900 border border-slate-700 roun
   <div id="itemTegneFelter" class="hidden">
     <input id="itemTittel"><input id="itemBladserie"><input id="itemNummer"><input id="itemAar"><input id="itemStrekkode">
     <input id="itemForfatter"><input id="itemOversattAv"><input id="itemForlag"><input id="itemOpplag"><input id="itemSpraak"><input id="itemLand"><input id="itemAntallSider">
-    <input id="itemCoverPris"><input id="itemUtgivelsesserie"><input id="itemTegneserieFormat"><textarea id="itemKapitler"></textarea>
+    <input id="itemCoverPris"><input id="itemUtgivelsesserie"><input id="itemTegneserieFormat"><textarea id="itemKapitler"></textarea><input id="itemImdbBilde">
   </div>
 
   <!-- ADMIN: FELLESDATABASEN -->
@@ -1081,6 +1082,7 @@ Onkel Skrue: Gullgruven" class="w-full bg-slate-950 border border-slate-700 roun
           <h3 class="font-bold text-white mb-2">6. Utforming / Format</h3>
           <div>
              <label class="block text-xs font-bold text-slate-400 uppercase mb-1">Hovedtype</label>
+             <input type="hidden" id="wizImdbBilde">
              <select id="wizFormat" onchange="this.dataset.ai='';oppdaterPlassFelt('wiz')" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white focus:border-indigo-500 outline-none">
                 <!-- Fylles med JS avhengig av kategori -->
              </select>
@@ -2321,6 +2323,12 @@ Onkel Skrue: Gullgruven" class="w-full bg-slate-900 border border-slate-800 roun
             }
         }
         if (data.cover_pris) sett(prefiks + 'CoverPris', data.cover_pris, 'Cover-pris');
+        // 🖼️ Forsidebilde fra GCD – vises når du ikke har tatt eget bilde (ditt eget går alltid foran)
+        if (data.forside_url) {
+            const id = prefiks + 'ImdbBilde';
+            const el = document.getElementById(id);
+            if (el && !String(el.value || '').trim()) { el.value = data.forside_url; funnet.push('Forsidebilde fra GCD'); }
+        }
         if (Array.isArray(data.kapitler) && data.kapitler.length) {
             const el = document.getElementById(prefiks + 'Kapitler');
             const tekst = data.kapitler.map(k => String(k).trim()).filter(Boolean).join('\n');
@@ -2412,12 +2420,14 @@ Onkel Skrue: Gullgruven" class="w-full bg-slate-900 border border-slate-800 roun
         const etiketter = [['bladserie', 'Utgivelsesserie', 'Bladserie'], ['tittel', 'Tittel', 'Tittel'], ['nr', 'Nr', 'Nummer'], ['aar', 'År', 'Aar'],
             ['forfatter', 'Skrevet av', 'Forfatter'], ['oversatt_av', 'Oversatt av', 'OversattAv'], ['forlag', 'Forlag', 'Forlag'],
             ['opplag', 'Opplag', 'Opplag'], ['spraak', 'Språk', 'Spraak'], ['land', 'Land', 'Land'], ['antall_sider', 'Sider', prefiks === 'wiz' ? 'Sider' : 'AntallSider'],
-            ['underserie', 'Underserie', 'Utgivelsesserie'], ['format', 'Format', prefiks === 'wiz' ? '' : 'TegneserieFormat'], ['cover_pris', 'Cover-pris', 'CoverPris']];
+            ['underserie', 'Underserie', 'Utgivelsesserie'], ['format', 'Format', prefiks === 'wiz' ? '' : 'TegneserieFormat'], ['cover_pris', 'Cover-pris', 'CoverPris'],
+            ['forside_url', 'Forsidebilde', 'ImdbBilde']];
         const linjer = [];
         etiketter.forEach(([k, navn, suf]) => {
             let v = info[k]; if (Array.isArray(v)) v = v.join(', ');
             v = v == null ? '' : String(v).trim(); if (!v) return;
-            const harFra = k === 'tittel' ? '' : k === 'format' && prefiks === 'wiz' ? tegneSokVerdi('wizFormat') : tegneSokVerdi(prefiks + suf);
+            if (k === 'forside_url') v = 'fra GCD';
+            const harFra = k === 'tittel' ? '' : k === 'format' && prefiks === 'wiz' ? tegneSokVerdi('wizFormat') : k === 'forside_url' ? (tegneSokVerdi(prefiks + 'ImdbBilde') && 'fra GCD') : tegneSokVerdi(prefiks + suf);
             const merke = !harFra ? '+ ' : (harFra.toLowerCase() === v.toLowerCase() ? '✓ ' : '• ');
             linjer.push(merke + navn + ': ' + v + (merke === '• ' ? '  (beholder «' + harFra + '»)' : ''));
         });
@@ -2497,7 +2507,7 @@ Onkel Skrue: Gullgruven" class="w-full bg-slate-900 border border-slate-800 roun
     function hovedBilde(item) {
         const b = bildeKilder(item);
         if (b.cover) return { url: b.cover, kilde: 'Cover' };
-        if (b.imdb) return { url: b.imdb, kilde: 'IMDb' };
+        if (b.imdb) return { url: b.imdb, kilde: item.kategori === 'tegneserie' ? 'GCD' : 'IMDb' };
         return { url: '', kilde: '' };
     }
 
@@ -4071,6 +4081,7 @@ Onkel Skrue: Gullgruven" class="w-full bg-slate-900 border border-slate-800 roun
         nyttElement.verdi = document.getElementById('feltVerdiTegne').value;
         TEGNESERIE_INFOFELT.forEach(([kol, suf]) => { nyttElement[kol] = document.getElementById('felt' + suf).value.trim(); });
         if (nyttElement.kategori === 'tegneserie') fyllHierarki(nyttElement);
+        if (nyttElement.kategori === 'tegneserie') nyttElement.imdb_bilde = document.getElementById('feltImdbBilde').value.trim() || null;   // forside fra GCD
         nyttElement.ekstra_bilde = document.getElementById('feltEkstraBilde').value || '';
         nyttElement.kapittel_bilde = document.getElementById('feltKapittelBilde').value || '';
         nyttElement.bidratt_av = leggTilBidragsyter(bidragFraTreff, innloggetBruker);
@@ -4244,28 +4255,79 @@ Onkel Skrue: Gullgruven" class="w-full bg-slate-900 border border-slate-800 roun
             // Har du blader med GCD-navnet (f.eks. etter at bladserien fikk nytt navn), brukes det
             const bl = navn[serieNokkel(rensGcdNavn(lister[k].navn))] || navn[k] || lister[k].bladserie || rensGcdNavn(lister[k].navn);
             if (sok && !sokTreff([u.tittel, bl, minBladserieFor(bl), utg, '#' + u.nr, 'nr ' + u.nr].join(' ').toLowerCase(), sok.toLowerCase())) return;
-            ut.push({ _mangler: true, _liste: k, id: -(++n), kategori: 'tegneserie', eier: innloggetBruker, bladserie: bl, min_bladserie: minBladserieFor(bl), utgivelsesserie: utg, nr: u.nr, aar: u.aar || '', tittel: u.tittel || '', opplag: (u.opplag || []).join(', '), status: 'Mangler' });
+            ut.push({ _mangler: true, _liste: k, gid: u.gid || '', id: -(++n), kategori: 'tegneserie', eier: innloggetBruker, bladserie: bl, min_bladserie: minBladserieFor(bl), utgivelsesserie: utg, nr: u.nr, aar: u.aar || '', tittel: u.tittel || '', opplag: (u.opplag || []).join(', '), status: 'Mangler' });
         }); });
         return ut;
+    }
+    // 🖼️ FORSIDER FRA GCD: vises rett fra GCD (ingen kopi lagres). Hurtigbuffer per GCD-nummer på denne enheten.
+    function hentForsideBuffer() { try { return JSON.parse(localStorage.getItem('samler_gcd_forsider') || '{}') || {}; } catch (e) { return {}; } }
+    function gcdForsideFraBuffer(gid) { return gid ? hentForsideBuffer()[gid] : undefined; }
+    const forsideKo = []; let forsideAktive = 0;
+    function hentGcdForside(gid) {
+        return new Promise(ok => {
+            const kjent = gcdForsideFraBuffer(gid);
+            if (kjent !== undefined) return ok(kjent);
+            forsideKo.push({ gid, ok }); kjorForsideKo();
+        });
+    }
+    function kjorForsideKo() {
+        while (forsideAktive < 2 && forsideKo.length) {
+            const { gid, ok } = forsideKo.shift(); forsideAktive++;
+            fetch('/api/tegneserie', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ forsideId: gid }) })
+                .then(r => r.json()).then(d => {
+                    if (!d.gcd_feil) { const b = hentForsideBuffer(); b[gid] = d.forside || ''; try { localStorage.setItem('samler_gcd_forsider', JSON.stringify(b)); } catch (e) {} }
+                    ok(d.forside || '');
+                }).catch(() => ok('')).finally(() => { forsideAktive--; setTimeout(kjorForsideKo, 150); });
+        }
+    }
+    // Bilder med data-gid hentes når de kommer til syne
+    const forsideObservator = ('IntersectionObserver' in window) ? new IntersectionObserver(oppf => oppf.forEach(o => {
+        if (!o.isIntersecting) return; forsideObservator.unobserve(o.target); lastForsideInn(o.target);
+    }), { rootMargin: '200px' }) : null;
+    function lastForsideInn(el) {
+        const gid = el.dataset.gid; if (!gid) return;
+        hentGcdForside(gid).then(url => {
+            if (!url) { el.dataset.ingen = '1'; return; }
+            el.innerHTML = '<img src="' + esc(url) + '" loading="lazy" referrerpolicy="no-referrer" alt="" class="w-full h-full object-cover rounded">';
+            el.classList.remove('border-dashed');
+        });
+    }
+    function observerForsider(rot) { (rot || document).querySelectorAll('[data-gid]:not([data-sett])').forEach(el => { el.dataset.sett = '1'; forsideObservator ? forsideObservator.observe(el) : lastForsideInn(el); }); }
+    // Lister hentet før v098 mangler GCD-id per nummer: hent dem i bakgrunnen én gang, så forsidene kan vises
+    const oppgraderte = new Set();
+    function oppgraderSerieliste(nokkel, liste) {
+        if (!liste || liste.kilde === 'bilde' || !/^\d+$/.test(String(liste.id || '')) || oppgraderte.has(nokkel) || (liste.utgaver || []).some(u => u.gid)) return;
+        oppgraderte.add(nokkel);
+        fetch('/api/tegneserie', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ serieId: liste.id }) })
+            .then(r => r.json()).then(d => {
+                if (!d || !d.funnet || !Array.isArray(d.utgaver)) return;
+                const gid = new Map(d.utgaver.map(u => [nrNorm(u.nr), u.gid]));
+                const alle = hentSerielister(), l = alle[nokkel]; if (!l) return;
+                l.utgaver.forEach(u => { if (!u.gid && gid.get(nrNorm(u.nr))) u.gid = gid.get(nrNorm(u.nr)); });
+                lagreSerieliste(nokkel, l);
+                if (!document.getElementById('helSerieModal').classList.contains('hidden')) visHelSerie(nokkel, l); else utforSok();
+            }).catch(() => {});
     }
     function lagManglerKort(item) {
         const rad = document.createElement('div');
         rad.className = 'bg-slate-950/40 border border-dashed border-slate-700 p-3 rounded-lg flex flex-col sm:flex-row sm:items-center gap-2 opacity-80';
         const navn = (serieForanTittel() ? esc(item.bladserie) + ': ' : '') + esc(item.tittel || 'Tittel ukjent');
         rad.innerHTML = '<div class="flex gap-3 flex-1 items-center min-w-0">' +
-            '<div class="w-12 h-[72px] rounded border border-dashed border-slate-600 flex items-center justify-center text-xl text-slate-500 shrink-0">❓</div>' +
+            '<div' + (item.gid ? ' data-gid="' + esc(item.gid) + '"' : '') + ' class="w-12 h-[72px] rounded border border-dashed border-slate-600 flex items-center justify-center text-xl text-slate-500 shrink-0 overflow-hidden">❓</div>' +
             '<div class="min-w-0"><div class="font-bold text-slate-300 truncate">' + navn + '</div>' +
             '<div class="mt-0.5"><span class="merkelapp inline-block bg-slate-800 text-slate-300 border border-slate-600 px-2 py-0.5 rounded text-xs font-black">👻 Mangler (fra serieliste) · ' + esc(item.bladserie) + ' #' + esc(item.nr) + '</span></div>' +
             (item.opplag ? '<div class="text-[10px] text-slate-500 mt-0.5">Opplag: ' + esc(item.opplag) + '</div>' : '') + '</div></div>' +
             '<div class="flex gap-1.5 shrink-0">' +
-              '<button onclick="manglerTilOnskeliste(' + jsArg(item.bladserie) + ', ' + jsArg(item.nr) + ', ' + jsArg(item.tittel || '') + ', ' + jsArg(item.utgivelsesserie || '') + ')" class="text-sky-300 text-xs px-2.5 py-1.5 border border-slate-700 rounded hover:bg-slate-900 font-bold" title="Lagre nummeret som en egen rad i ønskelisten">💾 Lagre</button>' +
+              '<button onclick="manglerTilOnskeliste(' + jsArg(item.bladserie) + ', ' + jsArg(item.nr) + ', ' + jsArg(item.tittel || '') + ', ' + jsArg(item.utgivelsesserie || '') + ', ' + jsArg(item.gid || '') + ')" class="text-sky-300 text-xs px-2.5 py-1.5 border border-slate-700 rounded hover:bg-slate-900 font-bold" title="Lagre nummeret som en egen rad i ønskelisten">💾 Lagre</button>' +
               '<button onclick="registrerManglende(' + jsArg(item.bladserie) + ', ' + jsArg(item.nr) + ', ' + jsArg(item.tittel || '') + ', ' + jsArg(item.utgivelsesserie || '') + ')" class="text-emerald-300 text-xs px-2.5 py-1.5 border border-slate-700 rounded hover:bg-slate-900 font-bold">➕ Registrer</button>' +
               '<button onclick="skjulManglende(' + jsArg(item.bladserie) + ', ' + jsArg(item.nr) + ', ' + jsArg(item._liste || '') + ')" title="Fjern fra ønskelisten (du vil ikke ha dette nummeret)" class="text-slate-500 hover:text-rose-400 text-xs px-2.5 py-1.5 border border-slate-700 rounded hover:bg-slate-900">✖ Fjern</button>' +
             '</div>';
         return rad;
     }
-    async function manglerTilOnskeliste(bladserie, nr, tittel, utgivelsesserie) {
+    async function manglerTilOnskeliste(bladserie, nr, tittel, utgivelsesserie, gid) {
+        const forside = gid ? (gcdForsideFraBuffer(gid) || await hentGcdForside(gid)) : '';
         const ny = { id: Date.now(), eier: innloggetBruker, kategori: 'tegneserie', tittel: tittel || (bladserie + ' #' + nr), bladserie, min_bladserie: minBladserieFor(bladserie) || null, nr, utgivelsesserie: utgivelsesserie || null,
+            imdb_bilde: forside || null,
             status: 'Har ikke', registrert_dato: new Date().toISOString().split('T')[0], bidratt_av: innloggetBruker };
         const { error } = await supabaseDb.from('samlerbase_data').insert([ny]);
         if (error) { alert("🚨 Kunne ikke lagre: " + supabaseFeil(error)); return; }
@@ -4364,6 +4426,7 @@ Onkel Skrue: Gullgruven" class="w-full bg-slate-900 border border-slate-800 roun
         const rader = spokelser.map((g, i) => ({ id: start + i, eier: innloggetBruker, kategori: 'tegneserie', tittel: g.tittel || (g.bladserie + ' #' + g.nr),
             bladserie: g.bladserie, min_bladserie: g.min_bladserie || minBladserieFor(g.bladserie) || null, utgivelsesserie: g.utgivelsesserie || null,
             hovedserie: husketHierarki(g.bladserie).hovedserie || g.bladserie || null, univers: husketHierarki(g.bladserie).univers || null,
+            imdb_bilde: (g.gid && gcdForsideFraBuffer(g.gid)) || null,
             nr: g.nr, aar: g.aar || '', status: 'Har ikke', registrert_dato: dato, bidratt_av: innloggetBruker }));
         visLaster("Legger i ønskelisten...", rader.length + ' numre');
         for (let i = 0; i < rader.length; i += 200) {
@@ -4466,6 +4529,7 @@ Onkel Skrue: Gullgruven" class="w-full bg-slate-900 border border-slate-800 roun
         visHelSerie(kob, liste);
     }
     function visHelSerie(nokkel, liste) {
+        oppgraderSerieliste(nokkel, liste);
         const alleMangler = manglerISerie(nokkel);
         const mangler = manglerISerie(nokkel, true);
         const antSkjult = alleMangler.length - mangler.length;
@@ -4486,9 +4550,11 @@ Onkel Skrue: Gullgruven" class="w-full bg-slate-900 border border-slate-800 roun
                 '<button type="button" onclick="glemSerieliste(' + jsArg(nokkel) + ')" class="text-slate-300 border border-slate-700 text-sm px-3 py-2.5 rounded-lg">Glem listen</button></div>' +
             '</div>' +
             (mangler.length ? mangler.map(u => '<div class="flex items-center justify-between gap-2 bg-slate-950 border border-slate-800 rounded-lg px-3 py-2">' +
-                '<span class="text-xs text-slate-200 min-w-0 break-words"><b class="text-sky-300">#' + esc(u.nr) + '</b> ' + esc(u.tittel || '') + '</span>' +
-                '<button type="button" onclick="manglerTilOnskeliste(' + jsArg(navn) + ', ' + jsArg(u.nr) + ', ' + jsArg(u.tittel || '') + ').then(() => visHelSerie(' + jsArg(nokkel) + ', hentSerielister()[' + jsArg(nokkel) + ']))" class="text-xs text-sky-300 border border-slate-700 rounded-lg px-2.5 py-1.5 shrink-0">📝 Lagre</button></div>').join('')
+                '<span class="flex items-center gap-2 min-w-0">' + (u.gid ? '<span data-gid="' + esc(u.gid) + '" class="w-8 h-11 rounded border border-dashed border-slate-700 shrink-0 overflow-hidden"></span>' : '') +
+                '<span class="text-xs text-slate-200 min-w-0 break-words"><b class="text-sky-300">#' + esc(u.nr) + '</b> ' + esc(u.tittel || '') + '</span></span>' +
+                '<button type="button" onclick="manglerTilOnskeliste(' + jsArg(navn) + ', ' + jsArg(u.nr) + ', ' + jsArg(u.tittel || '') + ', \'\', ' + jsArg(u.gid || '') + ').then(() => visHelSerie(' + jsArg(nokkel) + ', hentSerielister()[' + jsArg(nokkel) + ']))" class="text-xs text-sky-300 border border-slate-700 rounded-lg px-2.5 py-1.5 shrink-0">📝 Lagre</button></div>').join('')
               : (onsker ? '<p class="text-xs text-emerald-300 p-2">✅ Alle numrene står i samlingen eller ønskelisten din.</p>' : '<p class="text-xs text-emerald-300 p-2">🎉 Du har alle numrene i serien!</p>'));
+        observerForsider(document.getElementById('helSerieInnhold'));
     }
     function glemSerieliste(nokkel) {
         const alle = hentSerielister(); delete alle[nokkel];
@@ -4968,8 +5034,10 @@ Onkel Skrue: Gullgruven" class="w-full bg-slate-900 border border-slate-800 roun
           document.getElementById('endreBildeTag').removeAttribute('src');
       }
 
-      // IMDb-plakaten (kun film/serie)
-      if (item.kategori === 'film' && kilder.imdb) {
+      // IMDb-plakaten (film/serie) eller forsiden fra GCD (tegneserier)
+      document.getElementById('endreImdbBilde').value = item.kategori === 'tegneserie' ? (item.imdb_bilde || '') : '';
+      document.getElementById('endreImdbBildeEtikett').innerText = item.kategori === 'tegneserie' ? 'GCD' : 'IMDb';
+      if ((item.kategori === 'film' || item.kategori === 'tegneserie') && kilder.imdb) {
           document.getElementById('endreImdbBildeBoks').classList.remove('hidden');
           document.getElementById('endreImdbBildeTag').src = kilder.imdb;
           document.getElementById('endreImdbBildeLenke').href = kilder.imdb;
@@ -5241,6 +5309,7 @@ Onkel Skrue: Gullgruven" class="w-full bg-slate-900 border border-slate-800 roun
         item.antall_sider = document.getElementById('endreAntallSider').value;
         item.kjopt_dato = document.getElementById('endreKjoptDato').value;
         item.cover_pris = document.getElementById('endreCoverPris').value;
+        if (item.kategori === 'tegneserie') item.imdb_bilde = document.getElementById('endreImdbBilde').value.trim() || null;   // forside fra GCD
         let formatInn = document.getElementById('endreTegneserieFormat').value;
         item.format = formatInn ? [formatInn] : [];
         const gammelHoved = String(item.hovedserie || '').trim(), gammelUniv = String(item.univers || '').trim();
@@ -5989,6 +6058,7 @@ Onkel Skrue: Gullgruven" class="w-full bg-slate-900 border border-slate-800 roun
             ? 'Baksiden kan gi pris, strekkode, forlag og nummer.'
             : 'Fanger opp lydspor, undertekster, bildeformat og aldersgrense.';
         document.getElementById('wizAarFilm').value = '';
+        document.getElementById('wizImdbBilde').value = '';
         document.getElementById('wizFormat').value = ''; document.getElementById('wizFormat').dataset.ai = ''; delete document.getElementById('wizSone').dataset.ai; nullstillPlassFelt('wiz');
         document.getElementById('wizSider').value = '';
         document.getElementById('wizTekstSpraak').value = '';
@@ -6574,7 +6644,9 @@ Onkel Skrue: Gullgruven" class="w-full bg-slate-900 border border-slate-800 roun
     }
 
     async function wizFullfor() {
+        const wizGcdForside = document.getElementById('wizImdbBilde').value;
         nullstillHovedSkjema();
+        if (aktivKategori === 'tegneserie') document.getElementById('feltImdbBilde').value = wizGcdForside;   // forside fra GCD
 
                 const wizPre = document.getElementById('wizBildePreview').getAttribute('src');
         if (wizPre) { 
@@ -7166,7 +7238,7 @@ Onkel Skrue: Gullgruven" class="w-full bg-slate-900 border border-slate-800 roun
     // [databasekolonne, id-suffiks]
     const TEGNE_SOK_KOLONNER = [['tittel', 'Tittel'], ['bladserie', 'Bladserie'], ['nr', 'Nummer'], ['aar', 'Aar'], ['strekkode', 'Strekkode'],
         ['forfatter', 'Forfatter'], ['oversatt_av', 'OversattAv'], ['forlag', 'Forlag'], ['opplag', 'Opplag'], ['spraak', 'Spraak'], ['land', 'Land'], ['antall_sider', 'AntallSider'],
-        ['cover_pris', 'CoverPris'], ['utgivelsesserie', 'Utgivelsesserie'], ['kapitler', 'Kapitler'], ['format', 'TegneserieFormat']];
+        ['cover_pris', 'CoverPris'], ['utgivelsesserie', 'Utgivelsesserie'], ['kapitler', 'Kapitler'], ['format', 'TegneserieFormat'], ['imdb_bilde', 'ImdbBilde']];
     // Lagrer bare feltene som faktisk ble endret
     async function lagreTegneserieEndringer(item, nye) {
         const endring = {};
@@ -7203,11 +7275,11 @@ Onkel Skrue: Gullgruven" class="w-full bg-slate-900 border border-slate-800 roun
     // 🤖 Auto-fyll for alle: søker for tegneserier som mangler info, og fyller bare tomme felt
     async function masseOppdaterTegneserier() {
         if (!innloggetBruker) return;
-        const mangler = i => !i.forfatter || !i.forlag || !i.spraak || !i.land || !(Array.isArray(i.format) ? i.format.length : String(i.format || '').trim()) || !String(i.kapitler || '').trim();
+        const mangler = i => !i.forfatter || !i.forlag || !i.spraak || !i.land || !(Array.isArray(i.format) ? i.format.length : String(i.format || '').trim()) || !String(i.kapitler || '').trim() || !hovedBilde(i).url;
         const harSok = i => String(i.tittel || '').trim() || String(i.bladserie || '').trim() || String(i.strekkode || '').trim();
         const kandidater = database.filter(i => i.eier === innloggetBruker && i.kategori === 'tegneserie' && mangler(i) && harSok(i));
         const utenSerie = database.filter(i => i.eier === innloggetBruker && i.kategori === 'tegneserie' && mangler(i) && !harSok(i)).length;
-        if (!kandidater.length) { alert("Ingen tegneserier å oppdatere." + (utenSerie ? "\n\n" + utenSerie + " mangler info, men har verken bladserie eller strekkode. Fyll inn bladserien først, eller bruk 🔄 NB/GCD på hver." : "\nAlle har allerede forfatter, forlag, språk, land, format og kapitler.")); return; }
+        if (!kandidater.length) { alert("Ingen tegneserier å oppdatere." + (utenSerie ? "\n\n" + utenSerie + " mangler info, men har verken bladserie eller strekkode. Fyll inn bladserien først, eller bruk 🔄 NB/GCD på hver." : "\nAlle har allerede forfatter, forlag, språk, land, format, kapitler og forsidebilde.")); return; }
         if (!confirm("Søke opp " + kandidater.length + " tegneserier i Nasjonalbiblioteket og GCD nå?\n\nSøket bruker strekkode, så cover-tittel, og til slutt bladserie + nummer + år. Bare tomme felt fylles ut. Treff der bladserien ikke stemmer, hoppes over – dem kan du ta én og én med 🔄 NB/GCD." +
             (utenSerie ? "\n\n(" + utenSerie + " uten bladserie og strekkode tas ikke med.)" : ""))) return;
 
@@ -7527,7 +7599,7 @@ Onkel Skrue: Gullgruven" class="w-full bg-slate-900 border border-slate-800 roun
             if (k.bakside) lokalHtml += bildeKort(k.bakside, 'Bakside');
             if (ekstraBilde) lokalHtml += bildeKort(ekstraBilde, 'Extra bilde');
             if (item.kategori === 'tegneserie' && item.kapittel_bilde) lokalHtml += bildeKort(item.kapittel_bilde, 'Kapitler');
-            if (k.imdb) lokalHtml += bildeKort(k.imdb, 'IMDb');
+            if (k.imdb) lokalHtml += bildeKort(k.imdb, item.kategori === 'tegneserie' ? 'Forside fra GCD' : 'IMDb');
             lokalHtml += '</div>';
         }
 
@@ -7908,6 +7980,7 @@ Onkel Skrue: Gullgruven" class="w-full bg-slate-900 border border-slate-800 roun
         fragment.appendChild(rad);
       });
       container.appendChild(fragment);
+      observerForsider(container);   // 🖼️ GCD-forsider på manglende numre
 
       // "Vis flere" nederst
       const igjen = alleGrupper.length - synligeGrupper.length;
@@ -8209,6 +8282,7 @@ Onkel Skrue: Gullgruven" class="w-full bg-slate-900 border border-slate-800 roun
       // 📝 Ønskeliste for tegneserier: numre du mangler i hentede serielister («📋 Hele serien») kommer med,
       // og går gjennom de samme filtrene og sorteringene som resten av listen
       if (aktivKategori === 'tegneserie' && filt === 'min_mangler' && visesEier(innloggetBruker)) {
+          const lister0 = hentSerielister(); Object.keys(lister0).forEach(k => oppgraderSerieliste(k, lister0[k]));
           filtrert = filtrert.concat(manglendeElementer(filtrert, '', q.trim(), true));
       }
       byggPlassFilter(filtrert);
