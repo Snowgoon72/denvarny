@@ -68,7 +68,10 @@ Returner ALLTID et JSON-objekt med disse feltene:
 - "aar": utgivelsesåret for DETTE bladet/boka (4 siffer), ellers "".
 - "opplag": opplag hvis det står, f.eks. "1. opplag", "2. opplag 1991".
   Står det FLERE opplag (f.eks. "1. opplag 1985, 2. opplag 1991, 3. opplag 1996" eller "1.–4. opplag"), svar bare med det SISTE/høyeste, f.eks. "3. opplag 1996".
-  Står det ingenting om opplag, svar "".
+  Står det ingenting om opplag, svar "". Står det bare en liste over tidligere utgivelser (se neste felt), svar også "".
+- "tidligere_utgitt": står det en liste over TIDLIGERE utgivelser av samme innhold, f.eks. "Tidligere utgitt: 1969, 1975, 1985, 1995, 2005 (luksusutgave)",
+  "Tidligere utgitt i Donald Pocket 12 (1972) og 120 (1990)" eller "Først utgitt 1969", svar med én tekst per tidligere utgivelse, slik den står,
+  f.eks. ["1969", "1975", "1985", "1995", "2005 (luksusutgave)"]. Ta ikke med året for DETTE bladet. Ellers [].
 - "forfatter": hvem som har skrevet (manus/tekst). Står både manus og tegner, ta med begge slik: "Manus: X, Tegner: Y". Ellers "".
 - "oversatt_av": oversetter, f.eks. fra "Oversatt av", "Oversettelse", "Norsk tekst", "Översättning". Ellers "".
 - "forlag": utgiveren/forlaget, f.eks. "Egmont", "Hjemmet", "Semic", "Bladkompaniet", "Serieforlaget", "Cappelen Damm". Ellers "".

@@ -2241,6 +2241,15 @@ Onkel Skrue: Gullgruven" class="w-full bg-slate-900 border border-slate-800 roun
     // Fyller tomme felt med det AI-en fant på et bilde. prefiks = 'wiz' | 'endre' | 'felt'.
     // Overskriver aldri noe som allerede er fylt ut. Returnerer en liste med det som ble funnet.
     // Flere opplag i teksten («1. opplag 1985, 2. opplag 1991») → det siste/høyeste («2. opplag 1991»)
+    // Teller tidligere utgivelser: ["1969", "1975", "2005 (luksusutgave)"] eller «1969, 1975 og 1985» → 3
+    function antallTidligereUtgaver(liste) {
+        if (!liste) return 0;
+        const deler = (Array.isArray(liste) ? liste : String(liste).split(/[,;\n]|\s+og\s+/)).map(x => String(x || '').trim()).filter(Boolean);
+        if (!deler.length) return 0;
+        const aar = new Set();
+        deler.forEach(d => (d.match(/\b(1[89]\d\d|20\d\d)\b/g) || []).forEach(a => aar.add(a + (/luksus|spesial|jubileum/i.test(d) ? '*' : ''))));
+        return Math.max(aar.size, deler.length);
+    }
     function velgSisteOpplag(tekst) {
         const t = String(tekst || '').trim();
         if (!t) return '';
@@ -2270,7 +2279,17 @@ Onkel Skrue: Gullgruven" class="w-full bg-slate-900 border border-slate-800 roun
         sett(prefiks + 'Forfatter', Array.isArray(data.forfatter) ? data.forfatter.join(', ') : data.forfatter, 'Skrevet av');
         sett(prefiks + 'OversattAv', data.oversatt_av, 'Oversatt av');
         sett(prefiks + 'Forlag', data.forlag, 'Forlag');
-        sett(prefiks + 'Opplag', velgSisteOpplag(data.opplag), 'Opplag');
+        // «Tidligere utgitt: 1969, 1975, 1985, 1995, 2005» = 5 tidligere utgaver → dette er «6. utgave»
+        // (brukes når det ikke står noe annet opplag enn «1. opplag»)
+        let opplagFunn = velgSisteOpplag(data.opplag);
+        const tidligere = antallTidligereUtgaver(data.tidligere_utgitt);
+        if (tidligere && (!opplagFunn || /^1\.\s*opplag$/i.test(opplagFunn))) {
+            opplagFunn = (tidligere + 1) + '. utgave';
+            const el = document.getElementById(prefiks + 'Opplag');
+            if (el && /^1\.\s*opplag$/i.test(String(el.value || '').trim())) el.dataset.standardOpplag = '1';   // «1. opplag» satt som standard kan byttes
+            funnet.push('Tidligere utgitt ' + tidligere + ' gang' + (tidligere > 1 ? 'er' : ''));
+        }
+        sett(prefiks + 'Opplag', opplagFunn, 'Opplag');
         sett(prefiks + 'Spraak', data.spraak, 'Språk');
         sett(prefiks + 'Land', data.land, 'Land');
         sett(prefiks === 'felt' ? 'feltNummer' : prefiks + 'Nummer', data.nr, 'Nr');
