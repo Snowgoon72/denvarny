@@ -63,7 +63,7 @@ Returner ALLTID et JSON-objekt med disse feltene:
 - "bladserie": UTGIVELSESSERIEN – bladet/serien som har nummeret, f.eks. "Donald Pocket", "Donald Duck & Co", "Pocket serien", "Fantomet", "Tex Willer", "Asterix", "Pondus Eliteserien". Ellers "".
 - "hovedserie": hovedfiguren/tegneserien bladet hører til, f.eks. "Donald Duck" for Donald Pocket og Skrue Pocket, "Spider-Man" for Spider-Man-blader. Ofte det samme som bladserie (f.eks. "Pondus", "Fantomet"). For "Pocket serien" med Conan: "Conan". Ellers "".
 - "univers": universet/rettighetshaveren hvis det er tydelig, f.eks. "Disney", "Marvel", "DC". Ellers "".
-- "underserie": figuren/temaet dette nummeret handler om, slik det står på coveret, f.eks. "Onkel Skrue" i en Donald Pocket, "Conan" i Pocket serien. Ikke det samme som bladserie. Ellers "".
+- "underserie": FIGUREN/temaet dette nummeret handler om, f.eks. "Onkel Skrue" i en Donald Pocket, "Conan" i Pocket serien. ALDRI navnet på selve utgivelsen/bladet (f.eks. ikke "Donald Ducks julehistorier", "Donald Pocket", "Julehefte") – det er bladserie. Ellers "".
 - "nr": nummeret i serien, f.eks. "12" eller "12/1987" (bare nummeret hvis året står separat). Ellers "".
 - "aar": utgivelsesåret for DETTE bladet/boka (4 siffer), ellers "".
 - "opplag": opplag hvis det står, f.eks. "1. opplag", "2. opplag 1991".

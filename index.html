@@ -2279,7 +2279,19 @@ Onkel Skrue: Gullgruven" class="w-full bg-slate-900 border border-slate-800 roun
         sett(prefiks + 'Bladserie', data.bladserie, 'Utgivelsesserie');
         sett(prefiks + 'Hovedserie', data.hovedserie, 'Tegneserie / bladserie');
         sett(prefiks + 'Univers', data.univers, 'Univers');
-        sett(prefiks + 'Utgivelsesserie', data.underserie || data.utgivelsesserie, 'Underserie');
+        // Underserie = figur/tema (Onkel Skrue). Ser det ut som navnet på selve utgivelsen («Donald Ducks julehistorier», «… Pocket»),
+        // hører det hjemme i Utgivelsesserie – og brukes der hvis den er tom, ellers droppes det.
+        {
+            const u = String(data.underserie || data.utgivelsesserie || '').replace(/"/g, '').trim();
+            const blEl = document.getElementById(prefiks + 'Bladserie');
+            const bl = String((blEl && blEl.value) || data.bladserie || '').trim();
+            const lik = (a, b) => a && b && minBladserieNokkel(a) === minBladserieNokkel(b);
+            const somUtgivelse = /pocket|julehistorie|jul(e)?hefte|julealbum|hefte|album|serien|spesial|ekstra|& ?co|årgang|bibliotek|klassiker|magasin|samling|antologi|bok\b|bøkene/i.test(u);
+            if (u && !lik(u, bl)) {
+                if (somUtgivelse) { if (!bl) sett(prefiks + 'Bladserie', u, 'Utgivelsesserie'); }
+                else sett(prefiks + 'Utgivelsesserie', u, 'Underserie');
+            }
+        }
         // Format (f.eks. fra GCD: innbinding/størrelse) og cover-pris – bare når feltet står tomt
         if (data.format && typeof data.format === 'string') {
             const el = document.getElementById(prefiks === 'wiz' ? 'wizFormat' : prefiks + 'TegneserieFormat');
