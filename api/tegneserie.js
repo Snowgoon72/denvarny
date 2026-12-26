@@ -265,11 +265,25 @@ async function gcdFraSerie(serie, nr, aar) {
     ut.forfatter = deler.join(', ');
     ut.oversatt_av = [...oversettere].join(', ');
 
+    // Historiene i bladet → kapitler («Tittel (Feature)»), og underserien = feature på første historie
+    const historier = (Array.isArray(utgave.story_set) ? utgave.story_set : [])
+        .filter(st => !/cover|omslag|forside|advert|reklame|annonse|letters|brev|in-house|insides? cover/i.test(somTekst(st.type)));
+    const kap = historier.map(st => {
+        const t = somTekst(st.title).replace(/^\[|\]$/g, '').trim(), f = somTekst(st.feature).trim();
+        return t && f && t.toLowerCase() !== f.toLowerCase() ? t + ' (' + f + ')' : (t || f);
+    }).filter(Boolean);
+    if (kap.length) ut.kapitler = [...new Set(kap)].slice(0, 40);
+    const forsteFeature = historier.map(st => somTekst(st.feature).trim()).find(Boolean);
+    if (forsteFeature) ut.underserie = forsteFeature;
+    const pris = gcdPris(utgave.price);
+    if (pris) ut.cover_pris = pris;
+
     // Serie: navn, land, språk, forlag
     const serieUrl = typeof utgave.series === 'string' ? utgave.series : (utgave.series && utgave.series.api_url);
     const s = serieUrl ? await gcd(serieUrl) : null;
     if (s) {
-        ut.bladserie = somTekst(s.name);
+        ut.bladserie = rensGcdNavn(s.name);
+        ut.format = gcdFormat(s, parseInt(utgave.page_count, 10) || 0);
         ut.land = LAND[String(s.country || '').toLowerCase()] || '';
         ut.spraak = SPRAAK[String(s.language || '').toLowerCase()] || '';
         if (!ut.forlag && s.publisher) {
@@ -280,6 +294,35 @@ async function gcdFraSerie(serie, nr, aar) {
     const id = utgave.id || String(utgave.api_url || '').match(/issue\/(\d+)/)?.[1];
     if (id) ut.lenke = 'https://www.comics.org/issue/' + id + '/';
     return ut;
+}
+
+// GCD-navn som «Tommy og Tigern julehefte [Tommy & Tigern julehefte]» → «Tommy og Tigern julehefte»
+const rensGcdNavn = t => somTekst(t).replace(/\s*\[[^\]]*\]/g, '').trim();
+
+// GCD har format på SERIEN (innbinding, størrelse, publiseringsformat) – oversatt til appens formater. Et anslag.
+function gcdFormat(serie, sider) {
+    if (!serie) return '';
+    const navn = somTekst(serie.name).toLowerCase();
+    const bind = (somTekst(serie.binding) + ' ' + somTekst(serie.publishing_format)).toLowerCase();
+    if (/julehefte/.test(navn)) return 'Julehefte';
+    if (/sommerhefte/.test(navn)) return 'Sommerhefte';
+    if (/årsalbum|arsalbum/.test(navn)) return 'Årsalbum';
+    if (/manga/.test(bind)) return 'Manga';
+    // «21 x 28,5cm» / «130 x 185 mm» → største mål i cm
+    const tall = (somTekst(serie.dimensions).replace(/,/g, '.').match(/\d+(?:\.\d+)?/g) || []).map(Number).filter(n => n > 0);
+    let mal = tall.length ? Math.max(...tall.slice(0, 2)) : 0;
+    if (mal > 60) mal = mal / 10;   // mm
+    const liten = mal && mal <= 20;
+    if (/hard|innbundet|indbundet|inbunden|gebunden|cartonn/.test(bind)) return liten ? 'Hardcover (HC)' : 'Seriealbum (innbundet)';
+    if (/pocket|lomme/.test(bind + ' ' + navn) || (liten && sider >= 100)) return 'Pocket';
+    if (/stift|stapl|saddle|hæftet|häftad/.test(bind)) return 'Hefte';
+    if (/softcover|paperback|limbund|heftet|tpb|trade/.test(bind)) return liten ? 'Pocket' : (mal >= 26 ? 'Album' : 'Trade Paperback (TPB)');
+    return '';
+}
+// «44,50 NOK» → 44.5 (bare norske kroner)
+function gcdPris(pris) {
+    const m = somTekst(pris).match(/(\d+(?:[.,]\d+)?)\s*(?:NOK|kr)\b/i);
+    return m ? Number(m[1].replace(',', '.')) : null;
 }
 
 // Første kilde vinner; senere kilder fyller bare tomme felt

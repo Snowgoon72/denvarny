@@ -832,6 +832,7 @@ Onkel Skrue: Gullgruven" class="w-full bg-slate-900 border border-slate-700 roun
   <div id="itemTegneFelter" class="hidden">
     <input id="itemTittel"><input id="itemBladserie"><input id="itemNummer"><input id="itemAar"><input id="itemStrekkode">
     <input id="itemForfatter"><input id="itemOversattAv"><input id="itemForlag"><input id="itemOpplag"><input id="itemSpraak"><input id="itemLand"><input id="itemAntallSider">
+    <input id="itemCoverPris"><input id="itemUtgivelsesserie"><input id="itemTegneserieFormat"><textarea id="itemKapitler"></textarea>
   </div>
 
   <!-- ADMIN: FELLESDATABASEN -->
@@ -2279,6 +2280,16 @@ Onkel Skrue: Gullgruven" class="w-full bg-slate-900 border border-slate-800 roun
         sett(prefiks + 'Hovedserie', data.hovedserie, 'Tegneserie / bladserie');
         sett(prefiks + 'Univers', data.univers, 'Univers');
         sett(prefiks + 'Utgivelsesserie', data.underserie || data.utgivelsesserie, 'Underserie');
+        // Format (f.eks. fra GCD: innbinding/størrelse) og cover-pris – bare når feltet står tomt
+        if (data.format && typeof data.format === 'string') {
+            const el = document.getElementById(prefiks === 'wiz' ? 'wizFormat' : prefiks + 'TegneserieFormat');
+            if (el && !String(el.value || '').trim()) {
+                if (el.tagName === 'SELECT') { settTegneserieFormat(el, data.format); if (prefiks === 'wiz') { el.dataset.ai = '1'; if (typeof oppdaterPlassFelt === 'function') oppdaterPlassFelt('wiz'); } }
+                else el.value = data.format;
+                funnet.push('Format: ' + data.format);
+            }
+        }
+        if (data.cover_pris) sett(prefiks + 'CoverPris', data.cover_pris, 'Cover-pris');
         if (Array.isArray(data.kapitler) && data.kapitler.length) {
             const el = document.getElementById(prefiks + 'Kapitler');
             const tekst = data.kapitler.map(k => String(k).trim()).filter(Boolean).join('\n');
@@ -2367,17 +2378,19 @@ Onkel Skrue: Gullgruven" class="w-full bg-slate-900 border border-slate-800 roun
     function tegneSokVerdi(id) { const el = document.getElementById(id); return el ? String(el.value || '').trim() : ''; }
     // Beskriver hva som ble funnet, og hva som faktisk fylles ut (bare tomme felt fylles)
     function tegneSokOppsummering(info, prefiks) {
-        const etiketter = [['bladserie', 'Bladserie', 'Bladserie'], ['tittel', 'Tittel', 'Tittel'], ['nr', 'Nr', 'Nummer'], ['aar', 'År', 'Aar'],
+        const etiketter = [['bladserie', 'Utgivelsesserie', 'Bladserie'], ['tittel', 'Tittel', 'Tittel'], ['nr', 'Nr', 'Nummer'], ['aar', 'År', 'Aar'],
             ['forfatter', 'Skrevet av', 'Forfatter'], ['oversatt_av', 'Oversatt av', 'OversattAv'], ['forlag', 'Forlag', 'Forlag'],
-            ['opplag', 'Opplag', 'Opplag'], ['spraak', 'Språk', 'Spraak'], ['land', 'Land', 'Land'], ['antall_sider', 'Sider', prefiks === 'wiz' ? 'Sider' : 'AntallSider']];
+            ['opplag', 'Opplag', 'Opplag'], ['spraak', 'Språk', 'Spraak'], ['land', 'Land', 'Land'], ['antall_sider', 'Sider', prefiks === 'wiz' ? 'Sider' : 'AntallSider'],
+            ['underserie', 'Underserie', 'Utgivelsesserie'], ['format', 'Format', prefiks === 'wiz' ? '' : 'TegneserieFormat'], ['cover_pris', 'Cover-pris', 'CoverPris']];
         const linjer = [];
         etiketter.forEach(([k, navn, suf]) => {
             let v = info[k]; if (Array.isArray(v)) v = v.join(', ');
             v = v == null ? '' : String(v).trim(); if (!v) return;
-            const harFra = k === 'tittel' ? '' : tegneSokVerdi(prefiks + suf);
+            const harFra = k === 'tittel' ? '' : k === 'format' && prefiks === 'wiz' ? tegneSokVerdi('wizFormat') : tegneSokVerdi(prefiks + suf);
             const merke = !harFra ? '+ ' : (harFra.toLowerCase() === v.toLowerCase() ? '✓ ' : '• ');
             linjer.push(merke + navn + ': ' + v + (merke === '• ' ? '  (beholder «' + harFra + '»)' : ''));
         });
+        if (Array.isArray(info.kapitler) && info.kapitler.length) linjer.push((tegneSokVerdi(prefiks + 'Kapitler') ? '• ' : '+ ') + 'Kapitler: ' + info.kapitler.length + ' historier');
         return '✅ Funnet i ' + (info.kilder || []).join(' + ') + (info._via ? ' (søk på ' + info._via + ')' : '') + '\n' + linjer.join('\n') +
             (info.gcd_feil ? '\n\n⚠️ GCD svarte ikke (' + info.gcd_feil + '), så info om akkurat dette nummeret mangler. Prøv «Søk på nytt» om litt.' : '') +
             '\n\n+ fylles ut · ✓ stemmer allerede · • annen verdi i skjemaet, beholdes';
@@ -4812,7 +4825,7 @@ Onkel Skrue: Gullgruven" class="w-full bg-slate-900 border border-slate-800 roun
         const info = await sokTegneserieInteraktiv('item');
         // «Hopp over» uten noe utfylt = avbryt
         const fraVindu = { tittel: document.getElementById('tegneSokTittel').value.trim(), nr: document.getElementById('tegneSokNr').value.trim() };
-        TEGNE_SOK_KOLONNER.forEach(([k, suf]) => { const v = document.getElementById('item' + suf).value.trim(); if (v) ny[k] = k === 'antall_sider' ? (parseInt(v, 10) || null) : v; });
+        TEGNE_SOK_KOLONNER.forEach(([k, suf]) => { const v = document.getElementById('item' + suf).value.trim(); if (v) ny[k] = k === 'antall_sider' ? (parseInt(v, 10) || null) : k === 'format' ? [v] : k === 'cover_pris' ? (parseFloat(v) || null) : v; });
         if (!info) { if (fraVindu.tittel) ny.tittel = fraVindu.tittel; if (fraVindu.nr) ny.nr = fraVindu.nr; }
         if (!ny.tittel && !ny.nr) return;
         if (!ny.tittel) ny.tittel = (ny.bladserie || 'Bok') + ' #' + ny.nr;
@@ -7121,13 +7134,16 @@ Onkel Skrue: Gullgruven" class="w-full bg-slate-900 border border-slate-800 roun
     // ==========================================
     // [databasekolonne, id-suffiks]
     const TEGNE_SOK_KOLONNER = [['tittel', 'Tittel'], ['bladserie', 'Bladserie'], ['nr', 'Nummer'], ['aar', 'Aar'], ['strekkode', 'Strekkode'],
-        ['forfatter', 'Forfatter'], ['oversatt_av', 'OversattAv'], ['forlag', 'Forlag'], ['opplag', 'Opplag'], ['spraak', 'Spraak'], ['land', 'Land'], ['antall_sider', 'AntallSider']];
+        ['forfatter', 'Forfatter'], ['oversatt_av', 'OversattAv'], ['forlag', 'Forlag'], ['opplag', 'Opplag'], ['spraak', 'Spraak'], ['land', 'Land'], ['antall_sider', 'AntallSider'],
+        ['cover_pris', 'CoverPris'], ['utgivelsesserie', 'Utgivelsesserie'], ['kapitler', 'Kapitler'], ['format', 'TegneserieFormat']];
     // Lagrer bare feltene som faktisk ble endret
     async function lagreTegneserieEndringer(item, nye) {
         const endring = {};
         Object.entries(nye).forEach(([k, v]) => { if (String(item[k] ?? '').trim() !== String(v ?? '').trim()) endring[k] = v; });
         if (Object.keys(endring).length) { const b = leggTilBidragsyter(item.bidratt_av, innloggetBruker); if (b !== (item.bidratt_av || '')) endring.bidratt_av = b; }
         if (endring.antall_sider !== undefined) endring.antall_sider = parseInt(endring.antall_sider, 10) || null;
+        if (endring.format !== undefined) endring.format = String(endring.format || '').trim() ? [String(endring.format).trim()] : [];
+        if (endring.cover_pris !== undefined) endring.cover_pris = parseFloat(String(endring.cover_pris).replace(',', '.')) || null;
         if (!Object.keys(endring).length) return { endret: [] };
         const { error } = await supabaseDb.from('samlerbase_data').update(endring).eq('id', item.id);
         if (error) return { error };
@@ -7156,11 +7172,11 @@ Onkel Skrue: Gullgruven" class="w-full bg-slate-900 border border-slate-800 roun
     // 🤖 Auto-fyll for alle: søker for tegneserier som mangler info, og fyller bare tomme felt
     async function masseOppdaterTegneserier() {
         if (!innloggetBruker) return;
-        const mangler = i => !i.forfatter || !i.forlag || !i.spraak || !i.land;
+        const mangler = i => !i.forfatter || !i.forlag || !i.spraak || !i.land || !(Array.isArray(i.format) ? i.format.length : String(i.format || '').trim()) || !String(i.kapitler || '').trim();
         const harSok = i => String(i.tittel || '').trim() || String(i.bladserie || '').trim() || String(i.strekkode || '').trim();
         const kandidater = database.filter(i => i.eier === innloggetBruker && i.kategori === 'tegneserie' && mangler(i) && harSok(i));
         const utenSerie = database.filter(i => i.eier === innloggetBruker && i.kategori === 'tegneserie' && mangler(i) && !harSok(i)).length;
-        if (!kandidater.length) { alert("Ingen tegneserier å oppdatere." + (utenSerie ? "\n\n" + utenSerie + " mangler info, men har verken bladserie eller strekkode. Fyll inn bladserien først, eller bruk 🔄 NB/GCD på hver." : "\nAlle har allerede forfatter, forlag, språk og land.")); return; }
+        if (!kandidater.length) { alert("Ingen tegneserier å oppdatere." + (utenSerie ? "\n\n" + utenSerie + " mangler info, men har verken bladserie eller strekkode. Fyll inn bladserien først, eller bruk 🔄 NB/GCD på hver." : "\nAlle har allerede forfatter, forlag, språk, land, format og kapitler.")); return; }
         if (!confirm("Søke opp " + kandidater.length + " tegneserier i Nasjonalbiblioteket og GCD nå?\n\nSøket bruker strekkode, så cover-tittel, og til slutt bladserie + nummer + år. Bare tomme felt fylles ut. Treff der bladserien ikke stemmer, hoppes over – dem kan du ta én og én med 🔄 NB/GCD." +
             (utenSerie ? "\n\n(" + utenSerie + " uten bladserie og strekkode tas ikke med.)" : ""))) return;
 
