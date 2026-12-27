@@ -6396,19 +6396,48 @@ Onkel Skrue: Gullgruven" class="w-full bg-slate-900 border border-slate-800 roun
         return wizTmdbDetaljer;
     }
 
-    function wizEtterStrekkode(treffNavn, harBilder = false) {
+    // Bekreft treffet på strekkoden: riktig (ta bilder / hopp til detaljer) eller feil treff (start på nytt med bilde av coveret)
+    function bekreftStrekkodeTreff(treffNavn, harBilder, bilde) {
+        return new Promise(ok => {
+            const lag = document.createElement('div');
+            lag.className = 'fixed inset-0 z-[280] bg-black/80 backdrop-blur-sm flex items-center justify-center p-3';
+            lag.innerHTML = '<div class="bg-slate-900 border border-emerald-600/60 rounded-2xl p-4 w-full max-w-sm shadow-2xl">' +
+                '<h3 class="text-lg font-black text-emerald-300 mb-2">🔎 Strekkoden ga treff – er dette riktig?</h3>' +
+                '<div class="flex gap-3 items-start mb-3">' +
+                  (bilde ? '<img src="' + esc(bilde) + '" referrerpolicy="no-referrer" alt="" class="w-20 h-28 object-cover rounded border border-slate-700 shrink-0">' : '') +
+                  '<p class="text-sm text-slate-200 whitespace-pre-line break-words min-w-0">' + esc(treffNavn) + '</p></div>' +
+                (harBilder ? '<p class="text-[11px] text-slate-400 mb-2">Bildene fra den tidligere registreringen brukes hvis du ikke tar nye.</p>' : '') +
+                '<div class="grid gap-2">' +
+                  '<button type="button" data-svar="detaljer" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold rounded-lg px-3 py-2.5 text-sm">✅ Riktig – gå til detaljene</button>' +
+                  '<button type="button" data-svar="bilder" class="bg-slate-800 hover:bg-slate-700 border border-emerald-700/60 text-emerald-200 font-bold rounded-lg px-3 py-2.5 text-sm">✅ Riktig – ' + (harBilder ? 'ta nye bilder' : 'ta bilde av cover og bakside') + '</button>' +
+                  '<button type="button" data-svar="feil" class="bg-slate-800 hover:bg-slate-700 border border-rose-700/60 text-rose-300 font-bold rounded-lg px-3 py-2.5 text-sm">❌ Feil treff – ta bilde av coveret i stedet</button>' +
+                '</div></div>';
+            lag.addEventListener('click', e => { const b = e.target.closest('[data-svar]'); if (!b) return; lag.remove(); ok(b.dataset.svar); });
+            document.body.appendChild(lag);
+        });
+    }
+
+    async function wizEtterStrekkode(treffNavn, harBilder = false) {
         skjulLaster();
         const res = document.getElementById('wizStrekkodeResultat');
         if (treffNavn) {
             res.innerText = "✅ Fant: " + treffNavn;
-            const sporsmaal = harBilder
-                ? "Strekkoden ga treff:\n" + treffNavn + "\n\nBildene fra den tidligere registreringen brukes.\nVil du likevel ta nye bilder?\n(OK = ta nye bilder, Avbryt = hopp rett til detaljene)"
-                : "Strekkoden ga treff:\n" + treffNavn + "\n\nVil du ta bilde av cover og bakside også?\n(OK = ta bilder, Avbryt = hopp rett til detaljene)";
-            if (confirm(sporsmaal)) {
+            const prev = document.getElementById('wizBildePreview');
+            const bilde = (harBilder && prev.getAttribute('src')) || document.getElementById('wizImdbBilde').value ||
+                (wizTmdbDetaljer && (wizTmdbDetaljer.poster || wizTmdbDetaljer.bilde)) || '';
+            const svar = await bekreftStrekkodeTreff(treffNavn, harBilder, bilde);
+            if (svar === 'feil') {
+                // Forkast alt treffet fylte inn, men behold strekkoden (den lagres på bladet/filmen)
+                const kode = document.getElementById('wizStrekkode').value;
+                const boks = registrerIBoks && database.find(i => erBoks(i) && i.pakke_id === registrerIBoks.pakke_id);
+                if (boks) registrerBokIBoks(boks.id); else startWizard();
+                document.getElementById('wizStrekkode').value = kode;
+                document.getElementById('wizStrekkodeResultat').innerText = "❌ Treffet ble forkastet – ta bilde av coveret, så finner vi riktig " + (aktivKategori === 'film' ? 'film' : 'blad') + ".";
                 wizAktivtSteg = 1;   // forside
-            } else {
-                wizAktivtSteg = 3;   // titler/detaljer
+                oppdaterWizardUI();
+                return;
             }
+            wizAktivtSteg = svar === 'bilder' ? 1 : 3;   // forside / titler og detaljer
             oppdaterWizardUI();
         } else {
             res.innerText = "Fant ingen treff på strekkoden – ta bilde av coveret i stedet.";
