@@ -4112,6 +4112,7 @@ Onkel Skrue: Gullgruven" class="w-full bg-slate-900 border border-slate-800 roun
         nyttElement.plassering = document.getElementById('feltPlantePlassering').value.trim();
         nyttElement.verdi = document.getElementById('feltVerdi').value;
       }
+      brukKopiMal(nyttElement);   // 🧬 treff på strekkode: egen kopi = alt, andres = fakta + klassifisering
       brukBoksPaaElement(nyttElement);
       if (nyttElement.kategori === 'tegneserie' && !nyttElement.gcd_id) nyttElement.gcd_id = null;
       if (nyttElement.kategori !== 'tegneserie') { delete nyttElement.gcd_id; delete nyttElement.bidratt_av; delete nyttElement.kapitler; delete nyttElement.kapittel_bilde; delete nyttElement.utgivelsesserie; delete nyttElement.min_bladserie; delete nyttElement.hovedserie; delete nyttElement.univers; }
@@ -6018,6 +6019,7 @@ Onkel Skrue: Gullgruven" class="w-full bg-slate-900 border border-slate-800 roun
 
     function startWizard() {
         wizAktivtSteg = 0;
+        kopiMal = null;
         wizErAktiv = true;
         registrerIBoks = null; visBoksBannere();
         
@@ -6372,6 +6374,32 @@ Onkel Skrue: Gullgruven" class="w-full bg-slate-900 border border-slate-800 roun
         return !!(cover || k.bakside);
     }
     // Kopierer detaljer fra en tidligere registrering (format, disker, språk, alder ...)
+    // 🧬 KOPI-MAL: treffet på strekkoden huskes til lagring.
+    // Egen registrering → alt kopieres (også plass, tilstand, pris, kommentar, Min bladserie …).
+    // Andres / fellesdatabasen → bare fakta og klassifisering (klassifisering kan overstyres; dine egne valg vinner).
+    let kopiMal = null;
+    const KOPI_ALDRI = new Set(['id', 'eier', 'eier_id', 'registrert_dato', 'registrert_tid', 'created_at', 'updated_at',
+        'pakke_id', 'pakke_navn', 'pakke_pris', 'disk_nr', 'utlant_til', 'utlant_dato', 'bidratt_av']);
+    function erEgenRegistrering(item) { return !!item && !!item.eier_id && item.eier === innloggetBruker; }
+    function settKopiMal(item) { kopiMal = item ? { item, egen: erEgenRegistrering(item), kategori: item.kategori } : null; }
+    function kopiTillatt(k, mal) {
+        if (k.startsWith('_') || KOPI_ALDRI.has(k)) return false;
+        if (mal.egen) return true;
+        if (mal.kategori === 'tegneserie') return TEGNESERIE_FELLESFELT.includes(k) || TEGNESERIE_KLASSIFISERING.includes(k);
+        return !IKKE_FLETT.has(k);
+    }
+    // Fyller tomme felt i den nye raden fra malen – det du har skrevet eller endret, beholdes
+    function brukKopiMal(ny) {
+        const m = kopiMal;
+        if (!m || m.kategori !== ny.kategori) return ny;
+        const t = m.item;
+        const samme = (ny.strekkode && sammeKode(ny.strekkode, t.strekkode)) ||
+            (ny.kategori === 'tegneserie' && ny.nr && nrNorm(ny.nr) === nrNorm(t.nr) && serieNokkel(ny.bladserie) === serieNokkel(t.bladserie));
+        if (!samme) return ny;   // gammel mal fra et annet treff
+        Object.keys(t).forEach(k => { if (kopiTillatt(k, m) && erTomVerdi(ny[k]) && !erTomVerdi(t[k])) ny[k] = Array.isArray(t[k]) ? [...t[k]] : t[k]; });
+        if (m.egen && t.synlighet) ny.synlighet = t.synlighet;   // synligheten har alltid en standardverdi – ta den fra din egen kopi
+        return ny;
+    }
     function wizKopierFraTreff(item) {
         const sett = (id, v) => { const el = document.getElementById(id); if (el && v !== undefined && v !== null && v !== '') el.value = v; };
         const fmt = Array.isArray(item.format) ? item.format[0] : item.format;
@@ -6380,15 +6408,21 @@ Onkel Skrue: Gullgruven" class="w-full bg-slate-900 border border-slate-800 roun
         sett('wizTekstSpraak', item.tekst_spraak);
         sett('wizLydSpraak', item.lyd_spraak);
         sett('wizAlder', item.alder);
+        settKopiMal(item);
+        // Egen registrering: også det personlige (plass, tilstand, pris, kjøpt dato, kommentar)
+        if (erEgenRegistrering(item)) {
+            sett('wizLagret', item.lagret); sett('wizTilstand', item.tilstand); sett('wizKommentar', item.kommentar);
+            sett('wizKjopsPris', item.verdi); sett('wizKjoptDato', item.kjopt_dato);
+        }
         if (item.kategori === 'tegneserie') {
             const egen = item.eier === innloggetBruker && !!item.eier_id;
             sett('wizBladserie', item.bladserie); sett('wizNummer', item.nr); sett('wizSider', item.antall_sider);
             sett('wizCoverPris', item.cover_pris); sett('wizImdbBilde', item.imdb_bilde); sett('wizGcdId', item.gcd_id);
             // Min bladserie er ditt valg: hentes bare fra din egen registrering
             if (egen) sett('wizMinBladserie', item.min_bladserie && item.min_bladserie !== item.bladserie ? item.min_bladserie : '');
-            TEGNESERIE_INFOFELT.filter(([kol]) => TEGNESERIE_FELLESFELT.includes(kol)).forEach(([kol, suf]) => sett('wiz' + suf, item[kol]));
-            // Univers / Tegneserie / bladserie / Underserie: dine valg for utgivelsesserien går foran andres
-            const mine = husketHierarki(item.bladserie);
+            TEGNESERIE_INFOFELT.filter(([kol]) => egen || TEGNESERIE_FELLESFELT.includes(kol)).forEach(([kol, suf]) => sett('wiz' + suf, item[kol]));
+            // Univers / Tegneserie / bladserie / Underserie: fra din egen kopi som den er, ellers dine valg for utgivelsesserien foran andres
+            const mine = egen ? {} : husketHierarki(item.bladserie);
             sett('wizHovedserie', mine.hovedserie || item.hovedserie);
             sett('wizUnivers', mine.univers || item.univers);
             sett('wizUtgivelsesserie', item.utgivelsesserie);
@@ -6944,6 +6978,11 @@ Onkel Skrue: Gullgruven" class="w-full bg-slate-900 border border-slate-800 roun
 
     // Fyller det vanlige skjemaet fra et lagret eksemplar (ikke personlig info)
     function fyllSkjemaFraTreff(t) {
+        settKopiMal(t);
+        if (erEgenRegistrering(t)) {   // egen kopi: også det personlige
+            const p = { lagret: 'feltLagret', tilstand: 'feltTilstand', kommentar: 'feltKommentar', synlighet: 'feltSynlighet', status: 'feltStatus' };
+            Object.entries(p).forEach(([k, id]) => { const el = document.getElementById(id); if (el && !erTomVerdi(t[k])) el.value = t[k]; });
+        }
         const kart = { tittel: 'feltTittel', tittel_orig: 'feltTittelOrig', tittel_eng: 'feltTittelEng', aar: 'feltAar', sjanger: 'feltSjanger',
             cover: 'feltCover', bruker_bilde: 'feltBrukerBilde', bakside_bilde: 'feltBaksideBilde', ekstra_bilde: 'feltEkstraBilde',
             utgave: 'feltUtgave', alder: 'feltAlder', produsent: 'feltProdusent', produksjonsland: 'feltProduksjonsland' };
