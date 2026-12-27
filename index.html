@@ -6665,6 +6665,10 @@ Onkel Skrue: Gullgruven" class="w-full bg-slate-900 border border-slate-800 roun
                 // Koble til IMDb med en gang (fersk info: score, skuespillere, regissør, land)
                 await wizKobleTreffTilImdb(egetTreff);
                 if (!wizTmdbDetaljer) wizTmdbDetaljer = detaljerFraItem(egetTreff);
+            } else {
+                // Tegneserier (ISBN) og andre: kopier fra treffet (egen kopi = alt, ellers fakta + klassifisering)
+                wizKopierFraTreff(egetTreff);
+                if (aktivKategori === 'tegneserie') { wizTegneserieSokt = erEgen; bidragFraTreff = leggTilBidragsyter(egetTreff.bidratt_av, ''); }
             }
             const harBilder = wizBrukBilderFraTreff(egetTreff);
             const imdbTekst = wizTmdbDetaljer ? "\nIMDb: " + imdbTittelFra(wizTmdbDetaljer) + (wizTmdbDetaljer.aar ? " (" + wizTmdbDetaljer.aar + ")" : "") : '';
