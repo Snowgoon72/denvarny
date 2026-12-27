@@ -275,6 +275,8 @@ async function gcdUtgaveTilInfo(utgave, beskrivelse, nr) {
     if (!utgave) return null;
 
     const ut = { kilde: 'Grand Comics Database' };
+    const gid = (somTekst(utgave.api_url).match(/\/issue\/(\d+)/) || [])[1] || (utgave.id ? String(utgave.id) : '');
+    if (gid) ut.gcd_id = gid;   // entydig id for utgaven i GCD
     const nummer = somTekst(utgave.number);
     ut.nr = /^\[?nn\]?$/i.test(nummer) ? '' : (nummer || String(nr || ''));
     const besk = beskrivelse || somTekst(utgave.descriptor || '');
