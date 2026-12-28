@@ -2180,6 +2180,31 @@ Onkel Skrue: Gullgruven" class="w-full bg-slate-900 border border-slate-800 roun
         if (verdi && ![...sel.options].some(o => o.value === verdi)) sel.insertAdjacentHTML('beforeend', '<option value="' + esc(verdi) + '">' + esc(verdi) + '</option>');
         sel.value = verdi || '';
     }
+    // Spør «bare denne» eller «alle» (spørsmålene kommer etter hverandre hvis det er flere)
+    let bareEllerAlleKo = Promise.resolve();
+    function bareDetteEllerAlle(tekst, antall) {
+        const svar = bareEllerAlleKo.then(() => new Promise(ok => {
+            const lag = document.createElement('div');
+            lag.className = 'fixed inset-0 z-[280] bg-black/70 flex items-center justify-center p-3';
+            lag.innerHTML = '<div class="bg-slate-900 border border-slate-600 rounded-2xl p-4 w-full max-w-sm shadow-2xl">' +
+                '<p class="text-sm text-slate-100 mb-4 break-words">' + esc(tekst) + '</p>' +
+                '<div class="grid grid-cols-2 gap-2">' +
+                  '<button type="button" data-svar="denne" class="bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-100 font-bold rounded-lg px-3 py-2.5 text-sm">Bare denne</button>' +
+                  '<button type="button" data-svar="alle" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold rounded-lg px-3 py-2.5 text-sm">Alle (' + (antall + 1) + ')</button>' +
+                '</div></div>';
+            lag.addEventListener('click', e => { const b = e.target.closest('[data-svar]'); if (!b) return; lag.remove(); ok(b.dataset.svar); });
+            document.body.appendChild(lag);
+        }));
+        bareEllerAlleKo = svar.catch(() => {});
+        return svar;
+    }
+    function oppdaterAndre(rader, endring, hva) {
+        rader.forEach(i => Object.assign(i, endring));
+        const ider = rader.map(i => i.id);
+        for (let n = 0; n < ider.length; n += 200)
+            supabaseDb.from('samlerbase_data').update(endring).in('id', ider.slice(n, n + 200)).then(svar => { if (svar.error) alert("🚨 Kunne ikke oppdatere " + hva + " på de andre: " + supabaseFeil(svar.error)); });
+        try { utforSok(); } catch (e) {}
+    }
     // 📚 MIN BLADSERIE: ditt eget navn på bladserien. Tomt = samme som «Tegneserie / bladserie».
     // Et eget navn huskes per bladserie (fra dine lagrede tegneserier, ellers fra denne enheten) og brukes neste gang.
     function minBladserieNokkel(b) { return String(b || '').toLowerCase().replace(/&/g, 'og').replace(/[^a-z0-9æøå]/g, ''); }
@@ -5308,11 +5333,10 @@ Onkel Skrue: Gullgruven" class="w-full bg-slate-900 border border-slate-800 roun
             const k = minBladserieNokkel(item.bladserie);
             const andre = database.filter(i => i.id !== item.id && i.eier === innloggetBruker && i.kategori === 'tegneserie' && minBladserieNokkel(i.bladserie) === k
                 && (String(i.min_bladserie || '').trim() || String(i.bladserie || '').trim()) !== item.min_bladserie);
-            if (andre.length && confirm("Bruke «" + item.min_bladserie + "» som Min bladserie på alle " + andre.length + " andre tegneserier i «" + item.bladserie + "» også?")) {
-                andre.forEach(i => { i.min_bladserie = item.min_bladserie; });
-                const ider = andre.map(i => i.id);
-                for (let n = 0; n < ider.length; n += 200)
-                    supabaseDb.from('samlerbase_data').update({ min_bladserie: item.min_bladserie }).in('id', ider.slice(n, n + 200)).then(svar => { if (svar.error) alert("🚨 Kunne ikke oppdatere Min bladserie på de andre: " + supabaseFeil(svar.error)); });
+            if (andre.length) {
+                const nyMin = item.min_bladserie, blad = item.bladserie;
+                bareDetteEllerAlle("Bruke «" + nyMin + "» som Min bladserie på bare denne, eller på alle " + andre.length + " andre tegneserier i «" + blad + "» også?", andre.length)
+                    .then(valg => { if (valg === 'alle') oppdaterAndre(andre, { min_bladserie: nyMin }, 'Min bladserie'); });
             }
         }
         item.nr = document.getElementById('endreNummer').value.trim();
@@ -5331,12 +5355,10 @@ Onkel Skrue: Gullgruven" class="w-full bg-slate-900 border border-slate-800 roun
                 const k = minBladserieNokkel(item.bladserie);
                 const andre = database.filter(i => i.id !== item.id && i.eier === innloggetBruker && i.kategori === 'tegneserie' && k && minBladserieNokkel(i.bladserie) === k
                     && (String(i.hovedserie || '').trim() !== String(item.hovedserie || '') || String(i.univers || '').trim() !== String(item.univers || '')));
-                if (andre.length && confirm("Bruke «" + [item.univers, item.hovedserie].filter(Boolean).join(' › ') + "» på alle " + andre.length + " andre tegneserier i utgivelsesserien «" + item.bladserie + "» også?")) {
+                if (andre.length) {
                     const endring = { hovedserie: item.hovedserie || null, univers: item.univers || null };
-                    andre.forEach(i => Object.assign(i, endring));
-                    const ider = andre.map(i => i.id);
-                    for (let n = 0; n < ider.length; n += 200)
-                        supabaseDb.from('samlerbase_data').update(endring).in('id', ider.slice(n, n + 200)).then(svar => { if (svar.error) alert("🚨 Kunne ikke oppdatere de andre: " + supabaseFeil(svar.error)); });
+                    bareDetteEllerAlle("Bruke «" + [item.univers, item.hovedserie].filter(Boolean).join(' › ') + "» på bare denne, eller på alle " + andre.length + " andre tegneserier i utgivelsesserien «" + item.bladserie + "» også?", andre.length)
+                        .then(valg => { if (valg === 'alle') oppdaterAndre(andre, endring, 'Univers / Tegneserie'); });
                 }
             }
         }
