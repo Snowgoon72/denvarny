@@ -2255,11 +2255,12 @@ Onkel Skrue: Gullgruven" class="w-full bg-slate-900 border border-slate-800 roun
         return egne.length ? String(egne.reduce((a, b) => (b.id > a.id ? b : a)).univers).trim() : '';
     }
     // Fyller hovedserie og univers som står tomme: husket verdi, ellers hovedserie = underserien
-    function fyllHierarki(el) {
+    // tomtUnivers: du har tømt universet med vilje (i redigering) – da fylles det ikke inn igjen
+    function fyllHierarki(el, tomtUnivers = false) {
         if (!el || el.kategori !== 'tegneserie') return el;
         const h = husketHierarki(el.bladserie);
         el.hovedserie = String(el.hovedserie || '').trim() || h.hovedserie || String(el.bladserie || '').trim() || null;
-        el.univers = String(el.univers || '').trim() || h.univers || husketUnivers(el.hovedserie) || null;
+        el.univers = String(el.univers || '').trim() || (tomtUnivers ? '' : (h.univers || husketUnivers(el.hovedserie))) || null;
         return el;
     }
     function hierarkiHint(prefiks) {
@@ -5381,15 +5382,16 @@ Onkel Skrue: Gullgruven" class="w-full bg-slate-900 border border-slate-800 roun
         TEGNESERIE_INFOFELT.forEach(([kol, suf]) => { item[kol] = document.getElementById('endre' + suf).value.trim(); });
         if (item.kategori === 'tegneserie') {
             const egenHoved = item.hovedserie, egenUniv = item.univers;
-            fyllHierarki(item);
-            if ((egenHoved && egenHoved !== gammelHoved) || (egenUniv && egenUniv !== gammelUniv)) {
+            const tomtUnivers = !!gammelUniv && !egenUniv;   // du slettet universet
+            fyllHierarki(item, tomtUnivers);
+            if ((egenHoved && egenHoved !== gammelHoved) || (egenUniv && egenUniv !== gammelUniv) || tomtUnivers) {
                 // «Alle» = samme Utgivelsesserie OG samme Tegneserie / bladserie som bladet hadde før endringen
                 const k = minBladserieNokkel(item.bladserie), hk = hovedNokkel({ hovedserie: gammelHoved, bladserie: item.bladserie });
                 const andre = database.filter(i => i.id !== item.id && i.eier === innloggetBruker && i.kategori === 'tegneserie' && k && minBladserieNokkel(i.bladserie) === k && hovedNokkel(i) === hk
                     && (String(i.hovedserie || '').trim() !== String(item.hovedserie || '') || String(i.univers || '').trim() !== String(item.univers || '')));
                 if (andre.length) {
                     const endring = { hovedserie: item.hovedserie || null, univers: item.univers || null };
-                    bareDetteEllerAlle("Bruke «" + [item.univers, item.hovedserie].filter(Boolean).join(' › ') + "» på bare denne, eller på alle " + andre.length + " andre tegneserier i «" + gruppeNavn({ hovedserie: gammelHoved, bladserie: item.bladserie }) + "» også?", andre.length)
+                    bareDetteEllerAlle((tomtUnivers ? "Fjerne universet «" + gammelUniv + "» fra bare denne, eller fra alle " : "Bruke «" + [item.univers, item.hovedserie].filter(Boolean).join(' › ') + "» på bare denne, eller på alle ") + andre.length + " andre tegneserier i «" + gruppeNavn({ hovedserie: gammelHoved, bladserie: item.bladserie }) + "» også?", andre.length)
                         .then(valg => { if (valg === 'alle') oppdaterAndre(andre, endring, 'Univers / Tegneserie'); });
                 }
             }
@@ -6584,7 +6586,9 @@ Onkel Skrue: Gullgruven" class="w-full bg-slate-900 border border-slate-800 roun
     // Skanning av tegneserie med serie-strekkode: fyll bare seriefelt, finn nummeret, og søk på bladserie + nummer
     async function wizStrekkodeSokTegneserie(strekkode) {
         const settHvisTom = (id, v) => { const el = document.getElementById(id); if (el && v && !String(el.value || '').trim()) el.value = v; };
-        const sammeKode = database.filter(i => i.kategori === 'tegneserie' && i.strekkode === strekkode);
+        // Samme strekkode (uten mellomrom/ledende nuller, og uten tilleggskoden for nummeret: de 13 første sifrene)
+        const kodeBase = k => { const x = normKode(k); return x.length > 13 ? x.slice(0, 13) : x; };
+        const sammeKode = database.filter(i => i.kategori === 'tegneserie' && i.strekkode && kodeBase(i.strekkode) === kodeBase(strekkode));
         // Seriemal: et blad med samme strekkode (ditt eget først), ellers fellesdatabasen
         let mal = sammeKode.find(i => i.eier === innloggetBruker) || sammeKode[0] || null;
         let arkiv = [];
@@ -6607,10 +6611,11 @@ Onkel Skrue: Gullgruven" class="w-full bg-slate-900 border border-slate-800 roun
             if (nr) document.getElementById('wizNummer').value = nr;
         }
         // Samme strekkode OG samme nummer = samme blad (samme GCD-id teller også)
-        let eksakt = nr ? (sammeKode.filter(i => nrNorm(i.nr) === nrNorm(nr)).sort((a, b) => (b.eier === innloggetBruker) - (a.eier === innloggetBruker))[0]
-                             || arkiv.find(i => nrNorm(i.nr) === nrNorm(nr))) : null;
+        // Samme nummer – eller samme år når bladet ikke har nummer (julehefter: «2019»), eller begge uten nummer
+        const sammeNr = i => nrNorm(i.nr) === nrNorm(nr) || (!nrNorm(i.nr) && nr && String(i.aar || '').trim() === nr);
+        let eksakt = (sammeKode.filter(sammeNr).sort((a, b) => (b.eier === innloggetBruker) - (a.eier === innloggetBruker))[0] || arkiv.find(sammeNr)) || null;
         if (eksakt) {
-            const like = [...sammeKode, ...arkiv].filter(i => nrNorm(i.nr) === nrNorm(nr));
+            const like = [...sammeKode, ...arkiv].filter(sammeNr);
             await hentFulleRader(like.filter(i => i.eier_id));
             const erEgen = !!eksakt.eier_id && eksakt.eier === innloggetBruker;
             const flettet = slaaSammenTreff(eksakt, like);
@@ -7923,7 +7928,8 @@ Onkel Skrue: Gullgruven" class="w-full bg-slate-900 border border-slate-800 roun
         // Tegneserier grupperes på utgivelsesserie (kolonnen bladserie) + nummer (ulike opplag av samme blad kan ha ulik cover-tittel).
         // Underserien (figur/tema) skiller ikke: to Donald Pocket 89 er kopier selv om bare den ene har «Onkel Skrue».
         const tsN = x => String(x || '').toLowerCase().replace(/[^a-z0-9æøå]/g, '');
-        const tsNokkel = x => 'ts:' + tsN(x.bladserie) + '#' + tsN(x.nr) + '_' + x.eier;
+        // …men ulik Tegneserie / bladserie skiller: «Julehefte» 2019 med Pondus og med Lunch er to forskjellige blader
+        const tsNokkel = x => 'ts:' + hovedNokkel(x) + '|' + tsN(x.bladserie) + '#' + tsN(x.nr) + '_' + x.eier;
         if (item.kategori === 'tegneserie' && tsN(item.bladserie) && tsN(item.nr)) {
             const tit = (item.tittel || '').toLowerCase().trim();
             const nokkel = tsNokkel(item);
@@ -8170,6 +8176,7 @@ Onkel Skrue: Gullgruven" class="w-full bg-slate-900 border border-slate-800 roun
             const n = x => String(x || '').toLowerCase().replace(/[^a-z0-9æøå]/g, '');
             if (n(a.bladserie) && n(b.bladserie) && n(a.bladserie) !== n(b.bladserie)) return false;
             if (n(a.nr) && n(b.nr) && n(a.nr) !== n(b.nr)) return false;
+            if (n(a.hovedserie) && n(b.hovedserie) && hovedNokkel(a) !== hovedNokkel(b)) return false;   // ulik Tegneserie / bladserie
             return true;
         }
         if (a.kategori !== 'film' || b.kategori !== 'film') return true;
