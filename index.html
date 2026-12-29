@@ -1220,6 +1220,12 @@ Onkel Skrue: Gullgruven" class="w-full bg-slate-950 border border-slate-700 roun
           <div class="relative" id="flereValgBoks">
             <button type="button" id="flereValgKnapp" onclick="byttFlereValg(event)" class="w-full sm:w-auto whitespace-nowrap bg-slate-900 border border-slate-600 text-slate-200 hover:bg-slate-800 rounded-lg px-3 py-2 text-sm font-semibold" title="Flere valg for visningen">☰ Flere valg <span id="flereValgMerke" class="hidden ml-1 bg-emerald-600 text-white text-[10px] font-bold rounded-full px-1.5 py-0.5">1</span></button>
             <div id="flereValgPanel" class="hidden absolute right-0 z-50 mt-1 w-[calc(100vw-2rem)] max-w-sm sm:w-72 bg-slate-900 border border-slate-600 rounded-xl shadow-2xl p-3 space-y-2">
+              <label class="block text-[11px] text-slate-400">Visning
+                <select id="visningsModus" onchange="byttVisning()" class="mt-1 w-full bg-slate-900 border border-slate-700 text-slate-200 rounded-lg px-2 py-2 text-sm focus:outline-none cursor-pointer">
+                  <option value="kort">🗂️ Kort</option>
+                  <option value="liste">📋 Liste med alle felt</option>
+                </select>
+              </label>
               <label class="block text-[11px] text-slate-400">Antall om gangen
                 <select id="visAntallValg" onchange="byttVisAntall()" title="Hvor mange som vises om gangen (færre = raskere)" class="mt-1 w-full bg-slate-900 border border-slate-700 text-slate-300 rounded-lg px-2 py-2 text-sm focus:outline-none cursor-pointer">
                   <option value="50">Vis 50</option>
@@ -7899,6 +7905,10 @@ Onkel Skrue: Gullgruven" class="w-full bg-slate-900 border border-slate-800 roun
           return;
       }
 
+      // 📋 Listevisning: én rad per registrering (ingen gruppering av kopier)
+      document.getElementById('visningsModus').value = visningsModus();
+      if (visningsModus() === 'liste') { tegnTabell(elementer, container); return; }
+
       // Manglende numre fra serielister: lagre alle som vises med ett trykk
       if (antallMangler) {
           const linje = document.createElement('div');
@@ -8273,6 +8283,83 @@ Onkel Skrue: Gullgruven" class="w-full bg-slate-900 border border-slate-800 roun
     function sideStorrelse() {
         const v = parseInt((document.getElementById('visAntallValg') || {}).value, 10);
         return v > 0 ? v : Infinity;
+    }
+    // ==========================================
+    // 📋 LISTEVISNING: én rad per registrering, alle felt – de viktigste først
+    // ==========================================
+    const LISTE_VIKTIGST = {
+        tegneserie: ['tittel', 'min_bladserie', 'hovedserie', 'bladserie', 'nr', 'utgivelsesserie', 'aar', 'opplag', 'format', 'status', 'lagret', 'tilstand', 'verdi'],
+        film: ['tittel', 'aar', 'mediatype', 'format', 'utgave', 'status', 'lagret', 'tilstand', 'sjanger', 'regissor', 'rating', 'verdi'],
+        brettspill: ['tittel', 'aar', 'status', 'lagret', 'tilstand', 'sjanger', 'verdi'],
+        plante: ['tittel', 'tittel_orig', 'sjanger', 'plassering', 'lagret', 'status', 'vanning', 'sollys']
+    };
+    const LISTE_SKJULT = new Set(['id', 'eier_id', 'kategori', 'registrert_tid', 'pakke_id', 'cover', 'bruker_bilde', 'bakside_bilde', 'imdb_bilde', 'ekstra_bilde',
+        'kapittel_bilde', 'ekstra_bilder', 'created_at', 'updated_at']);
+    function visningsModus() { try { return localStorage.getItem('samler_visning') || 'kort'; } catch (e) { return 'kort'; } }
+    function byttVisning() {
+        try { localStorage.setItem('samler_visning', document.getElementById('visningsModus').value); } catch (e) {}
+        visGrense = sideStorrelse();
+        tegnListe(sisteElementer);
+    }
+    function listeEtiketter(kat) {
+        const e = {};
+        const d = BACKUP_FELT[kat] || { midt: [], ekstraSlutt: [] };
+        [...(d.start || BACKUP_START), ...d.midt, ...BACKUP_SLUTT].forEach(([k, navn]) => { e[k] = navn; });
+        e.tittel = kat === 'plante' ? 'Navn' : kat === 'tegneserie' ? 'Tittel' : 'Tittel';
+        e.verdi = 'Kjøpspris'; e.lagret = 'Plass'; e.eier = 'Eier'; e.registrert_dato = 'Registrert';
+        if (kat === 'tegneserie') { e.bladserie = 'Utgivelsesserie'; e.utgivelsesserie = 'Underserie'; e.nr = 'Nr'; }
+        return e;
+    }
+    function listeVerdi(v) {
+        if (v === null || v === undefined) return '';
+        if (Array.isArray(v)) return v.filter(x => x !== null && x !== '').join(', ');
+        if (typeof v === 'object') return '';
+        return String(v);
+    }
+    function tegnTabell(elementer, container) {
+        const rader = elementer.filter(i => !i._mangler);
+        const kat = aktivKategori;
+        const etikett = listeEtiketter(kat);
+        // Kolonner: de viktigste først, så alle andre felt som har innhold i det du ser på (i backup-rekkefølgen)
+        const harVerdi = k => rader.some(i => listeVerdi(i[k]).trim() !== '');
+        const viktigst = (LISTE_VIKTIGST[kat] || ['tittel']).filter(harVerdi);
+        const ovrige = backupKolonner(kat, rader, rader.some(i => i.eier !== innloggetBruker)).map(([k]) => k)
+            .filter(k => !LISTE_SKJULT.has(k) && !viktigst.includes(k) && harVerdi(k));
+        const kolonner = [...viktigst, ...ovrige];
+        const synlige = rader.slice(0, visGrense);
+        const td = 'px-2 py-1.5 border-b border-slate-800 align-top';
+        let html = '<div class="overflow-auto max-h-[75vh] border border-slate-800 rounded-xl"><table class="min-w-full text-xs text-slate-200 border-separate border-spacing-0">' +
+            '<thead class="sticky top-0 z-20 bg-slate-900"><tr><th class="' + td + ' sticky left-0 z-30 bg-slate-900 w-10 min-w-[2.5rem] max-w-[2.5rem]"></th>' +
+            kolonner.map((k, n) => '<th class="' + td + ' text-left font-bold text-slate-400 whitespace-nowrap bg-slate-900' + (n === 0 ? ' sticky left-10 z-30 min-w-[10rem] shadow-[4px_0_6px_-4px_rgba(0,0,0,0.6)]' : '') + '">' + esc(etikett[k] || k) + '</th>').join('') +
+            '</tr></thead><tbody>';
+        synlige.forEach(i => {
+            const bilde = hovedBilde(i).url;
+            html += '<tr class="hover:bg-slate-800/60 cursor-pointer" onclick="apneDetaljerModal(' + i.id + ')">' +
+                '<td class="' + td + ' sticky left-0 bg-slate-950 w-10 min-w-[2.5rem] max-w-[2.5rem]">' + (bilde ? '<img src="' + esc(bilde) + '" loading="lazy" referrerpolicy="no-referrer" alt="" class="w-7 h-10 object-cover rounded">' : '') + '</td>' +
+                kolonner.map((k, n) => {
+                    const v = listeVerdi(i[k]);
+                    const kort = v.length > 80 ? v.slice(0, 78) + '…' : v;
+                    return '<td class="' + td + (n === 0 ? ' sticky left-10 bg-slate-950 font-bold text-white min-w-[10rem] shadow-[4px_0_6px_-4px_rgba(0,0,0,0.6)]' : ' whitespace-nowrap') + '"' + (kort !== v ? ' title="' + esc(v) + '"' : '') + '>' +
+                        esc(kort).replace(/\n/g, ' ') + '</td>';
+                }).join('') + '</tr>';
+        });
+        html += '</tbody></table></div>';
+        const boks = document.createElement('div');
+        boks.innerHTML = html;
+        container.appendChild(boks);
+        if (elementer.some(i => i._mangler)) {
+            const m = document.createElement('p');
+            m.className = 'text-[11px] text-slate-500 mt-1';
+            m.innerText = 'Manglende numre fra serielister vises bare i kortvisningen.';
+            container.appendChild(m);
+        }
+        const igjen = rader.length - synlige.length;
+        if (igjen > 0) {
+            const neste = Math.min(igjen, sideStorrelse() === Infinity ? igjen : sideStorrelse());
+            document.getElementById('btnVisFlere').innerText = '⬇️ Vis ' + neste + ' til';
+            document.getElementById('visFlereInfo').innerText = 'Viser ' + synlige.length + ' av ' + rader.length + ' rader';
+            document.getElementById('visFlereBoks').classList.remove('hidden');
+        }
     }
     function byttVisAntall() {
         try { localStorage.setItem('samler_vis_antall', document.getElementById('visAntallValg').value); } catch (e) {}
