@@ -255,8 +255,10 @@ async function gcdFraSerie(serie, nr, aar) {
         let kandidater = norske.size ? liste.filter(i => norske.has(i.series)) : liste;
         // GCD søker på starten av navnet («Fantomet» gir også «Fantomet De beste historiene»): eksakt navn først
         const rensNavn = t => String(t || '').replace(/\s*\(\d{4}\s+series\)\s*$/i, '').toLowerCase().replace(/&/g, 'og').replace(/[^a-z0-9æøå]/g, '');
-        const eksakte = kandidater.filter(i => rensNavn(i.series_name) === rensNavn(serie));
-        if (eksakte.length) kandidater = eksakte;
+        // Bare serier med nøyaktig det navnet – ellers er det en annen serie (f.eks. Disney når du søkte «Alvefolket»)
+        const eksakte = kandidater.filter(i => rensNavn(i.series_name) === rensNavn(serie) || rensNavn(somTekst(i.series_name).replace(/^the\s+/i, '')) === rensNavn(String(serie).replace(/^the\s+/i, '')));
+        if (!eksakte.length) continue;
+        kandidater = eksakte;
         // Samme år hvis det er oppgitt, ellers første trykk (eldste)
         const aarFor = i => fireSiffer(i.key_date || i.publication_date || i.on_sale_date);
         const sortert = kandidater.slice().sort((a, b) => (aarFor(a) || '9999').localeCompare(aarFor(b) || '9999'));
@@ -378,6 +380,16 @@ function gcdPris(pris) {
     return m ? Number(m[1].replace(',', '.')) : null;
 }
 
+// NB søker i fritekst og kan gi en helt annen bok. Treffet må ha navnet du søkte på i bladserie eller tittel
+// (store/små bokstaver, «&»/«og», «The» foran og tegnsetting spiller ingen rolle; navnet kan være starten på tittelen).
+const navnNokkel = t => somTekst(t).replace(/\s*\[[^\]]*\]/g, '').toLowerCase().replace(/&/g, ' og ').replace(/\band\b/g, ' og ').replace(/^\s*the\s+/, '').replace(/[^a-z0-9æøå]/g, '');
+function nbStemmer(nb, sokt) {
+    if (!nb) return false;
+    const y = navnNokkel(sokt);
+    if (!y) return true;
+    return [nb.bladserie, nb.tittel].some(t => { const x = navnNokkel(t); return x && (x === y || x.startsWith(y) || (x.length >= 4 && y.startsWith(x))); });
+}
+
 // Første kilde vinner; senere kilder fyller bare tomme felt
 function slaaSammen(...treff) {
     const ut = { funnet: false, kilder: [] };
@@ -467,7 +479,7 @@ export default async function handler(req, res) {
         if (tittel) {
             const ren = String(tittel).replace(/["#]/g, ' ').replace(/\s+/g, ' ').trim();
             const [nb0, g] = ren.length > 2 ? await Promise.all([nbFraTittel(ren), gcdUtenNummer(ren, fireSiffer(aar)).then(f => f ? gcdUtgaveTilInfo(f.utgave, f.beskrivelse, '') : null)]) : [null, null];
-            const nb = nb0 && !nb0._tidsskrift ? nb0 : null;
+            const nb = nb0 && !nb0._tidsskrift && nbStemmer(nb0, ren) ? nb0 : null;
             if (nb) delete nb._tidsskrift;
             if (!nb && !g) return res.status(200).json({ funnet: false, kilder: [], gcd_feil: sisteFeil['www.comics.org'] || undefined });
             return res.status(200).json(slaaSammen(nb, g));   // NB først for norske bøker, GCD fyller hull (format, forside, historier)
@@ -482,6 +494,7 @@ export default async function handler(req, res) {
             }
             const rentAar = fireSiffer(aar);
             let [nb, g] = await Promise.all([nbFraTittel(ren), gcdFraSerie(ren, rentNr, rentAar)]);
+            if (nb && !nbStemmer(nb, ren)) nb = null;   // NB fant noe annet enn serien du søkte på
             // NB katalogiserer blader per årgang – med nummer brukes bare det som gjelder hele serien
             if (nb && (rentNr || nb._tidsskrift)) nb = { kilde: nb.kilde, bladserie: nb.bladserie || ren, forlag: nb.forlag, spraak: nb.spraak, land: nb.land };
             else if (nb) delete nb._tidsskrift;
