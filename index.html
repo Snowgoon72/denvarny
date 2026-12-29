@@ -85,7 +85,16 @@
     /* Bilder kan klikkes for å se dem stort */
     img[src]:not(#lightboxBilde):not(#cropImage):not(.cropper-container img) { cursor: zoom-in; }
     #lightbox img { cursor: default; }
-  </style>
+    /* 📋 Listevisning: «Registrer» blir en menylinje over listen, og listen får hele bredden */
+  body.listemodus #hovedMain { max-width: none; }
+  body.listemodus #hovedGrid { display: flex; flex-direction: column; gap: 1rem; }
+  body.listemodus #registrerSeksjon { padding: .5rem .75rem; }
+  body.listemodus #registrerRad { display: flex; align-items: center; flex-wrap: wrap; gap: .5rem; }
+  body.listemodus #skjemaTittel { margin: 0 .5rem 0 0; font-size: .95rem; white-space: nowrap; }
+  body.listemodus #registrerKnapper { display: flex; flex-wrap: wrap; gap: .4rem; margin: 0; }
+  body.listemodus #registrerKnapper > button { flex-direction: row; padding: .35rem .65rem; gap: .35rem; }
+  body.listemodus #registrerKnapper > button > span.text-base { font-size: .9rem; }
+</style>
 </head>
 <body class="bg-slate-900 text-slate-100 min-h-screen">
 
@@ -1264,20 +1273,22 @@ Onkel Skrue: Gullgruven" class="w-full bg-slate-950 border border-slate-700 roun
     </div>
   </div>
 
-  <main class="max-w-6xl mx-auto px-4 py-6">
-    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+  <main id="hovedMain" class="max-w-6xl mx-auto px-4 py-6">
+    <div id="hovedGrid" class="grid grid-cols-1 lg:grid-cols-3 gap-6">
       
-      <!-- VENSTRE KOLONNE: SKJEMA -->
-      <div class="space-y-6">
-        <section class="bg-slate-950 p-5 rounded-xl border border-slate-800 h-fit shadow-xl">
+      <!-- VENSTRE KOLONNE: SKJEMA (i listevisning: en menylinje over listen) -->
+      <div id="venstreKolonne" class="space-y-6">
+        <section id="registrerSeksjon" class="bg-slate-950 p-5 rounded-xl border border-slate-800 h-fit shadow-xl">
+          <div id="registrerRad">
           <h2 class="text-lg font-bold mb-4 text-amber-400" id="skjemaTittel">Registrer ny film</h2>
           
-          <div class="grid grid-cols-2 lg:grid-cols-3 gap-2 mb-5 text-[11px] sm:text-xs font-semibold">
+          <div id="registrerKnapper" class="grid grid-cols-2 lg:grid-cols-3 gap-2 mb-5 text-[11px] sm:text-xs font-semibold">
             <button type="button" onclick="startAutoRegistrering('manuell')" class="bg-purple-600/20 border border-purple-500/50 text-purple-400 hover:bg-purple-600/30 py-2 rounded flex flex-col items-center gap-1 transition"><span class="text-base">✨</span> Smart Veiviser</button>
             <button type="button" id="btnMenyStrekkode" onclick="startAutoRegistrering('strekkode')" class="bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 py-2 rounded flex flex-col items-center gap-1"><span class="text-base">📷</span> Strekkode</button>
             <button type="button" onclick="startDiktering()" class="bg-rose-600/20 border border-rose-500/50 text-rose-400 hover:bg-rose-600/30 py-2 rounded flex flex-col items-center gap-1 transition"><span class="text-base">🎤</span> Diktering</button>
             <button type="button" id="btnManueltSkjema" onclick="visManueltSkjema()" class="bg-amber-500/15 border border-amber-500/50 text-amber-300 hover:bg-amber-500/25 py-2 rounded flex flex-col items-center gap-1 transition"><span class="text-base">✍️</span> <span id="btnManueltSkjemaTekst">Manuelt skjema</span></button>
             <button type="button" onclick="startAutoRegistrering('csv')" class="bg-emerald-600/20 border border-emerald-500/50 text-emerald-400 hover:bg-emerald-600/30 py-2 rounded flex flex-col items-center gap-1 transition"><span class="text-base">📄</span> Fil-import</button>
+          </div>
           </div>
 
           <!-- Skjulte fil-velgere for Plante/Crop -->
@@ -1582,7 +1593,7 @@ Onkel Skrue: Gullgruven" class="w-full bg-slate-900 border border-slate-800 roun
       </div>
 
       <!-- HØYRE KOLONNE: LISTE -->
-      <section class="lg:col-span-2">
+      <section id="hoyreKolonne" class="lg:col-span-2">
         <h2 class="text-lg font-bold mb-3 flex flex-wrap items-center justify-between gap-3">
           <span>Oversikt <span id="filterTekst" class="text-amber-500 font-medium text-sm ml-2">- Mitt: Vis alt</span></span>
           <div class="flex items-center gap-4 text-right">
@@ -7886,6 +7897,7 @@ Onkel Skrue: Gullgruven" class="w-full bg-slate-900 border border-slate-800 roun
 
     function tegnListe(elementer) {
       const container = document.getElementById('vareTabell');
+      document.body.classList.toggle('listemodus', visningsModus() === 'liste');   // listevisning: registrering som menylinje, liste i full bredde
       const antallMangler = elementer.filter(i => i._mangler).length;
       document.getElementById('antallTreff').innerText = (elementer.length - antallMangler) + (antallMangler ? ' (+' + antallMangler + ' fra serielister)' : '');
       const antallBokser = new Set(elementer.map(i => i.pakke_id || ('id' + i.id))).size;
