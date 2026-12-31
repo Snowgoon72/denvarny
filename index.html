@@ -1228,7 +1228,7 @@ Onkel Skrue: Gullgruven" class="w-full bg-slate-950 border border-slate-700 roun
           <!-- ☰ Flere valg: valg som brukes sjeldnere -->
           <div class="relative" id="flereValgBoks">
             <button type="button" id="flereValgKnapp" onclick="byttFlereValg(event)" class="w-full sm:w-auto whitespace-nowrap bg-slate-900 border border-slate-600 text-slate-200 hover:bg-slate-800 rounded-lg px-3 py-2 text-sm font-semibold" title="Flere valg for visningen">☰ Flere valg <span id="flereValgMerke" class="hidden ml-1 bg-emerald-600 text-white text-[10px] font-bold rounded-full px-1.5 py-0.5">1</span></button>
-            <div id="flereValgPanel" class="hidden absolute right-0 z-50 mt-1 w-[calc(100vw-2rem)] max-w-sm sm:w-72 bg-slate-900 border border-slate-600 rounded-xl shadow-2xl p-3 space-y-2">
+            <div id="flereValgPanel" class="hidden fixed inset-x-3 top-20 max-h-[75vh] overflow-y-auto sm:overflow-visible sm:max-h-none sm:absolute sm:inset-x-auto sm:top-auto sm:right-0 z-50 mt-1 sm:w-72 bg-slate-900 border border-slate-600 rounded-xl shadow-2xl p-3 space-y-2">
               <label class="block text-[11px] text-slate-400">Visning
                 <select id="visningsModus" onchange="byttVisning()" class="mt-1 w-full bg-slate-900 border border-slate-700 text-slate-200 rounded-lg px-2 py-2 text-sm focus:outline-none cursor-pointer">
                   <option value="kort">🗂️ Kort</option>
@@ -1244,6 +1244,7 @@ Onkel Skrue: Gullgruven" class="w-full bg-slate-950 border border-slate-700 roun
                 </select>
 
               </label>
+              <label id="plassFilterValg" class="hidden text-[11px] text-slate-400">Lagringsplass</label>
               <label id="typeFilterValg" class="hidden text-[11px] text-slate-400">Type
                 <select id="typeFilter" onchange="utforSok()" title="Vis bare én type (f.eks. DVD) – kombipakker vises under alle typene sine" class="mt-1 w-full bg-slate-900 border border-emerald-500/50 text-emerald-300 rounded-lg px-2 py-2 text-sm focus:outline-none font-semibold cursor-pointer">
                   <option value="">💿 Alle typer</option>
@@ -8415,12 +8416,29 @@ Onkel Skrue: Gullgruven" class="w-full bg-slate-900 border border-slate-800 roun
     document.addEventListener('click', e => { const boks = document.getElementById('flereValgBoks'); if (boks && !boks.contains(e.target)) lukkFlereValg(); });
     // Merke på knappen når et valg i menyen filtrerer listen, så det ikke glemmes
     function oppdaterFlereValgMerke() {
-        const aktive = (document.getElementById('typeFilter').value ? 1 : 0) + (document.getElementById('underserieFilter').value ? 1 : 0);
+        const iMeny = id => { const el = document.getElementById(id); return el.closest('#flereValgPanel') && el.value ? 1 : 0; };
+        const aktive = iMeny('typeFilter') + iMeny('plassFilter') + iMeny('underserieFilter');
         const m = document.getElementById('flereValgMerke');
         m.textContent = aktive; m.classList.toggle('hidden', !aktive);
     }
     // Bygger valgene ut fra typene som finnes i det du ser på nå (med antall).
     // En kombipakke telles under hver av typene sine.
+    // Film: «Type» (DVD, Blu-ray …) på hovedlinjen og «Alle plasser» i «☰ Flere valg». Andre samlinger: omvendt.
+    const LINJE_KLASSER = 'w-full min-w-0 sm:w-auto sm:flex-none truncate', MENY_KLASSER = 'mt-1 w-full';
+    function plasserFiltre() {
+        const film = aktivKategori === 'film';
+        const plass = document.getElementById('plassFilter'), type = document.getElementById('typeFilter');
+        const plassMeny = document.getElementById('plassFilterValg'), typeMeny = document.getElementById('typeFilterValg');
+        const iLinjen = film ? type : plass, iMenyen = film ? plass : type, menyBoks = film ? plassMeny : typeMeny;
+        // Flytt bare når de står feil: linjefilteret settes inn der «Alle plasser» står i dag (foran bladserie-filteret)
+        if (iLinjen.closest('#flereValgPanel')) {
+            const bladserie = document.getElementById('bladserieFilter');
+            bladserie.parentElement.insertBefore(iLinjen, bladserie);
+            menyBoks.appendChild(iMenyen);
+        }
+        iLinjen.classList.remove(...MENY_KLASSER.split(' ')); iLinjen.classList.add(...LINJE_KLASSER.split(' '));
+        iMenyen.classList.remove(...LINJE_KLASSER.split(' ')); iMenyen.classList.add(...MENY_KLASSER.split(' '));
+    }
     function byggTypeFilter(grunnlag) {
         const sel = document.getElementById('typeFilter');
         const valgt = sel.value;
@@ -8432,9 +8450,14 @@ Onkel Skrue: Gullgruven" class="w-full bg-slate-900 border border-slate-800 roun
         sel.value = typer.includes(valgt) ? valgt : '';
         // Vis filteret bare når det er noe å velge mellom
         const vis = !(typer.length < 2 && !sel.value);
-        sel.classList.remove('hidden');
-        document.getElementById('typeFilterValg').classList.toggle('hidden', !vis);
-        document.getElementById('typeFilterValg').classList.toggle('block', vis);
+        if (sel.closest('#flereValgPanel')) {
+            sel.classList.remove('hidden');
+            document.getElementById('typeFilterValg').classList.toggle('hidden', !vis);
+            document.getElementById('typeFilterValg').classList.toggle('block', vis);
+        } else {
+            sel.classList.toggle('hidden', !typer.length);   // på hovedlinjen (film): alltid når det finnes typer
+            document.getElementById('typeFilterValg').classList.add('hidden');
+        }
         oppdaterFlereValgMerke();
     }
 
@@ -8456,8 +8479,16 @@ Onkel Skrue: Gullgruven" class="w-full bg-slate-900 border border-slate-800 roun
         const plasser = Object.keys(antall).sort((a, b) => a === 'ikke oppgitt' ? 1 : b === 'ikke oppgitt' ? -1 : naturligSortering.compare(a, b));
         sel.innerHTML = '<option value="">📦 Alle plasser</option>' + plasser.map(k => '<option value="' + esc(k) + '">📦 ' + esc(navn(k)) + ' (' + antall[k] + ')</option>').join('');
         sel.value = plasser.includes(valgt) ? valgt : '';
-        // Tegneserier: alltid synlig (som for film). Ellers bare når det er noe å velge mellom.
-        sel.classList.toggle('hidden', aktivKategori !== 'tegneserie' && plasser.length < 2 && !sel.value);
+        // Tegneserier: alltid synlig. Ellers bare når det er noe å velge mellom.
+        const vis = !(aktivKategori !== 'tegneserie' && plasser.length < 2 && !sel.value);
+        if (sel.closest('#flereValgPanel')) {   // film: i «☰ Flere valg»
+            sel.classList.remove('hidden');
+            const boks = document.getElementById('plassFilterValg');
+            boks.classList.toggle('hidden', plasser.length < 2 && !sel.value); boks.classList.toggle('block', !(plasser.length < 2 && !sel.value));
+        } else {
+            sel.classList.toggle('hidden', !vis);
+            document.getElementById('plassFilterValg').classList.add('hidden');
+        }
     }
 
     // ---------- Bladserie (tegneserier) ----------
@@ -8541,6 +8572,7 @@ Onkel Skrue: Gullgruven" class="w-full bg-slate-900 border border-slate-800 roun
           const lister0 = hentSerielister(); Object.keys(lister0).forEach(k => oppgraderSerieliste(k, lister0[k]));
           filtrert = filtrert.concat(manglendeElementer(filtrert, '', q.trim(), true));
       }
+      plasserFiltre();
       byggPlassFilter(filtrert);
       const aktivPlass = document.getElementById('plassFilter').value;
       if (aktivPlass) {
