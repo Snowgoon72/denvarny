@@ -8439,6 +8439,18 @@ Onkel Skrue: Gullgruven" class="w-full bg-slate-900 border border-slate-800 roun
         iLinjen.classList.remove(...MENY_KLASSER.split(' ')); iLinjen.classList.add(...LINJE_KLASSER.split(' '));
         iMenyen.classList.remove(...LINJE_KLASSER.split(' ')); iMenyen.classList.add(...MENY_KLASSER.split(' '));
     }
+    // 🦆 Underserie (figur/tema, f.eks. Onkel Skrue) – i «☰ Flere valg». Gir tilbake visningsnavnene.
+    function byggUnderserieFilter(grunnlag) {
+        const sel = document.getElementById('underserieFilter'), boks = document.getElementById('underserieFilterValg');
+        const valgt = sel.value, antall = {}, navn = {};
+        if (aktivKategori === 'tegneserie') grunnlag.forEach(i => { const u = String(i.utgivelsesserie || '').trim(); if (!u) return; const k = u.toLowerCase(); antall[k] = (antall[k] || 0) + 1; navn[k] = navn[k] || u; });
+        const nokler = Object.keys(antall).sort((a, b) => naturligSortering.compare(a, b));
+        sel.innerHTML = '<option value="">🦆 Alle underserier</option>' + nokler.map(k => '<option value="' + esc(k) + '">' + esc(navn[k]) + ' (' + antall[k] + ')</option>').join('');
+        sel.value = nokler.includes(valgt) ? valgt : '';
+        const vis = aktivKategori === 'tegneserie' && nokler.length > 0;
+        boks.classList.toggle('hidden', !vis); boks.classList.toggle('block', vis);
+        return navn;
+    }
     function byggTypeFilter(grunnlag) {
         const sel = document.getElementById('typeFilter');
         const valgt = sel.value;
@@ -8573,43 +8585,38 @@ Onkel Skrue: Gullgruven" class="w-full bg-slate-900 border border-slate-800 roun
           filtrert = filtrert.concat(manglendeElementer(filtrert, '', q.trim(), true));
       }
       plasserFiltre();
-      byggPlassFilter(filtrert);
-      const aktivPlass = document.getElementById('plassFilter').value;
-      if (aktivPlass) {
-          filtrert = filtrert.filter(i => plassFor(i).toLowerCase() === aktivPlass);
-          const plassSel = document.getElementById('plassFilter');
-          filterTekstFelt.innerText += ' · ' + plassSel.options[plassSel.selectedIndex].text.replace(/\s*\(\d+\)$/, '');
+      // Filtrene teller på hverandre: antallene i hvert filter tar hensyn til det som er valgt i de ANDRE
+      // (f.eks. velger du type Blu-ray, viser «Alle plasser» bare hvor mange Blu-ray som står på hver plass)
+      const elPlass = document.getElementById('plassFilter'), elBlad = document.getElementById('bladserieFilter'),
+            elUnder = document.getElementById('underserieFilter'), elType = document.getElementById('typeFilter');
+      const filterTest = {
+          plass: i => !elPlass.value || plassFor(i).toLowerCase() === elPlass.value,
+          blad: i => {
+              if (!elBlad.value) return true;
+              const [gruppe, underserie] = elBlad.value.slice(2).split('|');
+              return bladserieFor(i).toLowerCase() === gruppe && (!underserie || String(i.bladserie || '').trim().toLowerCase() === underserie);
+          },
+          under: i => !elUnder.value || String(i.utgivelsesserie || '').trim().toLowerCase() === elUnder.value,
+          type: i => !elType.value || typerFor(i).includes(elType.value)   // kombipakker vises under alle typene sine
+      };
+      const utenom = navn => filtrert.filter(i => Object.keys(filterTest).every(k => k === navn || filterTest[k](i)));
+      // To runder: et valg som forsvinner i én runde (finnes ikke lenger) slipper da å påvirke de andre
+      let underNavn = {};
+      for (let runde = 0; runde < 2; runde++) {
+          byggPlassFilter(utenom('plass'));
+          byggBladserieFilter(utenom('blad'));
+          underNavn = byggUnderserieFilter(utenom('under'));
+          byggTypeFilter(utenom('type'));
       }
-      byggBladserieFilter(filtrert);
-      const aktivBladserie = document.getElementById('bladserieFilter').value;
-      if (aktivBladserie) {
-          const [gruppe, underserie] = aktivBladserie.slice(2).split('|');
-          filtrert = filtrert.filter(i => bladserieFor(i).toLowerCase() === gruppe && (!underserie || String(i.bladserie || '').trim().toLowerCase() === underserie));
-          const bsSel = document.getElementById('bladserieFilter');
-          const opt = bsSel.options[bsSel.selectedIndex];
-          filterTekstFelt.innerText += ' · 📚 ' + (underserie ? bsSel.querySelector('option[value="m:' + CSS.escape(gruppe) + '"]').dataset.navn + ' › ' : '') + opt.dataset.navn;
+      filtrert = filtrert.filter(i => Object.values(filterTest).every(f => f(i)));
+      if (elPlass.value) filterTekstFelt.innerText += ' · ' + elPlass.options[elPlass.selectedIndex].text.replace(/\s*\(\d+\)$/, '');
+      if (elBlad.value) {
+          const [gruppe, underserie] = elBlad.value.slice(2).split('|');
+          const opt = elBlad.options[elBlad.selectedIndex];
+          filterTekstFelt.innerText += ' · 📚 ' + (underserie ? elBlad.querySelector('option[value="m:' + CSS.escape(gruppe) + '"]').dataset.navn + ' › ' : '') + opt.dataset.navn;
       }
-      // 🦆 Underserie (figur/tema, f.eks. Onkel Skrue) – i «☰ Flere valg»
-      {
-          const sel = document.getElementById('underserieFilter'), boks = document.getElementById('underserieFilterValg');
-          const valgt = sel.value, antall = {}, navn = {};
-          if (aktivKategori === 'tegneserie') filtrert.forEach(i => { const u = String(i.utgivelsesserie || '').trim(); if (!u) return; const k = u.toLowerCase(); antall[k] = (antall[k] || 0) + 1; navn[k] = navn[k] || u; });
-          const nokler = Object.keys(antall).sort((a, b) => naturligSortering.compare(a, b));
-          sel.innerHTML = '<option value="">🦆 Alle underserier</option>' + nokler.map(k => '<option value="' + esc(k) + '">' + esc(navn[k]) + ' (' + antall[k] + ')</option>').join('');
-          sel.value = nokler.includes(valgt) ? valgt : '';
-          const vis = aktivKategori === 'tegneserie' && nokler.length > 0;
-          boks.classList.toggle('hidden', !vis); boks.classList.toggle('block', vis);
-          if (sel.value) {
-              filtrert = filtrert.filter(i => String(i.utgivelsesserie || '').trim().toLowerCase() === sel.value);
-              filterTekstFelt.innerText += ' · 🦆 ' + navn[sel.value];
-          }
-      }
-      byggTypeFilter(filtrert);
-      const aktivType = document.getElementById('typeFilter').value;
-      if (aktivType) {
-          filtrert = filtrert.filter(i => typerFor(i).includes(aktivType));   // kombipakker vises under alle typene sine
-          filterTekstFelt.innerText += ' · 💿 ' + aktivType;
-      }
+      if (elUnder.value) filterTekstFelt.innerText += ' · 🦆 ' + underNavn[elUnder.value];
+      if (elType.value) filterTekstFelt.innerText += ' · 💿 ' + elType.value;
 
       // 👻 Manglende numre fra hentede serielister (bare tegneserier, bare når valgt)
       const erTegneVisning = aktivKategori === 'tegneserie';
