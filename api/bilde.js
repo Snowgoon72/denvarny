@@ -45,6 +45,7 @@ Returner ALLTID et JSON-objekt med disse feltene:
   Blu-ray / 4K UHD: bokstaven A, B eller C, ofte inni en liten sekskant eller sirkel. Flere bokstaver, f.eks. A og B → "A/B". Alle tre, eller "Region free" → "ABC".
   VHS / Betamax / LaserDisc: "PAL", "NTSC" eller "SECAM" hvis det står. HD DVD: som regel regionfri → "0".
   Ikke forveksle med aldersgrensen (f.eks. "15", "18", "A" for alle aldre i aldersmerket) eller disk-nummer. Står det ikke tydelig, svar "".
+- "beskrivelse": 1–3 korte setninger på NORSK om hva filmen eller serien handler om, skrevet med egne ord ut fra handlingsteksten på bildet. Ikke avslør slutten, og ikke ta med reklame eller sitater fra anmeldelser. Står det ingen tekst om handlingen, svar "".
 - "tittel_orig": originaltittel hvis den er nevnt, ellers "".
 - "boks_navn": navnet på samleboksen hvis baksiden viser at det er en samleboks, ellers "".
 - "titler": er det en SAMLEBOKS, en LISTE med ALLE filmtitlene som står oppført på baksiden, i rekkefølge (f.eks. ["Dr. No","From Russia with Love","Goldfinger"]). Maks 50. Står det disknummer, skriv det som "Disk 3: Goldfinger". Er det bare én film, returner [].
@@ -81,6 +82,7 @@ Returner ALLTID et JSON-objekt med disse feltene:
 - "land": landet bladet er gitt ut i, på norsk, f.eks. "Norge", "Sverige", "USA". Bruk forlagets adresse eller pris-valuta (kr/NOK = Norge) hvis det ikke står direkte. Ellers "".
 - "format": f.eks. "Norsk hefte", "Julehefte", "Pocket", "Album", "Hardcover", "Manga", hvis det tydelig fremgår. Ellers "".
 - "pris": kun tall hvis du ser en cover-pris, ellers "".
+- "beskrivelse": 1–3 korte setninger på NORSK om hva bladet eller boka handler om, skrevet med egne ord ut fra handlingsteksten på bildet. Ikke avslør slutten, og ikke ta med reklame eller sitater fra anmeldelser. Står det ingen tekst om handlingen, svar "".
 - "antall_sider": antall sider hvis det står, ellers "".
 VIKTIG: Ikke gjett navn. Ta bare med det som faktisk står på bildet (unntak: språk og land kan utledes av teksten og prisen).`;
 

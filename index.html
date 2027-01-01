@@ -447,6 +447,7 @@
                 <div><label class="block font-semibold text-slate-400 mb-1">Opplag</label><input type="text" id="endreOpplag" placeholder="F.eks. 1. opplag" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-white" /></div>
                 <div><label class="block font-semibold text-slate-400 mb-1">Språk</label><input type="text" id="endreSpraak" list="spraakListe" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-white" /></div>
                 <div><label class="block font-semibold text-slate-400 mb-1">Utgitt i land</label><input type="text" id="endreLand" list="landListe" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-white" /></div>
+                <div class="col-span-2"><label for="endreBeskrivelse" class="block font-semibold text-slate-400 mb-1">Beskrivelse</label><textarea id="endreBeskrivelse" rows="3" placeholder="Kort om hva den handler om" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-white"></textarea></div>
                 <div class="col-span-2"><label class="block font-semibold text-slate-400 mb-1">Kapitler / historier</label><textarea id="endreKapitler" rows="4" placeholder="Én historie/kapittel per linje, f.eks.
 Donald Duck: Med luft under vingene (s. 5)
 Onkel Skrue: Gullgruven" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-white"></textarea></div>
@@ -526,6 +527,7 @@ Onkel Skrue: Gullgruven" class="w-full bg-slate-900 border border-slate-700 roun
                 <div><label class="block font-semibold text-slate-400 mb-1">Land</label><input type="text" id="endreProduksjonsland" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-white" /></div>
               </div>
             </div>
+            <div><label for="endreFilmBeskrivelse" class="block font-semibold text-slate-400 mb-1">Beskrivelse</label><textarea id="endreFilmBeskrivelse" rows="4" placeholder="Hentes fra TMDb, eller skriv selv" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-white"></textarea></div>
             <div id="endreEpisodeBoks" class="hidden bg-sky-500/10 border border-sky-500/40 rounded-lg p-3 space-y-2">
               <div class="flex justify-between items-center gap-2">
                 <label class="text-xs font-black text-sky-300 uppercase tracking-wider">📺 Episoder <span id="endreEpisodeAntall" class="normal-case text-sky-200 font-bold"></span></label>
@@ -1059,6 +1061,7 @@ Onkel Skrue: Gullgruven" class="w-full bg-slate-900 border border-slate-700 roun
                   <div><label class="block text-xs font-bold text-slate-400 uppercase mb-1">Språk</label><input type="text" id="wizSpraak" list="spraakListe" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white focus:border-indigo-500 outline-none"></div>
                   <div><label class="block text-xs font-bold text-slate-400 uppercase mb-1">Utgitt i land</label><input type="text" id="wizLand" list="landListe" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white focus:border-indigo-500 outline-none"></div>
               </div>
+              <div class="mt-3"><label for="wizBeskrivelse" class="block text-xs font-bold text-slate-400 uppercase mb-1">Beskrivelse</label><textarea id="wizBeskrivelse" rows="3" placeholder="Kort om hva den handler om" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white text-sm focus:border-indigo-500 outline-none"></textarea></div>
               <div class="mt-3"><label class="block text-xs font-bold text-slate-400 uppercase mb-1">Kapitler / historier</label>
                   <textarea id="wizKapitler" rows="4" placeholder="Én historie/kapittel per linje, f.eks.
 Donald Duck: Med luft under vingene (s. 5)
@@ -1089,6 +1092,7 @@ Onkel Skrue: Gullgruven" class="w-full bg-slate-950 border border-slate-700 roun
                   <div><label class="block text-xs font-bold text-slate-400 uppercase mb-1">Bildeformat</label><input type="text" id="wizBildeformat" list="bildeformatListe" value="Ukjent" placeholder="Ukjent" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white focus:border-indigo-500 outline-none"></div>
                   <div><label class="block text-xs font-bold text-slate-400 uppercase mb-1">Utgave</label><input type="text" id="wizUtgave" list="utgaveListe" value="Standard" placeholder="Standard" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white focus:border-indigo-500 outline-none"></div>
               </div>
+              <div class="mt-3"><label for="wizFilmBeskrivelse" class="block text-xs font-bold text-slate-400 uppercase mb-1">Beskrivelse</label><textarea id="wizFilmBeskrivelse" rows="4" oninput="delete this.dataset.auto" placeholder="Hentes fra TMDb, eller skriv selv" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white text-sm focus:border-indigo-500 outline-none"></textarea></div>
           </div>
        </div>
 
@@ -1545,6 +1549,7 @@ Onkel Skrue: Gullgruven" class="w-full bg-slate-950 border border-slate-700 roun
                   <div><label class="block font-semibold text-slate-400 uppercase tracking-wider mb-1">Land</label><input type="text" id="feltProduksjonsland" class="w-full bg-slate-900 border border-slate-800 rounded-lg px-3 py-2 text-slate-100" /></div>
                 </div>
               </div>
+              <div><label for="feltFilmBeskrivelse" class="block font-semibold text-slate-400 uppercase tracking-wider mb-1">Beskrivelse</label><textarea id="feltFilmBeskrivelse" rows="3" oninput="delete this.dataset.auto" placeholder="Hentes fra TMDb, eller skriv selv" class="w-full bg-slate-900 border border-slate-800 rounded-lg px-3 py-2 text-slate-100"></textarea></div>
               <div><label class="block font-semibold text-slate-400 uppercase tracking-wider mb-1">Info-lenke (IMDb/TMDb)</label><input type="url" id="feltImdb" placeholder="https://www.imdb.com/..." class="w-full bg-slate-900 border border-slate-800 rounded-lg px-3 py-2 text-blue-400" /></div>
             </div>
 
@@ -1589,6 +1594,7 @@ Onkel Skrue: Gullgruven" class="w-full bg-slate-950 border border-slate-700 roun
                  <div><label class="block font-semibold text-slate-400 uppercase tracking-wider mb-1">Språk</label><input type="text" id="feltSpraak" list="spraakListe" placeholder="Norsk" class="w-full bg-slate-900 border border-slate-800 rounded-lg px-3 py-2 text-white" /></div>
                  <div><label class="block font-semibold text-slate-400 uppercase tracking-wider mb-1">Utgitt i land</label><input type="text" id="feltLand" list="landListe" placeholder="Norge" class="w-full bg-slate-900 border border-slate-800 rounded-lg px-3 py-2 text-white" /></div>
                </div>
+               <div><label for="feltBeskrivelse" class="block font-semibold text-slate-400 uppercase tracking-wider mb-1">Beskrivelse</label><textarea id="feltBeskrivelse" rows="3" placeholder="Kort om hva den handler om" class="w-full bg-slate-900 border border-slate-800 rounded-lg px-3 py-2 text-white outline-none"></textarea></div>
                <div><label class="block font-semibold text-slate-400 uppercase tracking-wider mb-1">Kapitler / historier</label>
                  <textarea id="feltKapitler" rows="4" placeholder="Én historie/kapittel per linje, f.eks.
 Donald Duck: Med luft under vingene (s. 5)
@@ -1853,7 +1859,7 @@ Onkel Skrue: Gullgruven" class="w-full bg-slate-900 border border-slate-800 roun
     const tmdbToken = "eyJhbGciOiJIUzI1NiJ9.eyJhdWQiOiI0M2NhNDRmZTU1ODMxMTc1ZTVlMDdjNTQyYjIzZmI1NyIsIm5iZiI6MTc5MTExNjQ3Mi4zNDA5OTk4LCJzdWIiOiI2YWMyNDRiODg5ZDIzZWIzMzY1YWQ2MDQiLCJzY29wZXMiOlsiYXBpX3JlYWQiXSwidmVyc2lvbiI6MX0.fxTQiASGDiRj4ibLHYP_rc9KSWbT3xZJS1pkFy11jLw"; 
     const supabaseUrl = "https://wlmeevxwzrxvvcpchfyh.supabase.co";
     const supabaseKey = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6IndsbWVldnh3enJ4dnZjcGNoZnloIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTExMjY4MjQsImV4cCI6MjEwNjcwMjgyNH0.8DF7iBxqvKm0WNzmiVzwfSSLjS7XdYFwr5Aq4oKdOgE";
-    const APP_VERSJON = 'v121';   // oppdateres ved hver ny versjon
+    const APP_VERSJON = 'v122';   // oppdateres ved hver ny versjon
     document.getElementById('appVersjon').innerText = APP_VERSJON;
     const supabaseDb = window.supabase.createClient(supabaseUrl, supabaseKey);
 
@@ -2290,6 +2296,7 @@ Onkel Skrue: Gullgruven" class="w-full bg-slate-900 border border-slate-800 roun
     // Nullstiller hovedskjemaet helt (form.reset() tømmer IKKE skjulte felt)
     function nullstillHovedSkjema() {
         document.getElementById('hovedSkjema').reset();
+        delete document.getElementById('feltFilmBeskrivelse').dataset.auto;
         spillTypeEndret('felt');
         ['feltCover', 'feltBrukerBilde', 'feltBaksideBilde', 'feltEkstraBilde', 'feltKapittelBilde', 'feltImdbTittel', 'feltImdbBilde', 'feltEpisoder'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
         document.getElementById('regEkstraSlot').classList.add('hidden');
@@ -2429,14 +2436,14 @@ Onkel Skrue: Gullgruven" class="w-full bg-slate-900 border border-slate-800 roun
     }
     const TEGNESERIE_INFOFELT = [
         ['forfatter', 'Forfatter'], ['oversatt_av', 'OversattAv'], ['forlag', 'Forlag'],
-        ['opplag', 'Opplag'], ['spraak', 'Spraak'], ['land', 'Land'], ['kapitler', 'Kapitler'], ['utgivelsesserie', 'Utgivelsesserie'],
+        ['opplag', 'Opplag'], ['spraak', 'Spraak'], ['land', 'Land'], ['kapitler', 'Kapitler'], ['beskrivelse', 'Beskrivelse'], ['utgivelsesserie', 'Utgivelsesserie'],
         ['hovedserie', 'Hovedserie'], ['univers', 'Univers'], ['gcd_id', 'GcdId']
     ];
     // 📚 FELLES INFO OM EN TEGNESERIE-UTGAVE: det eneste som hentes fra andres registreringer ved treff på strekkode
     // (og flettes fra flere eksemplarer). Klassifisering er bare forslag – dine egne valg for utgivelsesserien vinner.
     // Alt annet (Min bladserie, status, plass, tilstand, priser du betalte, kommentar, utlån …) er ditt og kopieres aldri.
     const TEGNESERIE_FELLESFELT = ['tittel', 'tittel_eng', 'tittel_orig', 'bladserie', 'nr', 'aar', 'opplag', 'strekkode', 'isbn', 'forlag', 'spraak', 'land',
-        'antall_sider', 'format', 'cover_pris', 'forfatter', 'oversatt_av', 'kapitler', 'imdb_bilde', 'gcd_id'];
+        'antall_sider', 'format', 'cover_pris', 'forfatter', 'oversatt_av', 'kapitler', 'beskrivelse', 'imdb_bilde', 'gcd_id'];
     const TEGNESERIE_KLASSIFISERING = ['univers', 'hovedserie', 'utgivelsesserie'];
     // Fyller tomme felt med det AI-en fant på et bilde. prefiks = 'wiz' | 'endre' | 'felt'.
     // Overskriver aldri noe som allerede er fylt ut. Returnerer en liste med det som ble funnet.
@@ -2527,6 +2534,10 @@ Onkel Skrue: Gullgruven" class="w-full bg-slate-900 border border-slate-800 roun
             const id = prefiks + 'ImdbBilde';
             const el = document.getElementById(id);
             if (el && !String(el.value || '').trim()) { el.value = data.forside_url; funnet.push('Forsidebilde fra GCD'); }
+        }
+        if (data.beskrivelse) {
+            const el = document.getElementById(prefiks + 'Beskrivelse'), tekst = String(data.beskrivelse).trim();
+            if (el && tekst && !String(el.value || '').trim()) { el.value = tekst; funnet.push('Beskrivelse'); }
         }
         if (Array.isArray(data.kapitler) && data.kapitler.length) {
             const el = document.getElementById(prefiks + 'Kapitler');
@@ -2880,6 +2891,7 @@ Onkel Skrue: Gullgruven" class="w-full bg-slate-900 border border-slate-800 roun
             sjanger: sjangre,
             poster: poster ? 'https://image.tmdb.org/t/p/w500' + poster : '',
             alder: norskAldersgrense(no, erSerie),
+            beskrivelse: String(no.overview || en.overview || '').trim(),   // norsk hvis den finnes, ellers engelsk
             ...personerOgLand(no, erSerie)
         };
     }
@@ -3190,6 +3202,12 @@ Onkel Skrue: Gullgruven" class="w-full bg-slate-900 border border-slate-800 roun
         return valg;
     }
 
+    // Beskrivelse av film/serie. Automatisk tekst (fra TMDb eller coveret) kan byttes ut, men aldri noe du har skrevet selv.
+    function settFilmBeskrivelse(prefiks, tekst) {
+        const el = document.getElementById(prefiks + 'FilmBeskrivelse');
+        tekst = String(tekst || '').trim();
+        if (tekst && (!el.value.trim() || el.dataset.auto)) { el.value = tekst; el.dataset.auto = '1'; }
+    }
     // Fyller hovedskjemaet med TMDb-data. Cover tittel (feltTittel) røres ALDRI.
     function fyllSkjemaFraTmdb(d) {
         if (!d) return;
@@ -3204,11 +3222,15 @@ Onkel Skrue: Gullgruven" class="w-full bg-slate-900 border border-slate-800 roun
         document.getElementById('feltMediatype').value = d.type || 'Film';
         [['skuespillere', 'feltSkuespillere'], ['regissor', 'feltRegissor'], ['produsent', 'feltProdusent'], ['produksjonsland', 'feltProduksjonsland'], ['alder', 'feltAlder']]
             .forEach(([k, id]) => { if (d[k]) document.getElementById(id).value = d[k]; });
+        settFilmBeskrivelse('felt', d.beskrivelse);
         oppdaterRegBilder();   // viser ditt cover + bakside + IMDb-plakaten side om side
     }
 
     // Oppdaterer en lagret gjenstand med TMDb-data. Cover tittel (item.tittel) røres ALDRI.
     function brukTmdbPaaItem(item, d) {
+        // Kobles den til en annen film enn før, hører den gamle beskrivelsen ikke hjemme her
+        const tt = u => (String(u || '').match(/tt\d+/) || [''])[0];
+        if (d.beskrivelse && (!String(item.beskrivelse || '').trim() || (tt(item.imdb) && tt(d.imdbUrl) && tt(item.imdb) !== tt(d.imdbUrl)))) item.beskrivelse = d.beskrivelse;
         item.tittel_eng = d.tittelEn || item.tittel_eng;
         item.tittel_orig = d.orig || item.tittel_orig;
         item.imdb_tittel = imdbTittelFra(d) || item.imdb_tittel;
@@ -3833,7 +3855,7 @@ Onkel Skrue: Gullgruven" class="w-full bg-slate-900 border border-slate-800 roun
             midt: [['imdb_tittel', 'IMDb-tittel'], ['mediatype', 'Film/serie'], ['format', 'Format'], ['antall_disker', 'Antall disker'], ['sone', 'Sone/region'],
                 ['utgave', 'Utgave'], ['bildeformat', 'Bildeformat'], ['tekst_spraak', 'Tekstspråk'], ['lyd_spraak', 'Lydspor'], ['alder', 'Aldersgrense'],
                 ['sjanger', 'Sjanger'], ['rating', 'IMDb-score'], ['skuespillere', 'Skuespillere'], ['regissor', 'Regissør'], ['produsent', 'Produsent'],
-                ['produksjonsland', 'Produksjonsland'], ['episoder', 'Episoder'], ['imdb', 'IMDb-lenke'],
+                ['produksjonsland', 'Produksjonsland'], ['beskrivelse', 'Beskrivelse'], ['episoder', 'Episoder'], ['imdb', 'IMDb-lenke'],
                 ['pakke_navn', 'Samleboks'], ['pakke_pris', 'Pris for samleboksen'], ['disk_nr', 'Disk nr.'], ['pakke_id', 'Samleboks-ID']],
             ekstraSlutt: [['imdb_bilde', 'IMDb-plakat']]
         },
@@ -3841,7 +3863,7 @@ Onkel Skrue: Gullgruven" class="w-full bg-slate-900 border border-slate-800 roun
             navn: 'Tegneserier', fil: 'tegneserier',
             midt: [['univers', 'Univers'], ['hovedserie', 'Tegneserie / bladserie'], ['bladserie', 'Utgivelsesserie (nummerert)'], ['min_bladserie', 'Min bladserie'], ['utgivelsesserie', 'Underserie (figur)'], ['gcd_id', 'GCD-id'], ['nr', 'Nummer'], ['format', 'Format'], ['antall_sider', 'Antall sider'], ['forfatter', 'Skrevet av'],
                 ['oversatt_av', 'Oversatt av'], ['forlag', 'Utgiver / forlag'], ['opplag', 'Opplag'], ['spraak', 'Språk'], ['land', 'Utgitt i land'],
-                ['cover_pris', 'Coverpris'], ['kjopt_dato', 'Kjøpt dato'], ['kapitler', 'Kapitler / historier'], ['bidratt_av', 'Info bidratt av']],
+                ['cover_pris', 'Coverpris'], ['kjopt_dato', 'Kjøpt dato'], ['beskrivelse', 'Beskrivelse'], ['kapitler', 'Kapitler / historier'], ['bidratt_av', 'Info bidratt av']],
             ekstraSlutt: [['ekstra_bilde', 'Ekstra bilde'], ['kapittel_bilde', 'Bilde av kapitler']]
         },
         plante: {
@@ -4288,6 +4310,7 @@ Onkel Skrue: Gullgruven" class="w-full bg-slate-900 border border-slate-800 roun
         nyttElement.regissor = document.getElementById('feltRegissor').value.trim();
         nyttElement.produsent = document.getElementById('feltProdusent').value.trim();
         nyttElement.produksjonsland = document.getElementById('feltProduksjonsland').value.trim();
+        nyttElement.beskrivelse = document.getElementById('feltFilmBeskrivelse').value.trim() || null;
       } else if (aktivKategori === 'tegneserie') {
         nyttElement.bladserie = document.getElementById('feltBladserie').value.trim();
         const egetMin = document.getElementById('feltMinBladserie').value.trim();
@@ -5103,7 +5126,7 @@ Onkel Skrue: Gullgruven" class="w-full bg-slate-900 border border-slate-800 roun
                 confirm("Filmen byttes til «" + forslag + "» (" + (d.aar || '?') + ").\n\nSkal cover-tittelen også endres fra «" + m.tittel + "» til «" + forslag + "»?\n(Avbryt = behold cover-tittelen slik den står på boksen)")) nyTittel = forslag;
             // Fjern alt fra den gamle (feile) filmen før den nye legges inn
             Object.assign(m, { tittel: nyTittel, tittel_eng: '', tittel_orig: '', imdb_tittel: '', imdb: '', imdb_bilde: '', sjanger: '', rating: '', aar: '',
-                skuespillere: '', regissor: '', produsent: '', produksjonsland: '', episoder: '' });
+                skuespillere: '', regissor: '', produsent: '', produksjonsland: '', episoder: '', beskrivelse: '' });
             brukTmdbPaaItem(m, d);
             const { error } = await supabaseDb.from('samlerbase_data').update(m).eq('id', m.id);
             if (error) { alert("🚨 Kunne ikke lagre: " + supabaseFeil(error)); return; }
@@ -5121,7 +5144,7 @@ Onkel Skrue: Gullgruven" class="w-full bg-slate-900 border border-slate-800 roun
     }
     // Legger til en ny film i samme boks som filmen som vises i Endre-vinduet
     // Felt som er egne for hver bok i en tegneserie-boks (resten – plassering, tilstand, status osv. – gjelder hele boksen)
-    const TEGNE_BOK_FELT = ['tittel', 'tittel_orig', 'tittel_eng', 'nr', 'aar', 'opplag', 'forfatter', 'oversatt_av', 'antall_sider', 'isbn', 'strekkode', 'ekstra_bilde', 'bakside_bilde'];
+    const TEGNE_BOK_FELT = ['tittel', 'tittel_orig', 'tittel_eng', 'nr', 'aar', 'opplag', 'forfatter', 'oversatt_av', 'antall_sider', 'isbn', 'strekkode', 'ekstra_bilde', 'bakside_bilde', 'beskrivelse'];
     function tomBokFra(base, id) {
         const ny = { ...base, id, verdi: 0, kommentar: '', registrert_dato: new Date().toISOString().split('T')[0] };
         TEGNE_BOK_FELT.forEach(k => { if (k in ny) ny[k] = (k === 'antall_sider' ? null : ''); });
@@ -5214,7 +5237,7 @@ Onkel Skrue: Gullgruven" class="w-full bg-slate-900 border border-slate-800 roun
 
         const pakkeId = item.pakke_id || ('pk' + Date.now());
         const ny = { ...item, id: Date.now(), tittel, tittel_eng: '', tittel_orig: '', aar: '', sjanger: '', rating: '', imdb: '',
-            imdb_tittel: '', imdb_bilde: '', verdi: 0, kommentar: '', mediatype: svar.type, registrert_dato: new Date().toISOString().split('T')[0], pakke_id: pakkeId };
+            imdb_tittel: '', imdb_bilde: '', beskrivelse: '', verdi: 0, kommentar: '', mediatype: svar.type, registrert_dato: new Date().toISOString().split('T')[0], pakke_id: pakkeId };
         try {
             visLaster("Søker i TMDb/IMDb...", tittel);
             const valg = await finnTmdbTreff(tittel, '', svar.type, true);
@@ -5349,6 +5372,7 @@ Onkel Skrue: Gullgruven" class="w-full bg-slate-900 border border-slate-800 roun
         document.getElementById('endreRegissor').value = item.regissor || '';
         document.getElementById('endreProdusent').value = item.produsent || '';
         document.getElementById('endreProduksjonsland').value = item.produksjonsland || '';
+        document.getElementById('endreFilmBeskrivelse').value = item.beskrivelse || '';
         document.getElementById('endreEpisoder').value = item.episoder || '';
         document.getElementById('endreEpisodeBoks').classList.toggle('hidden', item.mediatype !== 'Serie');
         tellEpisoder();
@@ -5512,6 +5536,7 @@ Onkel Skrue: Gullgruven" class="w-full bg-slate-900 border border-slate-800 roun
         item.regissor = document.getElementById('endreRegissor').value.trim();
         item.produsent = document.getElementById('endreProdusent').value.trim();
         item.produksjonsland = document.getElementById('endreProduksjonsland').value.trim();
+        item.beskrivelse = document.getElementById('endreFilmBeskrivelse').value.trim() || null;
         item.episoder = item.mediatype === 'Serie' ? document.getElementById('endreEpisoder').value.trim() : (item.episoder || '');
         item.bildeformat = ellerUkjent(document.getElementById('endreBildeformat').value);
         item.utgave = ellerStandard(document.getElementById('endreUtgave').value);
@@ -6115,7 +6140,7 @@ Onkel Skrue: Gullgruven" class="w-full bg-slate-900 border border-slate-800 roun
             liste.map(u => '<button type="button" onclick="apneDetaljerModal(' + u.id + ')" class="block text-left text-sm text-slate-200 hover:text-sky-300 underline py-0.5">' + esc(u.tittel || 'Uten tittel') + (u.status === 'Har ikke' ? ' (ønskeliste)' : '') + '</button>').join('') + '</div>';
     }
     function spillDetaljer(i, flis) {
-        let h = i.beskrivelse ? '<div class="col-span-2 bg-slate-950 p-3 rounded border border-slate-800"><span class="block text-[10px] text-slate-500 uppercase tracking-wider">Beskrivelse</span><p class="text-sm text-slate-200 whitespace-pre-line">' + esc(i.beskrivelse) + '</p></div>' : '';
+        let h = '';
         h += flis('Spilltype', i.spilltype || '-', 'text-amber-400');
         h += flis('Format', erUtvidelse(i) ? '🧩 Utvidelse' : '🎲 Grunnspill', 'text-amber-400');
         h += flis('Utgave', i.utgave || 'Standard');
@@ -6711,7 +6736,7 @@ Onkel Skrue: Gullgruven" class="w-full bg-slate-900 border border-slate-800 roun
             alle.forEach(el => { el.pakke_id = pakkeId; el.pakke_navn = pakkeNavn; el.pakke_pris = prisTekst || null; });
             return alle;
         }
-        const tom = { tittel_eng: '', tittel_orig: '', aar: '', sjanger: '', rating: '', imdb: '', imdb_tittel: '', imdb_bilde: '', mediatype: 'Film', verdi: 0, kommentar: base.kommentar || '' };
+        const tom = { beskrivelse: '', tittel_eng: '', tittel_orig: '', aar: '', sjanger: '', rating: '', imdb: '', imdb_tittel: '', imdb_bilde: '', mediatype: 'Film', verdi: 0, kommentar: base.kommentar || '' };
         const detaljer = await lostPakkeTitler(filmer.map(f => f.tittel));
         const alle = filmer.map((f, i) => {
             const el = { ...base, ...tom, id: base.id + i, tittel: f.tittel, disk_nr: f.disk || null };
@@ -6728,7 +6753,7 @@ Onkel Skrue: Gullgruven" class="w-full bg-slate-900 border border-slate-800 roun
     function detaljerFraItem(i) {
         const k = bildeKilder(i);
         if (!(i.imdb_tittel || k.imdb || i.imdb)) return null;
-        return { type: i.mediatype || 'Film', tittelNo: '', tittelEn: i.imdb_tittel || i.tittel_eng || '', orig: i.tittel_orig || '', aar: i.aar || '', rating: i.rating || '', imdbUrl: i.imdb || '', sjanger: i.sjanger || '', poster: k.imdb || '' };
+        return { type: i.mediatype || 'Film', tittelNo: '', tittelEn: i.imdb_tittel || i.tittel_eng || '', orig: i.tittel_orig || '', aar: i.aar || '', rating: i.rating || '', imdbUrl: i.imdb || '', sjanger: i.sjanger || '', poster: k.imdb || '', beskrivelse: i.beskrivelse || '' };
     }
 
     // Fyller bildeformat / utgave / type fra AI-svaret (forside eller bakside). Overskriver ikke det som allerede står der.
@@ -6841,6 +6866,7 @@ Onkel Skrue: Gullgruven" class="w-full bg-slate-900 border border-slate-800 roun
             ? 'Baksiden kan gi pris, strekkode, forlag og nummer.'
             : 'Fanger opp lydspor, undertekster, bildeformat og aldersgrense.';
         document.getElementById('wizAarFilm').value = '';
+        document.getElementById('wizFilmBeskrivelse').value = ''; delete document.getElementById('wizFilmBeskrivelse').dataset.auto;
         document.getElementById('wizImdbBilde').value = '';
         document.getElementById('wizFormat').value = ''; document.getElementById('wizFormat').dataset.ai = ''; delete document.getElementById('wizSone').dataset.ai; nullstillPlassFelt('wiz');
         document.getElementById('wizSider').value = '';
@@ -6893,6 +6919,7 @@ Onkel Skrue: Gullgruven" class="w-full bg-slate-900 border border-slate-800 roun
         }
         document.getElementById('wizIndicators').innerHTML = indHtml;
 
+        if (aktivKategori === 'film' && wizAktivtSteg === 4 && wizTmdbDetaljer) settFilmBeskrivelse('wiz', wizTmdbDetaljer.beskrivelse);
         document.getElementById('wizBtnForrige').classList.toggle('hidden', wizAktivtSteg === 0);
         
         if (wizAktivtSteg === wizMaxSteg) {
@@ -7028,6 +7055,7 @@ Onkel Skrue: Gullgruven" class="w-full bg-slate-900 border border-slate-800 roun
             } else {
                 document.getElementById('wizBaksideResultat').innerText = "✅ Suksess! Fant data.";
                 if (data.alder && !(wizTmdbDetaljer && wizTmdbDetaljer.alder)) document.getElementById('wizAlder').value = data.alder;
+                if (aktivKategori === 'film' && !(wizTmdbDetaljer && wizTmdbDetaljer.beskrivelse)) settFilmBeskrivelse('wiz', data.beskrivelse);
                 // Alle tekst- og lydspråk fra baksiden (AI kan svare med tekst eller liste)
                 const tekstListe = formaterSpraakListe(data.tekst || data.undertekster || data.subtitles || data.tekst_spraak);
                 const lydListe = formaterSpraakListe(data.lyd || data.lydspor || data.audio || data.lyd_spraak, true);
@@ -7181,6 +7209,7 @@ Onkel Skrue: Gullgruven" class="w-full bg-slate-900 border border-slate-800 roun
         sett('wizTekstSpraak', item.tekst_spraak);
         sett('wizLydSpraak', item.lyd_spraak);
         sett('wizAlder', item.alder);
+        sett('wizFilmBeskrivelse', item.kategori === 'film' ? item.beskrivelse : '');
         settKopiMal(item);
         // Egen registrering: også det personlige (plass, tilstand, pris, kjøpt dato, kommentar)
         if (erEgenRegistrering(item)) {
@@ -7546,6 +7575,7 @@ Onkel Skrue: Gullgruven" class="w-full bg-slate-900 border border-slate-800 roun
             document.getElementById('feltTekstSpraak').value = document.getElementById('wizTekstSpraak').value;
             document.getElementById('feltLydSpraak').value = document.getElementById('wizLydSpraak').value;
             document.getElementById('feltAlder').value = document.getElementById('wizAlder').value;
+            { const fra = document.getElementById('wizFilmBeskrivelse'), til = document.getElementById('feltFilmBeskrivelse'); til.value = fra.value; if (fra.dataset.auto) til.dataset.auto = '1'; }
             document.getElementById('feltMediatype').value = document.getElementById('wizMediatype').value || 'Film';
             document.getElementById('feltBildeformat').value = document.getElementById('wizBildeformat').value;
             document.getElementById('feltUtgave').value = document.getElementById('wizUtgave').value;
@@ -7771,7 +7801,7 @@ Onkel Skrue: Gullgruven" class="w-full bg-slate-900 border border-slate-800 roun
         }
         const kart = { tittel: 'feltTittel', tittel_orig: 'feltTittelOrig', tittel_eng: 'feltTittelEng', aar: 'feltAar', sjanger: 'feltSjanger',
             cover: 'feltCover', bruker_bilde: 'feltBrukerBilde', bakside_bilde: 'feltBaksideBilde', ekstra_bilde: 'feltEkstraBilde',
-            utgave: 'feltUtgave', alder: 'feltAlder', produsent: 'feltProdusent', produksjonsland: 'feltProduksjonsland' };
+            utgave: 'feltUtgave', alder: 'feltAlder', produsent: 'feltProdusent', produksjonsland: 'feltProduksjonsland', ...(t.kategori === 'film' ? { beskrivelse: 'feltFilmBeskrivelse' } : {}) };
         Object.entries(kart).forEach(([k, id]) => {
             const el = document.getElementById(id); let v = t[k];
             if (!el || erTomVerdi(v)) return;
@@ -8207,8 +8237,10 @@ Onkel Skrue: Gullgruven" class="w-full bg-slate-900 border border-slate-800 roun
 
     async function masseOppdaterTMDb() {
       if(!innloggetBruker) return;
-      const filmerAOppdatere = database.filter(i => i.eier === innloggetBruker && i.kategori === 'film' && (!i.rating || !bildeKilder(i).imdb || !i.imdb_tittel || !i.regissor));
-      if(filmerAOppdatere.length === 0) { alert("Alle filmene dine har allerede rating, IMDb-tittel og IMDb-bilde registrert!"); return; }
+      const manglerInfo = i => !i.rating || !bildeKilder(i).imdb || !i.imdb_tittel || !i.regissor;
+      const kanBeskrivelse = !!(kjenteKolonner && kjenteKolonner.has('beskrivelse'));
+      const filmerAOppdatere = database.filter(i => i.eier === innloggetBruker && i.kategori === 'film' && (manglerInfo(i) || (kanBeskrivelse && i.imdb && !i.beskrivelse)));
+      if(filmerAOppdatere.length === 0) { alert("Alle filmene dine har allerede rating, IMDb-tittel, IMDb-bilde og beskrivelse registrert!"); return; }
       if(!confirm("Vil du la appen søke opp og fylle inn for " + filmerAOppdatere.length + " filmer/serier automatisk via TMDb nå?\n\nKun treff med SAMME navn brukes automatisk. Resten kan du koble én og én med 🔄-knappen.")) return;
 
       const knapp = document.getElementById('btnMasseOppdater');
@@ -8216,7 +8248,7 @@ Onkel Skrue: Gullgruven" class="w-full bg-slate-900 border border-slate-800 roun
       knapp.disabled = true;
 
       let oppdatert = 0;
-      let ikkeFunnet = [];
+      let ikkeFunnet = [], utenBeskrivelse = 0;
 
       for (let item of filmerAOppdatere) {
         try {
@@ -8229,6 +8261,14 @@ Onkel Skrue: Gullgruven" class="w-full bg-slate-900 border border-slate-800 roun
           }
           if (valg) {
             const d = await tmdbDetaljer(valg.id, valg.type);
+            if (!manglerInfo(item)) {   // mangler bare beskrivelsen: rør ikke resten
+                if (!d.beskrivelse) { utenBeskrivelse++; continue; }
+                item.beskrivelse = d.beskrivelse;
+                const { error } = await supabaseDb.from('samlerbase_data').update({ beskrivelse: d.beskrivelse }).eq('id', item.id);
+                if (error) throw error;
+                oppdatert++;
+                continue;
+            }
             brukTmdbPaaItem(item, d);
             await supabaseDb.from('samlerbase_data').update(item).eq('id', item.id);
             oppdatert++;
@@ -8243,6 +8283,7 @@ Onkel Skrue: Gullgruven" class="w-full bg-slate-900 border border-slate-800 roun
       knapp.innerText = "🤖 Auto-fyll info (TMDb)";
       knapp.disabled = false;
       let melding = `Ferdig! Oppdaterte ${oppdatert} av ${filmerAOppdatere.length} filmer/serier.`;
+      if (utenBeskrivelse) melding += `\n\n${utenBeskrivelse} har ingen beskrivelse i TMDb.`;
       if (ikkeFunnet.length) melding += `\n\nFant ikke eksakt navnetreff for ${ikkeFunnet.length} stk (bruk 🔄 på hver for å velge/godkjenne):\n• ` + ikkeFunnet.slice(0, 15).join('\n• ') + (ikkeFunnet.length > 15 ? '\n• ...' : '');
       alert(melding);
     }
@@ -8724,6 +8765,8 @@ Onkel Skrue: Gullgruven" class="w-full bg-slate-900 border border-slate-800 roun
 
         const flis = (etikett, verdi, farge = 'text-slate-300', span2 = false) => '<div class="' + (span2 ? 'col-span-2 ' : '') + 'bg-slate-950 p-3 rounded border border-slate-800"><span class="block text-[10px] text-slate-500 uppercase tracking-wider">' + etikett + '</span><span class="font-bold ' + farge + '">' + esc(verdi) + '</span></div>';
         const datoTekst = d => { if (!d) return ''; const t = new Date(d); return isNaN(t) ? d : t.toLocaleDateString('no-NO'); };
+
+        if (item.kategori !== 'plante' && String(item.beskrivelse || '').trim()) lokalHtml += '<div class="col-span-2 bg-slate-950 p-3 rounded border border-slate-800"><span class="block text-[10px] text-slate-500 uppercase tracking-wider">Beskrivelse</span><p class="text-sm text-slate-200 whitespace-pre-line">' + esc(item.beskrivelse) + '</p></div>';
 
         if (item.kategori === 'plante') {
             if (item.tittel_orig) lokalHtml += flis('Vitenskapelig navn', item.tittel_orig, 'text-emerald-300 italic');
