@@ -111,6 +111,7 @@ Returner ALLTID et JSON-objekt med disse feltene:
 VIKTIG: Ikke gjett. Ta bare med det som faktisk står på bildet.`;
 
 // Brettspill: samme felt for forside, bakside og ekstra bilde
+const SPILLTYPER = ['Brettspill', 'Kortspill', 'Samlekortspill', 'Terningspill', 'Brikkespill', 'Partyspill', 'Quizspill', 'Ordspill', 'Ferdighetsspill', 'Escape- og mysteriespill', 'Rollespill', 'Miniatyrspill', 'Puslespill', 'Annet'];   // samme liste som i index.html
 const promptBrettspill = (bildeType) => `Du er en ekspert på brettspill, kortspill og familiespill.
 Bildet viser ${bildeType === 'bakside' ? 'BAKSIDEN av spillesken' : bildeType === 'ekstra' ? 'en annen del av spillet (f.eks. siden av esken, reglene eller innholdet)' : 'FORSIDEN av spillesken'}.
 Returner ALLTID et JSON-objekt med disse feltene:
@@ -119,6 +120,9 @@ Returner ALLTID et JSON-objekt med disse feltene:
 - "er_utvidelse": true bare hvis det tydelig står at det er en utvidelse eller tilleggspakke (Expansion, Utvidelse, Erweiterung, "krever grunnspillet"), ellers false.
 - "grunnspill": navnet på grunnspillet hvis det er en utvidelse, ellers "".
 - "spillserie": navnet på serien spillet hører til, KUN når det går fram av esken, f.eks. "Exit" på "Exit: Den glemte øya", "Ticket to Ride" på "Ticket to Ride: Norden", "Catan" på "Catan: Sjøfarere". Ellers "".
+- "spilltype": hva slags spill det er, NØYAKTIG en av disse: ${SPILLTYPER.join(', ')}. Velg ut fra teksten og bildet på esken:
+  spillebrett = Brettspill, bare kort = Kortspill, kort som samles og byttes (Pokémon, Magic) = Samlekortspill, mest terninger = Terningspill, brikker uten brett (domino, Rummikub) = Brikkespill, lek for en gruppe = Partyspill, spørsmål og svar = Quizspill, bokstaver og ord = Ordspill, stable eller knipse = Ferdighetsspill. Er du usikker, svar "".
+- "beskrivelse": 1–2 korte setninger på NORSK om hva spillet går ut på, skrevet med egne ord ut fra teksten på esken. Ingen reklame («morsomt for hele familien»). Ikke gjenta antall spillere, tid eller alder. Står det ingen tekst om hva man gjør i spillet, svar "".
 - "utgave": KUN hvis det tydelig står en spesiell utgave, f.eks. "Jubileumsutgave", "Deluxe", "Junior", "Reiseutgave", "2nd Edition". Ellers "".
 - "spillere_min" og "spillere_maks": antall spillere som tall. "2-4" → 2 og 4. Bare "2 spillere" → 2 og 2. "3+" → 3 og null. Står det ikke, svar null.
 - "spilletid_min" og "spilletid_maks": spilletid i MINUTTER som tall. "30-60 min" → 30 og 60. "45 min" → 45 og 45. "1-2 timer" → 60 og 120. Står det ikke, svar null.
