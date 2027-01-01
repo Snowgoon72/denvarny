@@ -1,5 +1,8 @@
+import { kreverInnlogging } from './_innlogging.js';
+
 export default async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).json({ error: 'Kun POST er tillatt' });
+    if (!(await kreverInnlogging(req, res))) return;
 
   try {
     // Nå kan den ta imot enten sokeord ELLER en id

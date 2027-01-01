@@ -1,3 +1,5 @@
+import { kreverInnlogging } from './_innlogging.js';
+
 export const config = {
     api: { bodyParser: { sizeLimit: '4mb' } }
 };
@@ -130,6 +132,7 @@ VIKTIG: Ikke gjett, og ikke bruk det du vet om spillet fra før. Ta bare med det
 
 export default async function handler(req, res) {
     if (req.method !== 'POST') return res.status(405).json({ error: 'Kun POST er tillatt' });
+    if (!(await kreverInnlogging(req, res))) return;
 
     const { bildeBase64, erBakside, kategori, bildeType } = req.body;
     if (!bildeBase64) return res.status(400).json({ error: 'Mangler bilde' });

@@ -1,9 +1,12 @@
+import { kreverInnlogging } from './_innlogging.js';
+
 export const config = {
   api: { bodyParser: { sizeLimit: '4mb' } },
 };
 
 export default async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).json({ error: 'Kun POST er tillatt' });
+    if (!(await kreverInnlogging(req, res))) return;
 
   try {
     const { bildeBase64 } = req.body;
