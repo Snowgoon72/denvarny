@@ -108,6 +108,26 @@ Returner ALLTID et JSON-objekt med disse feltene:
   "tittel" og "aar" settes til "" hvis de ikke står. Ta med ALLE linjene, også de som er krysset av eller markert. Ikke ta med overskrifter, priser eller annonser. Maks 400.
 VIKTIG: Ikke gjett. Ta bare med det som faktisk står på bildet.`;
 
+// Brettspill: samme felt for forside, bakside og ekstra bilde
+const promptBrettspill = (bildeType) => `Du er en ekspert på brettspill, kortspill og familiespill.
+Bildet viser ${bildeType === 'bakside' ? 'BAKSIDEN av spillesken' : bildeType === 'ekstra' ? 'en annen del av spillet (f.eks. siden av esken, reglene eller innholdet)' : 'FORSIDEN av spillesken'}.
+Returner ALLTID et JSON-objekt med disse feltene:
+- "tittel": spillets navn NØYAKTIG slik det står (ikke oversett). Er det en utvidelse, bruk hele navnet, f.eks. "Catan: Sjøfarere". Ikke ta med slagord, forlag eller priser (Spiel des Jahres o.l.). Ser du ikke navnet, svar "".
+- "tittel_orig": originaltittelen hvis den står i tillegg, ellers "".
+- "er_utvidelse": true bare hvis det tydelig står at det er en utvidelse eller tilleggspakke (Expansion, Utvidelse, Erweiterung, "krever grunnspillet"), ellers false.
+- "grunnspill": navnet på grunnspillet hvis det er en utvidelse, ellers "".
+- "utgave": KUN hvis det tydelig står en spesiell utgave, f.eks. "Jubileumsutgave", "Deluxe", "Junior", "Reiseutgave", "2nd Edition". Ellers "".
+- "spillere_min" og "spillere_maks": antall spillere som tall. "2-4" → 2 og 4. Bare "2 spillere" → 2 og 2. "3+" → 3 og null. Står det ikke, svar null.
+- "spilletid_min" og "spilletid_maks": spilletid i MINUTTER som tall. "30-60 min" → 30 og 60. "45 min" → 45 og 45. "1-2 timer" → 60 og 120. Står det ikke, svar null.
+- "alder": laveste alder som tall, f.eks. 10 for "10+" eller "fra 10 år". Står det ikke, svar null.
+  Tallene står ofte i små ikoner: hoder/personer = spillere, klokke/timeglass = tid, tall med pluss eller ansikt = alder. Ikke bland dem. Advarselen "ikke for barn under 3 år" (0-3-merket) er IKKE alderen.
+- "aar": utgivelsesåret (4 siffer) hvis det står, f.eks. ved ©. Ellers "".
+- "designer": spillets opphavsperson(er), f.eks. "Klaus Teuber". Ikke illustratøren. Ellers "".
+- "forlag": utgiveren, lest fra logo eller tekst, f.eks. "Ravensburger", "Egmont", "Asmodee". Står det flere, velg den norske/nordiske. Ellers "".
+- "spraak": språket teksten på esken er skrevet på, på norsk, f.eks. "Norsk", "Engelsk". Er samme tekst trykt på flere språk, list dem med komma, f.eks. "Norsk, Svensk, Dansk". Er det bare et navn og ingen annen tekst, svar "".
+- "strekkode": sifrene under strekkoden hvis ALLE er tydelige, ellers "".
+VIKTIG: Ikke gjett, og ikke bruk det du vet om spillet fra før. Ta bare med det som faktisk står på bildet.`;
+
 export default async function handler(req, res) {
     if (req.method !== 'POST') return res.status(405).json({ error: 'Kun POST er tillatt' });
 
@@ -116,6 +136,7 @@ export default async function handler(req, res) {
 
     const aiPrompt = kategori === 'tegneserie'
         ? (bildeType === 'kapitler' ? PROMPT_KAPITLER : bildeType === 'serieliste' ? PROMPT_SERIELISTE : promptTegneserie(bildeType || (erBakside ? 'bakside' : 'forside')))
+        : kategori === 'brettspill' ? promptBrettspill(bildeType)
         : (erBakside ? PROMPT_BAKSIDE : PROMPT_FORSIDE);
 
     try {
