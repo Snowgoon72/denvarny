@@ -1182,61 +1182,95 @@ Onkel Skrue: Gullgruven" class="w-full bg-slate-950 border border-slate-700 roun
     </div>
   </div>
 
-  <!-- 📷 SPILL-HJELPER: registrer brettspill fra bilder -->
+  <!-- 📷 SPILL-HJELPER: veiviser for brettspill, samme steg som film og tegneserier -->
   <div id="spillHjelperModal" class="hidden fixed inset-0 bg-slate-950/95 backdrop-blur z-[170] flex flex-col items-center justify-start p-4 overflow-y-auto">
-    <div class="bg-slate-900 p-5 rounded-2xl border border-sky-500/50 max-w-lg w-full shadow-2xl mt-6 space-y-4">
-      <div class="flex justify-between items-center">
-        <h2 class="text-xl font-black text-sky-300">🎲 Spill-hjelper</h2>
-        <button type="button" onclick="lukkSpillHjelper()" aria-label="Lukk" class="text-slate-400 hover:text-white font-bold text-xl px-2">✕</button>
-      </div>
-      <p id="shLagretInfo" class="text-sm text-emerald-300 font-bold empty:hidden"></p>
-      <p class="text-sm text-slate-300">Ta bilde av esken, så fylles feltene ut. Forsiden gir tittelen, og baksiden gir oftest spillere, tid og alder.</p>
-      <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
-        <div class="bg-slate-950 border border-slate-800 rounded-xl p-2 flex sm:flex-col gap-3 sm:gap-2 items-center">
-          <label class="cursor-pointer shrink-0 w-24 h-24 rounded-lg border-2 border-dashed border-sky-500/50 hover:border-sky-300 overflow-hidden flex items-center justify-center text-center">
-            <span id="shTom_forside" class="text-xs text-sky-200 font-bold"><span class="block text-2xl">📷</span>Forside</span><img id="shBilde_forside" alt="Forside" class="hidden w-full h-full object-cover pointer-events-none">
-            <input type="file" accept="image/*" class="sr-only" onchange="velgSpillBilde(event, 'forside')">
-          </label>
-          <div class="min-w-0 flex-1 w-full"><p class="text-xs font-bold text-slate-300">Forside</p><p id="shRes_forside" class="text-[11px] text-slate-400 whitespace-pre-line break-words"></p></div>
-        </div>
-        <div class="bg-slate-950 border border-slate-800 rounded-xl p-2 flex sm:flex-col gap-3 sm:gap-2 items-center">
-          <label class="cursor-pointer shrink-0 w-24 h-24 rounded-lg border-2 border-dashed border-sky-500/50 hover:border-sky-300 overflow-hidden flex items-center justify-center text-center">
-            <span id="shTom_bakside" class="text-xs text-sky-200 font-bold"><span class="block text-2xl">📷</span>Bakside</span><img id="shBilde_bakside" alt="Bakside" class="hidden w-full h-full object-cover pointer-events-none">
-            <input type="file" accept="image/*" class="sr-only" onchange="velgSpillBilde(event, 'bakside')">
-          </label>
-          <div class="min-w-0 flex-1 w-full"><p class="text-xs font-bold text-slate-300">Bakside (valgfritt)</p><p id="shRes_bakside" class="text-[11px] text-slate-400 whitespace-pre-line break-words"></p></div>
-        </div>
-        <div class="bg-slate-950 border border-slate-800 rounded-xl p-2 flex sm:flex-col gap-3 sm:gap-2 items-center">
-          <label class="cursor-pointer shrink-0 w-24 h-24 rounded-lg border-2 border-dashed border-sky-500/50 hover:border-sky-300 overflow-hidden flex items-center justify-center text-center">
-            <span id="shTom_ekstra" class="text-xs text-sky-200 font-bold"><span class="block text-2xl">📷</span>Ekstra bilde</span><img id="shBilde_ekstra" alt="Ekstra bilde" class="hidden w-full h-full object-cover pointer-events-none">
-            <input type="file" accept="image/*" class="sr-only" onchange="velgSpillBilde(event, 'ekstra')">
-          </label>
-          <div class="min-w-0 flex-1 w-full"><p class="text-xs font-bold text-slate-300">Ekstra bilde (valgfritt)</p><p id="shRes_ekstra" class="text-[11px] text-slate-400 whitespace-pre-line break-words"></p></div>
-        </div>
-      </div>
-      <p id="shFinnes" class="hidden bg-amber-500/10 border border-amber-500/40 text-amber-200 rounded-lg px-3 py-2 text-xs"></p>
-      <div class="space-y-2">
-        <label class="block text-xs font-semibold text-amber-400">Tittel<input type="text" id="shTittel" onchange="sjekkSpillFinnes()" class="mt-1 w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-white font-bold text-base"></label>
-        <div class="grid grid-cols-2 gap-2">
-          <label class="block text-xs font-semibold text-slate-400">Originaltittel<input type="text" id="shTittelOrig" class="mt-1 w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-white"></label>
-          <label class="block text-xs font-semibold text-slate-400">Engelsk tittel<input type="text" id="shTittelEng" class="mt-1 w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-white"></label>
-          <label class="block text-xs font-semibold text-slate-400">Utgivelsesår<input type="number" id="shAar" inputmode="numeric" class="mt-1 w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-white"></label>
-          <div><label for="shStrekkode" class="block text-xs font-semibold text-slate-400 mb-1">Strekkode</label><div class="flex gap-1"><input type="text" id="shStrekkode" inputmode="numeric" onchange="sokSpillStrekkode()" class="min-w-0 flex-1 bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-white"><button type="button" onclick="skannSpillStrekkode()" title="Skann strekkoden" aria-label="Skann strekkoden" class="shrink-0 bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded-lg px-3">📷</button></div></div>
-        </div>
-        <p id="shStrekkodeInfo" class="text-xs text-sky-300 empty:hidden"></p>
-        <div id="shSpillFelter"></div>
-      </div>
-      <div class="border-t border-slate-800 pt-3 grid grid-cols-2 gap-2">
-        <label class="block text-xs font-semibold text-slate-400">Har du spillet?<select id="shStatus" class="mt-1 w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-white"><option value="Har">Ja, i samlingen</option><option value="Har ikke">Nei, ønskeliste</option></select></label>
-        <label class="block text-xs font-semibold text-slate-400">Tilstand<select id="shTilstand" class="mt-1 w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-white"><option value="Ok">Ok / Vanlig brukt</option><option value="Mint / Ny">Mint / Ny (Forseglet)</option><option value="Samlerkvalitet">Samlerkvalitet</option><option value="Slitt">Slitt / Skadet</option><option value="Ikke relevant">Ikke relevant</option></select></label>
-        <label class="block text-xs font-semibold text-slate-400">📦 Lagringsplass<input type="text" id="shLagret" list="lagringsPlasserListe" class="mt-1 w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-white"></label>
-        <label class="block text-xs font-semibold text-slate-400">Verdi (kr)<input type="number" step="0.01" min="0" inputmode="decimal" id="shVerdi" class="mt-1 w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-white"></label>
-        <label class="block text-xs font-semibold text-slate-400 col-span-2">Kommentar<input type="text" id="shKommentar" placeholder="F.eks. mangler én terning" class="mt-1 w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-white"></label>
-      </div>
-      <div class="flex flex-col sm:flex-row gap-2">
-        <button type="button" onclick="lagreSpillHjelper(true)" class="flex-1 bg-slate-800 hover:bg-slate-700 text-sky-200 border border-sky-500/50 font-bold py-3 rounded-lg transition">Lagre og ta neste</button>
-        <button type="button" onclick="lagreSpillHjelper(false)" class="flex-1 bg-amber-500 hover:bg-amber-400 text-slate-950 font-black py-3 rounded-lg transition">Lagre spillet</button>
-      </div>
+    <div class="bg-slate-900 p-6 rounded-2xl border border-indigo-500/50 max-w-md w-full shadow-2xl mt-10">
+       <div class="flex justify-between items-center mb-4">
+          <h2 class="text-xl font-black text-indigo-400">🎲 Spill-hjelper</h2>
+          <button type="button" onclick="lukkSpillHjelper()" aria-label="Lukk" class="text-slate-400 hover:text-white font-bold text-xl px-2">✕</button>
+       </div>
+       <div class="flex gap-1 mb-6" id="shIndicators"></div>
+
+       <!-- Steg 1: Strekkode -->
+       <div id="shSteg_0">
+          <p id="shLagretInfo" class="text-sm text-emerald-300 font-bold mb-3 empty:hidden"></p>
+          <h3 class="font-bold text-white mb-2">1. Skann strekkode</h3>
+          <p class="text-xs text-slate-400 mb-4">Er spillet registrert i appen før, hentes infoen direkte. Har du ingen strekkode, trykk «Hopp over».</p>
+          <button type="button" onclick="skannSpillStrekkode()" class="w-full bg-emerald-600/20 border border-emerald-500/50 text-emerald-300 hover:bg-emerald-600/40 py-4 rounded-xl font-bold transition">📸 Skann strekkode</button>
+          <label for="shStrekkode" class="block text-xs font-bold text-slate-400 uppercase mt-4 mb-1">Strekkode / EAN</label>
+          <div class="flex gap-2">
+            <input type="text" id="shStrekkode" inputmode="numeric" placeholder="Eller skriv inn EAN manuelt..." onkeydown="if(event.key==='Enter'){event.preventDefault();sokSpillStrekkode();}" class="min-w-0 w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white focus:border-indigo-500 outline-none">
+            <button type="button" onclick="sokSpillStrekkode()" class="shrink-0 bg-indigo-600 hover:bg-indigo-500 text-white px-4 py-2 rounded-lg font-bold transition">Søk</button>
+          </div>
+          <p id="shStrekkodeInfo" class="text-emerald-400 text-sm font-bold mt-3 whitespace-pre-line"></p>
+       </div>
+
+       <!-- Steg 2: Forside -->
+       <div id="shSteg_1" class="hidden">
+          <h3 class="font-bold text-white mb-2">2. Ta bilde av forsiden</h3>
+          <p class="text-xs text-slate-400 mb-4">Tittel, utgave, forlag og det som ellers står på esken, leses automatisk.</p>
+          <label class="block cursor-pointer text-center w-full bg-purple-600/20 border border-purple-500/50 text-purple-300 hover:bg-purple-600/40 transition py-4 rounded-xl font-bold"><span id="shTom_forside">📷 Ta forside-bilde</span><input type="file" accept="image/*" class="sr-only" onchange="velgSpillBilde(event, 'forside')"></label>
+          <div class="mt-3 text-center">
+              <img id="shBilde_forside" alt="" class="hidden w-32 h-32 object-cover mx-auto rounded-lg border-2 border-slate-700 shadow-lg">
+              <p id="shRes_forside" class="text-sky-300 text-sm font-bold mt-2 whitespace-pre-line break-words"></p>
+          </div>
+       </div>
+
+       <!-- Steg 3: Bakside og ekstra bilde -->
+       <div id="shSteg_2" class="hidden">
+          <h3 class="font-bold text-white mb-2">3. Ta bilde av baksiden (valgfritt)</h3>
+          <p class="text-xs text-slate-400 mb-4">Her står oftest antall spillere, spilletid og alder.</p>
+          <label class="block cursor-pointer text-center w-full bg-blue-600/20 border border-blue-500/50 text-blue-300 hover:bg-blue-600/40 transition py-4 rounded-xl font-bold"><span id="shTom_bakside">📷 Ta bilde av baksiden</span><input type="file" accept="image/*" class="sr-only" onchange="velgSpillBilde(event, 'bakside')"></label>
+          <div class="mt-3 text-center">
+              <img id="shBilde_bakside" alt="" class="hidden w-32 h-32 object-cover mx-auto rounded-lg border-2 border-slate-700 shadow-lg">
+              <p id="shRes_bakside" class="text-sky-300 text-sm font-bold mt-2 whitespace-pre-line break-words"></p>
+          </div>
+          <div class="mt-6 pt-4 border-t border-slate-800">
+            <h3 class="font-bold text-white mb-2">Ekstra bilde (valgfritt)</h3>
+            <p class="text-xs text-slate-400 mb-4">For eksempel siden av esken, reglene eller innholdet.</p>
+          <label class="block cursor-pointer text-center w-full bg-teal-600/20 border border-teal-500/50 text-teal-300 hover:bg-teal-600/40 transition py-4 rounded-xl font-bold"><span id="shTom_ekstra">📷 Ta ekstra bilde</span><input type="file" accept="image/*" class="sr-only" onchange="velgSpillBilde(event, 'ekstra')"></label>
+          <div class="mt-3 text-center">
+              <img id="shBilde_ekstra" alt="" class="hidden w-32 h-32 object-cover mx-auto rounded-lg border-2 border-slate-700 shadow-lg">
+              <p id="shRes_ekstra" class="text-sky-300 text-sm font-bold mt-2 whitespace-pre-line break-words"></p>
+          </div>
+          </div>
+       </div>
+
+       <!-- Steg 4: Tittel -->
+       <div id="shSteg_3" class="hidden space-y-3">
+          <h3 class="font-bold text-white mb-2">4. Navn og Tittel</h3>
+          <div class=""><label for="shTittel" class="block text-xs font-bold text-slate-400 uppercase mb-1">Tittel (slik den står på esken)</label><input type="text" onchange="sjekkSpillFinnes()" id="shTittel" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white focus:border-indigo-500 outline-none font-bold"></div>
+          <p id="shFinnes" class="hidden bg-amber-500/10 border border-amber-500/40 text-amber-200 rounded-lg px-3 py-2 text-xs"></p>
+          <div class=""><label for="shTittelOrig" class="block text-xs font-bold text-slate-400 uppercase mb-1">Originaltittel</label><input type="text" id="shTittelOrig" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white focus:border-indigo-500 outline-none"></div>
+          <div class=""><label for="shTittelEng" class="block text-xs font-bold text-slate-400 uppercase mb-1">Engelsk tittel</label><input type="text" id="shTittelEng" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white focus:border-indigo-500 outline-none"></div>
+       </div>
+
+       <!-- Steg 5: Om spillet -->
+       <div id="shSteg_4" class="hidden space-y-3">
+          <h3 class="font-bold text-white mb-2">5. Om spillet</h3>
+          <div id="shSpillFelter"></div>
+          <div class=""><label for="shAar" class="block text-xs font-bold text-slate-400 uppercase mb-1">Utgivelsesår</label><input type="number" inputmode="numeric" id="shAar" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white focus:border-indigo-500 outline-none"></div>
+       </div>
+
+       <!-- Steg 6: Samlingen din -->
+       <div id="shSteg_5" class="hidden space-y-3">
+          <h3 class="font-bold text-white mb-2">6. Pris, tilstand og plass</h3>
+          <div class="grid grid-cols-2 gap-2">
+            <div><label for="shStatus" class="block text-xs font-bold text-slate-400 uppercase mb-1">Har du spillet?</label><select id="shStatus" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white focus:border-indigo-500 outline-none"><option value="Har">Ja, i samlingen</option><option value="Har ikke">Nei, ønskeliste</option></select></div>
+            <div class=""><label for="shVerdi" class="block text-xs font-bold text-slate-400 uppercase mb-1">Kjøpspris / verdi</label><input type="number" step="0.01" min="0" inputmode="decimal" id="shVerdi" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white focus:border-indigo-500 outline-none"></div>
+          </div>
+          <div><label for="shTilstand" class="block text-xs font-bold text-slate-400 uppercase mb-1">Tilstand</label><select id="shTilstand" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white focus:border-indigo-500 outline-none"><option value="Ok">Ok / Vanlig brukt</option><option value="Mint / Ny">Mint / Ny (Forseglet)</option><option value="Samlerkvalitet">Samlerkvalitet</option><option value="Slitt">Slitt / Skadet</option><option value="Ikke relevant">Ikke relevant</option></select></div>
+          <div class=""><label for="shLagret" class="block text-xs font-bold text-slate-400 uppercase mb-1">📦 Lagringsplass</label><input type="text" list="lagringsPlasserListe" placeholder="F.eks. Hylle stue, rad 2" id="shLagret" class="w-full bg-slate-950 border border-indigo-500/40 rounded-lg px-4 py-3 text-base font-bold text-indigo-200 focus:border-indigo-400 outline-none"></div>
+          <div class=""><label for="shKommentar" class="block text-xs font-bold text-slate-400 uppercase mb-1">Kommentar</label><input type="text" placeholder="F.eks. mangler én terning" id="shKommentar" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white focus:border-indigo-500 outline-none"></div>
+          <button type="button" onclick="lagreSpillHjelper(true)" class="w-full bg-slate-800 hover:bg-slate-700 text-emerald-300 border border-emerald-500/50 font-bold py-2.5 rounded-lg transition">💾 Lagre og registrer neste spill</button>
+       </div>
+
+       <!-- Navigasjon -->
+       <div class="flex justify-between gap-2 mt-8 pt-4 border-t border-slate-800">
+          <button type="button" id="shBtnForrige" onclick="spillGaa(-1)" class="bg-slate-800 hover:bg-slate-700 text-slate-300 px-4 py-2 rounded-lg font-bold transition">Forrige</button>
+          <button type="button" id="shBtnNeste" onclick="spillGaa(1)" class="bg-indigo-600 hover:bg-indigo-500 text-white px-4 py-2 rounded-lg font-bold ml-auto transition">Hopp over / Neste ➔</button>
+          <button type="button" id="shBtnFullfor" onclick="lagreSpillHjelper(false)" class="bg-emerald-500 hover:bg-emerald-400 text-slate-950 px-4 py-2 rounded-lg font-black hidden ml-auto transition shadow-lg">💾 Lagre ✔</button>
+       </div>
     </div>
   </div>
   <datalist id="grunnspillListe"></datalist>
@@ -1814,7 +1848,7 @@ Onkel Skrue: Gullgruven" class="w-full bg-slate-900 border border-slate-800 roun
     const tmdbToken = "eyJhbGciOiJIUzI1NiJ9.eyJhdWQiOiI0M2NhNDRmZTU1ODMxMTc1ZTVlMDdjNTQyYjIzZmI1NyIsIm5iZiI6MTc5MTExNjQ3Mi4zNDA5OTk4LCJzdWIiOiI2YWMyNDRiODg5ZDIzZWIzMzY1YWQ2MDQiLCJzY29wZXMiOlsiYXBpX3JlYWQiXSwidmVyc2lvbiI6MX0.fxTQiASGDiRj4ibLHYP_rc9KSWbT3xZJS1pkFy11jLw"; 
     const supabaseUrl = "https://wlmeevxwzrxvvcpchfyh.supabase.co";
     const supabaseKey = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6IndsbWVldnh3enJ4dnZjcGNoZnloIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTExMjY4MjQsImV4cCI6MjEwNjcwMjgyNH0.8DF7iBxqvKm0WNzmiVzwfSSLjS7XdYFwr5Aq4oKdOgE";
-    const APP_VERSJON = 'v117';   // oppdateres ved hver ny versjon
+    const APP_VERSJON = 'v118';   // oppdateres ved hver ny versjon
     document.getElementById('appVersjon').innerText = APP_VERSJON;
     const supabaseDb = window.supabase.createClient(supabaseUrl, supabaseKey);
 
@@ -6047,11 +6081,33 @@ Onkel Skrue: Gullgruven" class="w-full bg-slate-900 border border-slate-800 roun
     }
 
     // ---------- 📷 Spill-hjelperen: registrer fra bilder ----------
-    const SPILL_BILDER = { forside: 'Forside', bakside: 'Bakside', ekstra: 'Ekstra bilde' };
+    const SPILL_BILDER = { forside: 'Ta forside-bilde', bakside: 'Ta bilde av baksiden', ekstra: 'Ta ekstra bilde' };
+    const SPILL_MAKS_STEG = 5;   // 0 strekkode · 1 forside · 2 bakside/ekstra · 3 tittel · 4 om spillet · 5 samlingen din
+    let spillSteg = 0, spillLeser = 0, spillButikkNavn = '';
+    function visSpillSteg(steg) {
+        spillSteg = Math.max(0, Math.min(SPILL_MAKS_STEG, steg));
+        let ind = '';
+        for (let i = 0; i <= SPILL_MAKS_STEG; i++) {
+            document.getElementById('shSteg_' + i).classList.toggle('hidden', i !== spillSteg);
+            ind += '<div class="flex-1 h-1.5 rounded-full ' + (i === spillSteg ? 'bg-indigo-500' : i < spillSteg ? 'bg-indigo-900' : 'bg-slate-800') + ' transition-colors"></div>';
+        }
+        document.getElementById('shIndicators').innerHTML = ind;
+        document.getElementById('shBtnForrige').classList.toggle('hidden', spillSteg === 0);
+        document.getElementById('shBtnNeste').classList.toggle('hidden', spillSteg === SPILL_MAKS_STEG);
+        document.getElementById('shBtnFullfor').classList.toggle('hidden', spillSteg !== SPILL_MAKS_STEG);
+        if (spillSteg >= 3) {
+            // Navnet fra strekkodesøket brukes bare når forsiden ikke ga noen tittel
+            const t = document.getElementById('shTittel');
+            if (!t.value.trim() && spillButikkNavn && !spillLeser) { t.value = spillButikkNavn; spillButikkNavn = ''; }   // bare én gang, så du kan tømme feltet
+            sjekkSpillFinnes();
+        }
+        document.getElementById('spillHjelperModal').scrollTop = 0;
+    }
+    function spillGaa(retning) { visSpillSteg(spillSteg + retning); }
     let spillBilder = {}, spillBildeUrl = {}, spillCropType = null, spillOkt = 0, spillLagrer = false;
     function apneSpillHjelper(beholdPersonlig = false) {
         spillOkt++;   // svar fra AI-en som hører til forrige spill, forkastes
-        spillBilder = {}; spillBildeUrl = {};
+        spillBilder = {}; spillBildeUrl = {}; spillLeser = 0; spillButikkNavn = '';
         ['shTittel', 'shTittelOrig', 'shTittelEng', 'shAar', 'shStrekkode', 'shKommentar', 'shVerdi'].forEach(id => { document.getElementById(id).value = ''; });
         settSpillFelt('sh', {});
         if (!beholdPersonlig) {
@@ -6061,8 +6117,8 @@ Onkel Skrue: Gullgruven" class="w-full bg-slate-900 border border-slate-800 roun
         document.getElementById('shFinnes').classList.add('hidden');
         document.getElementById('shStrekkodeInfo').innerText = '';
         Object.keys(SPILL_BILDER).forEach(t => tegnSpillBilde(t, ''));
-        const m = document.getElementById('spillHjelperModal');
-        m.classList.remove('hidden'); m.scrollTop = 0;
+        document.getElementById('spillHjelperModal').classList.remove('hidden');
+        visSpillSteg(0);
     }
     function lukkSpillHjelper(spor = true) {
         if (spor && (Object.keys(spillBilder).length || document.getElementById('shTittel').value.trim()) && !confirm("Lukke uten å lagre spillet?")) return;
@@ -6072,7 +6128,7 @@ Onkel Skrue: Gullgruven" class="w-full bg-slate-900 border border-slate-800 roun
     function tegnSpillBilde(type, tekst) {
         const url = spillBilder[type] || spillBildeUrl[type] || '', img = document.getElementById('shBilde_' + type);
         if (url) { img.src = url; img.classList.remove('hidden'); } else { img.removeAttribute('src'); img.classList.add('hidden'); }
-        document.getElementById('shTom_' + type).classList.toggle('hidden', !!url);
+        document.getElementById('shTom_' + type).innerText = '📷 ' + (url ? 'Ta nytt bilde' : SPILL_BILDER[type]);
         document.getElementById('shRes_' + type).innerText = tekst;
     }
     function velgSpillBilde(event, type) {
@@ -6133,15 +6189,18 @@ Onkel Skrue: Gullgruven" class="w-full bg-slate-900 border border-slate-800 roun
         const okt = spillOkt;
         spillBilder[type] = lagLagringsBilde(canvas);
         tegnSpillBilde(type, '⏳ Leser bildet...');
+        spillLeser++;
         try {
             const data = await tolkSpillBilde(lagAiBilde(canvas), type);
             if (okt !== spillOkt) return;
             const fylt = fyllSpillHjelper(spillFraAi(data));
-            tegnSpillBilde(type, fylt.length ? '✅ ' + fylt.join('\n') : 'Bildet er med. Fant ingen ny info.');
+            tegnSpillBilde(type, fylt.length ? '✅ ' + fylt.join('\n') : '✅ Bildet er med. Fant ingen ny info.');
+            // Forsiden: gå videre av seg selv, som for film og tegneserier. Baksiden: bli, så du kan ta ekstra bilde.
+            if (type === 'forside' && fylt.length) setTimeout(() => { if (okt === spillOkt && spillSteg === 1) spillGaa(1); }, 1500);
         } catch (e) {
             console.error(e);
-            if (okt === spillOkt) tegnSpillBilde(type, '⚠️ Bildet er med, men kunne ikke leses. Fyll ut selv, eller prøv igjen.');
-        }
+            if (okt === spillOkt) tegnSpillBilde(type, '⚠️ Bildet er med, men kunne ikke leses. Prøv igjen, eller fyll ut selv i neste steg.');
+        } finally { if (okt === spillOkt) spillLeser--; }
     }
     function skannSpillStrekkode() {
         if (medBibliotek('qr', skannSpillStrekkode)) return;
@@ -6153,24 +6212,46 @@ Onkel Skrue: Gullgruven" class="w-full bg-slate-900 border border-slate-800 roun
             sokSpillStrekkode();
         }, () => {}).catch(() => { stoppSkanner(); alert("Fikk ikke startet kameraet. Skriv inn strekkoden i stedet."); });
     }
-    // Strekkoden er registrert før (av deg, andre eller i fellesdatabasen): hent infoen derfra
+    // Strekkode: 1) registrert før (av deg, andre eller i fellesdatabasen), 2) navn fra UPCitemdb, ellers videre til bildene
     async function sokSpillStrekkode() {
         const kode = document.getElementById('shStrekkode').value.replace(/\s/g, ''), info = document.getElementById('shStrekkodeInfo'), okt = spillOkt;
-        if (!kode) return;
-        info.innerText = 'Søker...';
-        const t = await strekkodeTreffILagret(kode, 'brettspill').catch(() => null);
+        if (!kode) { alert("Skriv inn strekkoden først, eller trykk «Hopp over»."); return; }
+        visLaster("Søker på strekkode...", kode);
+        const t = await strekkodeTreffILagret(kode, 'brettspill').catch(e => { console.error(e); return null; });
+        if (okt !== spillOkt) { skjulLaster(); return; }
+        if (t) {
+            skjulLaster();
+            const bilder = { forside: t.bruker_bilde || t.cover, bakside: t.bakside_bilde, ekstra: t.ekstra_bilde };
+            const svar = await bekreftStrekkodeTreff((t.tittel || kode) + (t.aar ? ' (' + t.aar + ')' : '') + "\n(" + t._kilde + ")", !!(bilder.forside || bilder.bakside), bilder.forside || '');
+            if (okt !== spillOkt) return;
+            if (svar === 'feil') {
+                info.innerText = '❌ Treffet ble forkastet. Ta bilde av esken, så finner vi riktig spill.';
+                visSpillSteg(1);
+                return;
+            }
+            fyllSpillHjelper(t);
+            Object.entries(bilder).forEach(([type, url]) => { if (url && !spillBilder[type]) { spillBildeUrl[type] = url; tegnSpillBilde(type, 'Hentet fra tidligere registrering'); } });
+            if (erEgenRegistrering(t)) {   // ditt eget eksemplar: også det personlige
+                [['shLagret', t.lagret], ['shTilstand', t.tilstand], ['shKommentar', t.kommentar], ['shVerdi', t.verdi]].forEach(([id, v]) => { if (!erTomVerdi(v)) document.getElementById(id).value = v; });
+            }
+            info.innerText = '✅ Fant: ' + (t.tittel || kode);
+            visSpillSteg(svar === 'bilder' ? 1 : 3);
+            return;
+        }
+        try {
+            const d = await (await fetch("https://api.upcitemdb.com/prod/trial/lookup?upc=" + encodeURIComponent(kode), { signal: AbortSignal.timeout(6000) })).json();
+            if (okt === spillOkt) spillButikkNavn = d.items && d.items.length ? String(d.items[0].title || '').trim() : '';
+        } catch (e) { console.log("UPCitemdb ga ikke svar."); }
+        skjulLaster();
         if (okt !== spillOkt) return;
-        if (!t) { info.innerText = 'Ikke registrert før. Ta bilde av esken, så fylles infoen ut.'; return; }
-        const fylt = fyllSpillHjelper(t);
-        [['forside', t.bruker_bilde || t.cover], ['bakside', t.bakside_bilde], ['ekstra', t.ekstra_bilde]].forEach(([type, url]) => {
-            if (url && !spillBilder[type]) { spillBildeUrl[type] = url; tegnSpillBilde(type, 'Hentet fra tidligere registrering'); }
-        });
-        info.innerText = '✅ «' + (t.tittel || kode) + '» ' + t._kilde + (fylt.length ? '. Fylte ut ' + fylt.length + ' felt.' : '.');
+        info.innerText = spillButikkNavn ? '✅ Fant: ' + spillButikkNavn + '\nTa bilde av esken for resten av infoen.' : 'Fant ingen treff på strekkoden. Ta bilde av esken i stedet.';
+        setTimeout(() => { if (okt === spillOkt && spillSteg === 0) visSpillSteg(1); }, 1500);
     }
     async function lagreSpillHjelper(neste) {
         if (spillLagrer) return;
         const v = id => document.getElementById(id).value.trim();
-        if (!v('shTittel')) { alert("Skriv inn tittelen på spillet først."); document.getElementById('shTittel').focus(); return; }
+        if (spillLeser > 0 && !confirm("Et bilde leses fortsatt. Lagre uten å vente?\n\nAvbryt = vent litt, så fylles flere felt ut.")) return;
+        if (!v('shTittel')) { visSpillSteg(3); alert("Skriv inn tittelen på spillet først."); document.getElementById('shTittel').focus(); return; }
         const bilde = t => spillBilder[t] || spillBildeUrl[t] || '';
         const nytt = { id: Date.now(), eier: innloggetBruker, eier_id: minBrukerId, kategori: 'brettspill', registrert_dato: new Date().toISOString().split('T')[0],
             status: v('shStatus'), lagret: v('shLagret'), tilstand: v('shTilstand'), kommentar: v('shKommentar'), synlighet: 'standard', strekkode: v('shStrekkode').replace(/\s/g, ''),
@@ -8443,7 +8524,7 @@ Onkel Skrue: Gullgruven" class="w-full bg-slate-900 border border-slate-800 roun
 
       document.getElementById('btnSokImdbManuelt').style.display = kat === 'film' ? 'block' : 'none';
       samlingVisningKat = null;   // bygg "Vis samling"-listen på nytt for denne kategorien
-      document.getElementById('btnMenyStrekkode').classList.toggle('hidden', kat === 'film' || kat === 'tegneserie');
+      document.getElementById('btnMenyStrekkode').classList.toggle('hidden', kat !== 'plante');   // de andre starter med strekkode i Smart Veiviser
       settForrigeLagringsplass(true);   // (1) forrige lagringsplass for denne kategorien
       oppdaterRegBilder();
       byggLagringsplasserListe();
