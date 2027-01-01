@@ -278,6 +278,7 @@
       </form>
       <div class="mt-4 pt-4 border-t border-slate-800">
         <button type="button" onclick="apneBackup(false)" class="w-full bg-emerald-600/20 hover:bg-emerald-600/40 text-emerald-300 border border-emerald-500/50 text-xs font-bold py-2.5 rounded-lg transition">💾 Last ned backup av samlingen (CSV)</button>
+        <button type="button" onclick="document.getElementById('profilModal').classList.add('hidden'); startAutoRegistrering('csv', false)" class="w-full mt-2 bg-slate-950 hover:bg-emerald-900/40 text-emerald-300 border border-emerald-500/50 text-xs font-bold py-2.5 rounded-lg transition">📂 Gjenopprett fra backup (CSV)</button>
       </div>
       <div class="mt-4 pt-4 border-t border-rose-900/50 space-y-2">
         <h3 class="font-bold text-rose-500 text-xs uppercase tracking-wider mb-2 flex items-center gap-1">⚠️ Faresone</h3>
@@ -897,7 +898,9 @@ Onkel Skrue: Gullgruven" class="w-full bg-slate-900 border border-slate-700 roun
       <h2 class="text-xl font-black text-rose-500 mb-2">👑 Admin-panel</h2>
       <p class="text-sm text-slate-400 mb-3">Godkjenn nye brukere og administrer kontoene.</p>
       <button type="button" onclick="apneFellesdatabase()" class="w-full mb-2 bg-sky-600/20 hover:bg-sky-600/40 text-sky-300 border border-sky-500/50 text-xs font-bold py-2.5 rounded-lg transition">🗄️ Fellesdatabasen – eksemplarer som ikke er på noens liste</button>
-      <button type="button" onclick="apneBackup(true)" class="w-full mb-4 bg-emerald-600/20 hover:bg-emerald-600/40 text-emerald-300 border border-emerald-500/50 text-xs font-bold py-2.5 rounded-lg transition">💾 Backup av alle brukeres samlinger (CSV)</button>
+      <button type="button" onclick="apneBackup(true)" class="w-full mb-2 bg-emerald-600/20 hover:bg-emerald-600/40 text-emerald-300 border border-emerald-500/50 text-xs font-bold py-2.5 rounded-lg transition">💾 Backup av alle brukeres samlinger (CSV)</button>
+      <button type="button" onclick="document.getElementById('adminCsvInput').click()" class="w-full mb-4 bg-slate-950 hover:bg-emerald-900/40 text-emerald-300 border border-emerald-500/50 text-xs font-bold py-2.5 rounded-lg transition">📂 Gjenopprett hele databasen fra backup (CSV)</button>
+      <input type="file" id="adminCsvInput" accept=".csv" multiple class="hidden" onchange="adminGjenopprett(event)" />
       <div class="border-b border-slate-800 mb-4"></div>
       <div id="adminBrukerListe" class="space-y-3 overflow-y-auto flex-1 hide-scrollbar"></div>
     </div>
@@ -1156,6 +1159,9 @@ Onkel Skrue: Gullgruven" class="w-full bg-slate-950 border border-slate-700 roun
       <p class="text-xs text-slate-500 mt-6 text-center">Vil du ha andre samlinger her? <button onclick="aapneProfil()" class="text-amber-400 hover:text-amber-300 underline font-bold">Velg samlinger i profilen</button></p>
     </div>
   </div>
+
+  <!-- VERSJON (øverst til høyre, over alle vinduer). Teksten settes fra APP_VERSJON. -->
+  <div id="appVersjon" title="Versjonen av Samlerbasen du bruker nå" style="position:fixed;z-index:290;pointer-events:none;top:env(safe-area-inset-top);right:max(.4rem, env(safe-area-inset-right));font-size:10px;line-height:14px;font-weight:700;color:#94a3b8"></div>
 
   <!-- HOVEDAPP HEADER -->
   <header class="border-b border-slate-800 bg-slate-950/90 backdrop-blur sticky top-0 z-50">
@@ -1722,6 +1728,8 @@ Onkel Skrue: Gullgruven" class="w-full bg-slate-900 border border-slate-800 roun
     const tmdbToken = "eyJhbGciOiJIUzI1NiJ9.eyJhdWQiOiI0M2NhNDRmZTU1ODMxMTc1ZTVlMDdjNTQyYjIzZmI1NyIsIm5iZiI6MTc5MTExNjQ3Mi4zNDA5OTk4LCJzdWIiOiI2YWMyNDRiODg5ZDIzZWIzMzY1YWQ2MDQiLCJzY29wZXMiOlsiYXBpX3JlYWQiXSwidmVyc2lvbiI6MX0.fxTQiASGDiRj4ibLHYP_rc9KSWbT3xZJS1pkFy11jLw"; 
     const supabaseUrl = "https://wlmeevxwzrxvvcpchfyh.supabase.co";
     const supabaseKey = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6IndsbWVldnh3enJ4dnZjcGNoZnloIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTExMjY4MjQsImV4cCI6MjEwNjcwMjgyNH0.8DF7iBxqvKm0WNzmiVzwfSSLjS7XdYFwr5Aq4oKdOgE";
+    const APP_VERSJON = 'v113';   // oppdateres ved hver ny versjon
+    document.getElementById('appVersjon').innerText = APP_VERSJON;
     const supabaseDb = window.supabase.createClient(supabaseUrl, supabaseKey);
 
     // ==========================================
@@ -7631,17 +7639,115 @@ Onkel Skrue: Gullgruven" class="w-full bg-slate-900 border border-slate-800 roun
     }
     // Fjerner det som allerede ligger i samlingen. Samme ID, eller samme registreringstidspunkt (gjenstanden er gjenopprettet før og har fått ny ID).
     function utenEksisterende(rader, mine) {
-        const ider = new Set(mine.map(i => String(i.id))), antall = {}, sett = new Set();
+        const ider = new Map(mine.map(i => [String(i.id), i])), antall = {}, sett = new Set();
         const nokkel = i => i.registrert_tid ? i.kategori + '|' + i.registrert_tid : '';
         mine.forEach(i => { const n = nokkel(i); if (n) antall[n] = (antall[n] || 0) + 1; });
         const rest = rader.filter(r => {
             if (r._gmlId && sett.has(r._gmlId)) return false;   // samme fil valgt to ganger
             if (r._gmlId) sett.add(r._gmlId);
             if (!r._gmlId || !ider.has(r._gmlId)) return true;
-            const n = nokkel(mine.find(i => String(i.id) === r._gmlId)); if (n) antall[n]--;
+            const n = nokkel(ider.get(r._gmlId)); if (n) antall[n]--;
             return false;
         });
         return rest.filter(r => { const n = nokkel(r); if (n && antall[n] > 0) { antall[n]--; return false; } return true; });
+    }
+
+    // ---------- ADMIN: gjenopprett alle brukeres samlinger og fellesdatabasen ----------
+    const FELLES_EIER = '(fellesdatabasen)';   // samme navn som eierNavn() skriver i backupen
+    const lesCsvFil = fil => new Promise((ok, feil) => Papa.parse(fil, { header: true, skipEmptyLines: true, complete: ok, error: feil }));
+    async function adminGjenopprett(event) {
+        if (!erAdmin()) return;
+        const input = event.target;
+        if (!input.files.length) return;
+        if (medBibliotek('papa', () => adminGjenopprett({ target: input }))) return;
+        const filer = [...input.files]; input.value = '';
+        let lagtInn = 0, totalt = 0;
+        try {
+            visLaster("Leser backupen...", '');
+            await finnListeKolonner();
+            const lest = [], feilFiler = [];
+            for (const fil of filer) {
+                const { data, meta } = await lesCsvFil(fil);
+                const kolonner = (meta && meta.fields) || [], kat = backupKategori(kolonner);
+                if (!kat || !kolonner.includes('Eier')) { feilFiler.push(fil.name); continue; }
+                const kart = backupKart(kat, kolonner);
+                data.forEach(row => { const ny = radFraBackup(row, kat, kart); ny._eier = String(row['Eier'] ?? '').trim(); lest.push(ny); });
+            }
+            if (feilFiler.length) {
+                skjulLaster();
+                alert("Dette er ikke en backup av alle brukere:\n• " + feilFiler.join("\n• ") + "\n\nBruk filer fra «Backup av alle brukeres samlinger» (samlerbase_…_alle_brukere_…csv). Din egen backup gjenoppretter du under ⚙️ Profil.\n\nIngenting er endret.");
+                return;
+            }
+            visLaster("Sammenligner med databasen...", lest.length + ' rader');
+            await oppdaterProfilerFraSkyen();
+            const { data: finnes, error } = await supabaseDb.rpc('admin_oversikt');
+            if (error) throw error;
+            // Del på eier. Brukere som ikke finnes lenger, kan ikke få gjenstandene sine tilbake.
+            const grupper = new Map(), ukjente = {};
+            lest.forEach(r => {
+                const pr = profiler[r._eier] || Object.values(profiler).find(p => p.user_id && p.user_id === r._eier);
+                const felles = r._eier === FELLES_EIER;
+                if (!felles && !(pr && pr.user_id)) { const n = r._eier || '(uten eier)'; ukjente[n] = (ukjente[n] || 0) + 1; return; }
+                r.eier_id = felles ? null : pr.user_id;
+                r.eier = felles ? null : pr.brukernavn;
+                if (felles) { r.synlighet = 'arkiv'; ['lagret', 'kommentar', 'status', 'tilstand', 'registrert_dato'].forEach(k => { r[k] = null; }); }
+                const navn = felles ? 'Fellesdatabasen' : pr.brukernavn;
+                if (!grupper.has(navn)) grupper.set(navn, { eier_id: r.eier_id, rader: [] });
+                grupper.get(navn).rader.push(r);
+            });
+            const perEier = new Map();
+            (finnes || []).forEach(i => { const k = i.eier_id || ''; if (!perEier.has(k)) perEier.set(k, []); perEier.get(k).push(i); });
+            const linjer = []; let nye = [];
+            grupper.forEach((g, navn) => {
+                const rest = utenEksisterende(g.rader, perEier.get(g.eier_id || '') || []);
+                if (rest.length) linjer.push(navn + ': ' + rest.length);
+                nye = nye.concat(rest);
+            });
+            const info = [], hoppet = [...grupper.values()].reduce((s, g) => s + g.rader.length, 0) - nye.length;
+            if (hoppet) info.push(hoppet + " finnes allerede og hoppes over.");
+            const ukjentNavn = Object.entries(ukjente);
+            if (ukjentNavn.length) info.push("⚠️ Brukeren finnes ikke lenger, så disse hoppes over: " + ukjentNavn.map(([n, a]) => n + ' (' + a + ')').join(', '));
+            const utenBilde = nye.filter(r => r._utenBilde).length, utenId = nye.filter(r => !r._gmlId).length;
+            if (utenBilde) info.push(utenBilde + " mangler bilder i backupen.");
+            if (utenId) info.push("⚠️ " + utenId + " har ødelagt eller manglende ID (kan skje når filen er lagret i Excel). De kan bli doble.");
+            const hele = info.length ? "\n\n" + info.join("\n") : '';
+            skjulLaster();
+            if (!nye.length) { alert("Ingenting å gjenopprette." + hele); return; }
+            const svar = prompt("Gjenopprette " + nye.length + " gjenstander i HELE databasen?\n\n" + linjer.slice(0, 15).join("\n") + (linjer.length > 15 ? "\n… og " + (linjer.length - 15) + " til" : '') + hele +
+                "\n\nIngenting som finnes fra før blir endret eller slettet.\n\nSkriv GJENOPPRETT for å bekrefte:");
+            if ((svar || '').trim().toUpperCase() !== 'GJENOPPRETT') return;
+            // Behold den gamle ID-en når den er ledig, ellers lages en ny
+            const brukt = new Set((finnes || []).map(i => String(i.id)));
+            let nesteId = Date.now();
+            nye.forEach(r => {
+                if (r._gmlId && !brukt.has(r._gmlId)) r.id = Number(r._gmlId);
+                else { while (brukt.has(String(nesteId))) nesteId++; r.id = nesteId; }
+                brukt.add(String(r.id));
+                Object.keys(r).forEach(k => { if (k.startsWith('_')) delete r[k]; });
+            });
+            rensRader(nye);
+            totalt = nye.length;
+            // Puljer på maks 200 rader og ca. 3 MB (bilder lagret som tekst kan være store)
+            for (let i = 0; i < nye.length;) {
+                const pulje = []; let tegn = 0;
+                while (i < nye.length && pulje.length < 200 && (!pulje.length || tegn < 3000000)) { tegn += JSON.stringify(nye[i]).length; pulje.push(nye[i++]); }
+                visLaster("Gjenoppretter...", lagtInn + ' av ' + totalt);
+                const svarDb = await supabaseDb.rpc('admin_gjenopprett', { p_rader: pulje });
+                if (svarDb.error) throw svarDb.error;
+                lagtInn += svarDb.data || 0;
+            }
+            visLaster("Oppdaterer...", '');
+            database = await hentAlleFraSkyen('samlerbase_data');
+            ugyldiggjorPakkeIndeks();
+            await hentAdminListe(); tegnAdminPanel(); utforSok();
+            skjulLaster();
+            alert("✅ Gjenopprettet " + lagtInn + " av " + totalt + " gjenstander.");
+        } catch (e) {
+            skjulLaster();
+            const mangler = /admin_oversikt|admin_gjenopprett|schema cache|PGRST202/i.test((e && e.message) || '');
+            alert(mangler ? "ℹ️ Databasen må oppdateres først.\n\nKjør supabase_v113_admin_gjenopprett.sql i Supabase (SQL Editor) én gang, og prøv igjen."
+                          : "🚨 Gjenopprettingen stoppet: " + supabaseFeil(e) + (totalt ? "\n\n" + lagtInn + " av " + totalt + " ble lagt inn. Du kan trygt importere de samme filene på nytt – det som er lagt inn, hoppes over." : "\n\nIngenting er endret."));
+        }
     }
 
     function importerCSV(event) {
