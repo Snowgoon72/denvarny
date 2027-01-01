@@ -112,7 +112,7 @@ VIKTIG: Ikke gjett. Ta bare med det som faktisk står på bildet.`;
 const promptBrettspill = (bildeType) => `Du er en ekspert på brettspill, kortspill og familiespill.
 Bildet viser ${bildeType === 'bakside' ? 'BAKSIDEN av spillesken' : bildeType === 'ekstra' ? 'en annen del av spillet (f.eks. siden av esken, reglene eller innholdet)' : 'FORSIDEN av spillesken'}.
 Returner ALLTID et JSON-objekt med disse feltene:
-- "tittel": spillets navn NØYAKTIG slik det står (ikke oversett). Er det en utvidelse, bruk hele navnet, f.eks. "Catan: Sjøfarere". Ikke ta med slagord, forlag eller priser (Spiel des Jahres o.l.). Ser du ikke navnet, svar "".
+- "tittel": spillets navn NØYAKTIG slik det står (ikke oversett). Er det en utvidelse, skal BÅDE grunnspillets navn og utvidelsens eget navn med, også når de står på hver sin linje eller i ulik størrelse: "CATAN" med "Sjøfarere" under → "Catan: Sjøfarere". Tittelen på en utvidelse skal aldri være bare grunnspillets navn hvis utvidelsens navn står på esken. Ikke ta med slagord, forlag eller priser (Spiel des Jahres o.l.). Ser du ikke navnet, svar "".
 - "tittel_orig": originaltittelen hvis den står i tillegg, ellers "".
 - "er_utvidelse": true bare hvis det tydelig står at det er en utvidelse eller tilleggspakke (Expansion, Utvidelse, Erweiterung, "krever grunnspillet"), ellers false.
 - "grunnspill": navnet på grunnspillet hvis det er en utvidelse, ellers "".
