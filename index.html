@@ -1191,6 +1191,8 @@ Onkel Skrue: Gullgruven" class="w-full bg-slate-950 border border-slate-700 roun
        </div>
        <div class="flex gap-1 mb-6" id="shIndicators"></div>
 
+       <div id="shUtvBanner" class="hidden mb-3 bg-indigo-500/15 border border-indigo-500/50 text-indigo-200 rounded-lg px-3 py-2 text-xs font-bold flex items-center justify-between gap-2"><span id="shUtvTekst"></span><button type="button" onclick="avbrytRegistrerUtvidelse()" class="text-indigo-300 hover:text-white underline font-normal shrink-0">Ikke utvidelse</button></div>
+
        <!-- Steg 1: Strekkode -->
        <div id="shSteg_0">
           <p id="shLagretInfo" class="text-sm text-emerald-300 font-bold mb-3 empty:hidden"></p>
@@ -1276,7 +1278,7 @@ Onkel Skrue: Gullgruven" class="w-full bg-slate-950 border border-slate-700 roun
        </div>
     </div>
   </div>
-  <datalist id="grunnspillListe"></datalist>
+  <datalist id="spillserieListe"></datalist>
   <datalist id="spillForlagListe"><option value="Egmont"><option value="Damm"><option value="Ravensburger"><option value="Hasbro"><option value="Kosmos"><option value="Asmodee"><option value="Days of Wonder"><option value="Z-Man Games"><option value="Fantasy Flight Games"><option value="Lautapelit.fi"><option value="Vennerød"><option value="Game InVentorS"><option value="Alga"><option value="Brio"></datalist>
 
   <!-- VERSJON (øverst til høyre, over alle vinduer). Teksten settes fra APP_VERSJON. -->
@@ -1851,7 +1853,7 @@ Onkel Skrue: Gullgruven" class="w-full bg-slate-900 border border-slate-800 roun
     const tmdbToken = "eyJhbGciOiJIUzI1NiJ9.eyJhdWQiOiI0M2NhNDRmZTU1ODMxMTc1ZTVlMDdjNTQyYjIzZmI1NyIsIm5iZiI6MTc5MTExNjQ3Mi4zNDA5OTk4LCJzdWIiOiI2YWMyNDRiODg5ZDIzZWIzMzY1YWQ2MDQiLCJzY29wZXMiOlsiYXBpX3JlYWQiXSwidmVyc2lvbiI6MX0.fxTQiASGDiRj4ibLHYP_rc9KSWbT3xZJS1pkFy11jLw"; 
     const supabaseUrl = "https://wlmeevxwzrxvvcpchfyh.supabase.co";
     const supabaseKey = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6IndsbWVldnh3enJ4dnZjcGNoZnloIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTExMjY4MjQsImV4cCI6MjEwNjcwMjgyNH0.8DF7iBxqvKm0WNzmiVzwfSSLjS7XdYFwr5Aq4oKdOgE";
-    const APP_VERSJON = 'v119';   // oppdateres ved hver ny versjon
+    const APP_VERSJON = 'v120';   // oppdateres ved hver ny versjon
     document.getElementById('appVersjon').innerText = APP_VERSJON;
     const supabaseDb = window.supabase.createClient(supabaseUrl, supabaseKey);
 
@@ -1952,7 +1954,7 @@ Onkel Skrue: Gullgruven" class="w-full bg-slate-900 border border-slate-800 roun
     const _opprinneligFrom = supabaseDb.from.bind(supabaseDb);
     // Tallkolonner i databasen tåler ikke tom tekst («invalid input syntax for type numeric: ""»).
     // Kjente tallfelt + felt som kommer tilbake som tall fra databasen gjøres om før lagring: "" → null, "149,50" → 149.5
-    const KJENTE_TALLFELT = ['verdi', 'cover_pris', 'pakke_pris', 'antall_sider', 'spillere_min', 'spillere_maks', 'spilletid_min', 'spilletid_maks'];
+    const KJENTE_TALLFELT = ['verdi', 'cover_pris', 'pakke_pris', 'antall_sider', 'spillere_min', 'spillere_maks', 'spilletid_min', 'spilletid_maks', 'grunnspill_id'];
     function tallfelt() {
         const sett = new Set(KJENTE_TALLFELT);
         for (let n = 0; n < database.length && n < 400; n++) {
@@ -2055,7 +2057,8 @@ Onkel Skrue: Gullgruven" class="w-full bg-slate-900 border border-slate-800 roun
         min_bladserie: 'supabase_v081_min_bladserie.sql',
         hovedserie: 'supabase_v087_hovedserie_univers.sql', univers: 'supabase_v087_hovedserie_univers.sql',
         registrert_tid: 'supabase_v090_registrert_tid.sql', gcd_id: 'supabase_v100_gcd_id.sql',
-        ...Object.fromEntries(['spillere_min', 'spillere_maks', 'spilletid_min', 'spilletid_maks', 'designer', 'grunnspill'].map(k => [k, 'supabase_v116_brettspill.sql'])) };
+        ...Object.fromEntries(['spillere_min', 'spillere_maks', 'spilletid_min', 'spilletid_maks', 'designer', 'grunnspill'].map(k => [k, 'supabase_v116_brettspill.sql'])),
+        spillserie: 'supabase_v120_spillserie.sql', grunnspill_id: 'supabase_v120_spillserie.sql' };
     const advartFiler = new Set();
     async function finnListeKolonner() {
         if (listeKolonner !== null) return listeKolonner;
@@ -3850,7 +3853,7 @@ Onkel Skrue: Gullgruven" class="w-full bg-slate-900 border border-slate-800 roun
         },
         brettspill: {
             navn: 'Brettspill', fil: 'brettspill',
-            midt: [['mediatype', 'Spilltype'], ['grunnspill', 'Hører til grunnspill'], ['utgave', 'Utgave'], ['spillere_min', 'Spillere fra'], ['spillere_maks', 'Spillere til'],
+            midt: [['mediatype', 'Spilltype'], ['grunnspill', 'Hører til grunnspill'], ['grunnspill_id', 'Grunnspill-ID'], ['spillserie', 'Spillserie'], ['utgave', 'Utgave'], ['spillere_min', 'Spillere fra'], ['spillere_maks', 'Spillere til'],
                 ['spilletid_min', 'Spilletid fra (min)'], ['spilletid_maks', 'Spilletid til (min)'], ['alder', 'Alder fra'], ['designer', 'Designer'], ['forlag', 'Utgiver / forlag'], ['spraak', 'Språk']],
             ekstraSlutt: [['ekstra_bilde', 'Ekstra bilde']]
         }
@@ -5902,6 +5905,7 @@ Onkel Skrue: Gullgruven" class="w-full bg-slate-900 border border-slate-800 roun
     const SPILL_FELT = [
         ['mediatype', 'Spilltype', 'type', '', 1], ['utgave', 'Utgave', 'tekst', 'F.eks. Jubileumsutgave', 1],
         ['grunnspill', 'Hører til grunnspill', 'grunnspill', 'Navnet på grunnspillet', 2],
+        ['spillserie', 'Spillserie', 'serie', 'F.eks. Ticket to Ride, Exit, Catan', 2],
         ['spillere_min', 'Spillere fra', 'tall', '2', 1], ['spillere_maks', 'Spillere til', 'tall', '4', 1],
         ['spilletid_min', 'Spilletid fra (min)', 'tall', '30', 1], ['spilletid_maks', 'Spilletid til (min)', 'tall', '60', 1],
         ['alder', 'Alder fra', 'tekst', '10+', 1], ['spraak', 'Språk', 'spraak', 'Norsk', 1],
@@ -5913,21 +5917,47 @@ Onkel Skrue: Gullgruven" class="w-full bg-slate-900 border border-slate-800 roun
         const boks = document.getElementById(p + 'SpillFelter');
         if (!boks) return;
         const kl = 'w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-white';
-        const lister = { grunnspill: 'grunnspillListe', spraak: 'spraakListe', forlag: 'spillForlagListe' };
+        const lister = { serie: 'spillserieListe', spraak: 'spraakListe', forlag: 'spillForlagListe' };
         boks.innerHTML = '<div class="grid grid-cols-2 gap-2">' + SPILL_FELT.map(([k, navn, type, ph, bredde]) => {
             const id = p + 'Spill_' + k;
             const felt = type === 'type'
                 ? '<select id="' + id + '" onchange="spillTypeEndret(\'' + p + '\')" class="' + kl + '"><option value="Grunnspill">🎲 Grunnspill</option><option value="Utvidelse">🧩 Utvidelse</option></select>'
-                : '<input type="' + (type === 'tall' ? 'number" min="1" step="1" inputmode="numeric' : 'text') + '" id="' + id + '" placeholder="' + esc(ph) + '"' + (lister[type] ? ' list="' + lister[type] + '"' : '') + ' class="' + kl + '">';
+                : (type === 'grunnspill' ? '<select id="' + id + '_valg" aria-label="Velg grunnspill" onchange="grunnspillValgt(\'' + p + '\')" class="' + kl + ' mb-1.5"></select>' : '') +
+                '<input type="' + (type === 'tall' ? 'number" min="1" step="1" inputmode="numeric' : 'text') + '" id="' + id + '" placeholder="' + esc(ph) + '"' + (lister[type] ? ' list="' + lister[type] + '"' : '') + ' class="' + kl + '">';
             return '<div id="' + id + '_boks" class="' + (bredde === 2 ? 'col-span-2' : '') + '"><label for="' + id + '" class="block text-xs font-semibold text-slate-400 mb-1">' + navn + '</label>' + felt + '</div>';
         }).join('') + '</div>';
         spillTypeEndret(p);
     }
+    const mineGrunnspill = () => database.filter(i => i.eier === innloggetBruker && i.kategori === 'brettspill' && !erUtvidelse(i) && i.tittel);
     function spillTypeEndret(p) {
         const type = spillEl(p, 'mediatype'); if (!type) return;
         spillEl(p, 'grunnspill_boks').classList.toggle('hidden', type.value !== 'Utvidelse');
-        const navn = [...new Set(database.filter(i => i.eier === innloggetBruker && i.kategori === 'brettspill' && !erUtvidelse(i) && i.tittel).map(i => i.tittel.trim()))].sort((a, b) => a.localeCompare(b, 'nb'));
-        document.getElementById('grunnspillListe').innerHTML = navn.map(n => '<option value="' + esc(n) + '">').join('');
+        // Grunnspillene dine som valg, så utvidelsen kobles til selve spillet (ikke bare navnet)
+        const valg = spillEl(p, 'grunnspill_valg'), for_ = valg.value, denne = p === 'endre' ? document.getElementById('endreId').value : '';
+        const navn = i => i.tittel + [i.utgave, i.aar].filter(Boolean).map(x => ' (' + x + ')').join('') + (i.status === 'Har ikke' ? ' – ønskeliste' : '');
+        valg.innerHTML = '<option value="">– Velg grunnspill –</option>' + mineGrunnspill().filter(i => String(i.id) !== denne).sort((a, b) => a.tittel.localeCompare(b.tittel, 'nb'))
+            .map(i => '<option value="' + i.id + '">🎲 ' + esc(navn(i)) + '</option>').join('') + '<option value="annet">✏️ Et spill jeg ikke har i samlingen</option>';
+        valg.value = [...valg.options].some(o => o.value === for_) ? for_ : '';
+        spillEl(p, 'grunnspill').classList.toggle('hidden', valg.value !== 'annet');
+        const serier = [...new Set(database.filter(i => i.eier === innloggetBruker && i.kategori === 'brettspill' && i.spillserie).map(i => i.spillserie.trim()))].sort((a, b) => a.localeCompare(b, 'nb'));
+        document.getElementById('spillserieListe').innerHTML = serier.map(n => '<option value="' + esc(n) + '">').join('');
+    }
+    // Setter grunnspillet fra ID eller navn: velger spillet i listen hvis du har det, ellers skrives navnet
+    function settGrunnspill(p, navn, id) {
+        const valg = spillEl(p, 'grunnspill_valg'), n = tittelNorm(navn);
+        const spill = mineGrunnspill();
+        const g = (id && spill.find(i => String(i.id) === String(id))) || (n && spill.find(i => spillNavn(i).includes(n))) || null;
+        spillEl(p, 'grunnspill').value = g ? g.tittel : (navn || '');
+        valg.value = g ? String(g.id) : navn ? 'annet' : '';
+        spillEl(p, 'grunnspill').classList.toggle('hidden', valg.value !== 'annet');
+    }
+    function grunnspillValgt(p) {
+        const v = spillEl(p, 'grunnspill_valg').value, tekst = spillEl(p, 'grunnspill');
+        const g = database.find(i => String(i.id) === v);
+        tekst.value = g ? g.tittel : '';
+        tekst.classList.toggle('hidden', v !== 'annet');
+        if (v === 'annet') tekst.focus();
+        if (g && g.spillserie && !spillEl(p, 'spillserie').value.trim()) spillEl(p, 'spillserie').value = g.spillserie;   // utvidelsen hører til samme serie
     }
     function lesSpillFelt(p) {
         const ut = {};
@@ -5935,7 +5965,13 @@ Onkel Skrue: Gullgruven" class="w-full bg-slate-900 border border-slate-800 roun
             const v = spillEl(p, k).value.trim();
             ut[k] = type === 'tall' ? (parseInt(v, 10) > 0 ? parseInt(v, 10) : null) : (v || null);
         });
+        ut.grunnspill_id = null;
         if (ut.mediatype !== 'Utvidelse') ut.grunnspill = null;
+        else {
+            const valgt = spillEl(p, 'grunnspill_valg').value, n = tittelNorm(ut.grunnspill);
+            const g = mineGrunnspill().find(i => String(i.id) === valgt) || (valgt === 'annet' && n && mineGrunnspill().find(i => spillNavn(i).includes(n))) || null;
+            if (g) { ut.grunnspill_id = g.id; ut.grunnspill = g.tittel; }
+        }
         [['spillere_min', 'spillere_maks'], ['spilletid_min', 'spilletid_maks']].forEach(([a, b]) => { if (ut[a] && ut[b] && ut[a] > ut[b]) [ut[a], ut[b]] = [ut[b], ut[a]]; });
         return ut;
     }
@@ -5947,6 +5983,11 @@ Onkel Skrue: Gullgruven" class="w-full bg-slate-900 border border-slate-800 roun
             if (type === 'type') {
                 if (!bareTomme) el.value = v === 'Utvidelse' ? 'Utvidelse' : 'Grunnspill';
                 else if (v === 'Utvidelse' && el.value !== v) { el.value = v; fylt.push('Utvidelse'); }
+                return;
+            }
+            if (type === 'grunnspill') {
+                if (!bareTomme) { spillTypeEndret(p); settGrunnspill(p, v, item.grunnspill_id); }
+                else if (!erTomVerdi(v) && !spillEl(p, 'grunnspill_valg').value) { settGrunnspill(p, v, item.eier === innloggetBruker ? item.grunnspill_id : null); fylt.push(navn + ': ' + v); }
                 return;
             }
             if (bareTomme) { if (!erTomVerdi(v) && !el.value.trim()) { el.value = v; fylt.push(navn + ': ' + v); } }
@@ -5963,19 +6004,50 @@ Onkel Skrue: Gullgruven" class="w-full bg-slate-900 border border-slate-800 roun
     const spilletidTekst = i => { const t = spenn(i.spilletid_min, i.spilletid_maks); return t ? t + ' min' : ''; };
     const alderTekst = i => { const a = String(i.alder || '').trim(); return /^\d+$/.test(a) ? a + '+' : a; };
     const spillNavn = i => [i.tittel, i.tittel_eng, i.tittel_orig].map(tittelNorm).filter(Boolean);
-    function utvidelserFor(spill) {
-        if (!spill || spill.kategori !== 'brettspill' || erUtvidelse(spill)) return [];
-        const navn = spillNavn(spill);
-        return database.filter(i => erUtvidelse(i) && i.eier === spill.eier && navn.includes(tittelNorm(i.grunnspill)));
+    // Grunnspill ↔ utvidelser. Koblet med ID; navnet er reserve (f.eks. etter gjenoppretting, eller når grunnspillet kom til senere).
+    let _spillKoblinger = null;
+    function spillKoblinger() {
+        if (_spillKoblinger) return _spillKoblinger;
+        const grunn = new Map(), navn = new Map(), utv = new Map(), til = new Map();
+        const spill = database.filter(i => i.kategori === 'brettspill');
+        spill.filter(i => !erUtvidelse(i)).forEach(i => {
+            grunn.set(String(i.id), i);
+            spillNavn(i).forEach(n => { const k = i.eier + '|' + n; if (!navn.has(k)) navn.set(k, i); });
+        });
+        spill.filter(erUtvidelse).forEach(u => {
+            const medId = u.grunnspill_id && grunn.get(String(u.grunnspill_id));
+            const g = medId && medId.eier === u.eier ? medId : navn.get(u.eier + '|' + tittelNorm(u.grunnspill));
+            if (!g) return;
+            til.set(u.id, g);
+            if (!utv.has(g.id)) utv.set(g.id, []);
+            utv.get(g.id).push(u);
+        });
+        utv.forEach(l => l.sort((a, b) => String(a.tittel || '').localeCompare(String(b.tittel || ''), 'nb', { numeric: true })));
+        setTimeout(() => { _spillKoblinger = null; }, 0);   // gjelder bare for denne opptegningen
+        return (_spillKoblinger = { utv, til });
     }
-    function grunnspillFor(utv) {
-        const n = tittelNorm(utv.grunnspill);
-        return n ? database.find(i => i.kategori === 'brettspill' && i.eier === utv.eier && !erUtvidelse(i) && spillNavn(i).includes(n)) || null : null;
+    function utvidelserFor(spill) { return (spill && spillKoblinger().utv.get(spill.id)) || []; }
+    function grunnspillFor(utv) { return (utv && spillKoblinger().til.get(utv.id)) || null; }
+    // Utvidelser brettes inn under grunnspillet, som bøker i en samleboks. Et ønske om en utvidelse til et spill du har, står alene i ønskelisten.
+    let spillApne = new Set();
+    function brettInnUtvidelser(elementer) {
+        const med = new Set(elementer.map(i => i.id)), sett = new Set(), ny = [];
+        spillApne = new Set();
+        elementer.forEach(i => {
+            const g = erUtvidelse(i) ? grunnspillFor(i) : null;
+            if (g && !med.has(g.id) && g.status !== i.status) { ny.push(i); return; }
+            const vis = g || i;
+            if (g && !med.has(g.id)) spillApne.add(g.id);   // treffet var utvidelsen: vis listen åpen
+            if (sett.has(vis.id)) return;
+            sett.add(vis.id); ny.push(vis);
+        });
+        return ny;
     }
     function spillMetaTekst(i) {
         const d = [];
         if (i.aar) d.push('År: ' + i.aar);
         if (i.utgave) d.push('🏷️ ' + i.utgave);
+        if (i.spillserie) d.push('🗂️ ' + i.spillserie);
         if (spillereTekst(i)) d.push('👥 ' + spillereTekst(i));
         if (spilletidTekst(i)) d.push('⏱️ ' + spilletidTekst(i));
         if (alderTekst(i)) d.push('🎂 ' + alderTekst(i));
@@ -5984,12 +6056,50 @@ Onkel Skrue: Gullgruven" class="w-full bg-slate-900 border border-slate-800 roun
         d.push('📦 ' + (i.lagret || 'Uspesifisert plass'));
         return d.join(' | ');
     }
-    function spillMerke(i) {
+    function spillMerke(i, gruppe) {
         if (i.kategori !== 'brettspill') return '';
-        const kl = 'merkelapp mt-1 inline-block text-left bg-sky-500/15 text-sky-300 border border-sky-500/40 px-2 py-0.5 rounded text-[11px] font-bold';
-        if (erUtvidelse(i)) return '<div><span class="' + kl + '">🧩 Utvidelse' + (i.grunnspill ? ' til ' + esc(i.grunnspill) : '') + '</span></div>';
-        const n = utvidelserFor(i).length;
-        return n ? '<div><button type="button" onclick="apneDetaljerModal(' + i.id + ')" class="' + kl + ' hover:bg-sky-500/30">🧩 ' + n + (n === 1 ? ' utvidelse' : ' utvidelser') + '</button></div>' : '';
+        const kl = 'merkelapp mt-1 inline-block text-left bg-indigo-500/15 text-indigo-200 border border-indigo-500/50 px-2 py-0.5 rounded text-[11px] font-black';
+        if (erUtvidelse(i)) {
+            const g = grunnspillFor(i), t = '🧩 Utvidelse' + (i.grunnspill ? ' til ' + esc(g ? g.tittel : i.grunnspill) : '');
+            return g ? '<div><button type="button" onclick="apneDetaljerModal(' + g.id + ')" class="' + kl + ' hover:bg-indigo-500/30">' + t + '</button></div>' : '<div><span class="' + kl + '">' + t + '</span></div>';
+        }
+        const n = gruppe.flatMap(utvidelserFor).length;
+        return n ? '<div><button type="button" onclick="toggleKopier(\'utv_' + i.id + '\')" class="' + kl + ' hover:bg-indigo-500/30">🧩 ' + n + (n === 1 ? ' utvidelse' : ' utvidelser') + ' ▼</button></div>' : '';
+    }
+    // Listen under grunnspillet, samme oppsett som bøkene i en samleboks
+    function utvidelseListe(i, gruppe, erMin) {
+        if (i.kategori !== 'brettspill' || erUtvidelse(i)) return '';
+        const liste = gruppe.flatMap(utvidelserFor);
+        if (!liste.length) return '';
+        const knapp = (kall, tekst, farge, tittel = '') => '<button type="button" onclick="' + kall + '"' + (tittel ? ' title="' + tittel + '"' : '') + ' class="' + farge + ' text-[10px] px-2 py-1 border border-slate-800 rounded hover:bg-slate-950">' + tekst + '</button>';
+        return '<div id="utv_' + i.id + '" class="' + (gruppe.some(g => spillApne.has(g.id)) ? '' : 'hidden ') + 'mt-3 pt-3 border-t border-indigo-900/60 space-y-2">' +
+            liste.map(u => {
+                const bilde = u.bruker_bilde || u.cover;
+                const info = [u.aar, spillereTekst(u) && '👥 ' + spillereTekst(u), spilletidTekst(u) && '⏱️ ' + spilletidTekst(u), u.lagret && '📦 ' + u.lagret].filter(Boolean).join(' · ');
+                return '<div class="bg-slate-900 p-2.5 rounded border border-slate-800/50 flex gap-3 items-center">' +
+                    (bilde ? '<a href="' + esc(bilde) + '" target="_blank" class="shrink-0"><img src="' + esc(bilde) + '" loading="lazy" class="w-12 h-[72px] object-cover rounded border border-slate-700"></a>'
+                           : '<div class="w-12 h-[72px] bg-slate-800 rounded border border-dashed border-slate-600 flex items-center justify-center text-lg shrink-0">🧩</div>') +
+                    '<div class="flex-1 min-w-0 text-xs"><button type="button" onclick="apneDetaljerModal(' + u.id + ')" class="block max-w-full text-left font-bold text-white truncate hover:text-indigo-300">' + esc(u.tittel || 'Uten tittel') + '</button>' +
+                      (info ? '<div class="text-[11px] text-slate-400 mt-0.5">' + esc(info) + '</div>' : '') +
+                      (u.status === 'Har ikke' ? '<div class="text-[11px] text-amber-300">📝 På ønskelisten</div>' : '') +
+                      (u.utlant_til ? '<div class="mt-0.5">' + utlanMerke(u, true) + '</div>' : '') + '</div>' +
+                    '<div class="flex gap-1 shrink-0">' + knapp('apneEndreModal(' + u.id + ')', erMin ? 'Endre' : 'Se', 'text-amber-400') +
+                      (erMin ? knapp('slettElement(' + u.id + ')', 'Slett', 'text-slate-500 hover:text-rose-400') : '') + '</div></div>';
+            }).join('') +
+            (erMin ? '<button type="button" onclick="registrerUtvidelse(' + i.id + ')" class="w-full bg-indigo-600/25 hover:bg-indigo-600/45 text-indigo-100 border border-indigo-500/50 py-2 rounded-lg text-xs font-black transition">➕ Registrer utvidelse til spillet</button>' : '') + '</div>';
+    }
+    let spillTilGrunn = null;   // ID-en til grunnspillet når nye utvidelser registreres fra det
+    function registrerUtvidelse(id) {
+        if (!database.some(i => i.id === id)) return;
+        document.getElementById('detaljerModal').classList.add('hidden');
+        document.getElementById('shLagretInfo').innerText = '';
+        spillTilGrunn = id;
+        apneSpillHjelper();
+    }
+    function avbrytRegistrerUtvidelse() {
+        spillTilGrunn = null;
+        document.getElementById('shUtvBanner').classList.add('hidden');
+        spillEl('sh', 'mediatype').value = 'Grunnspill'; settGrunnspill('sh', '', null); spillTypeEndret('sh');
     }
     function spillLenkeListe(tittel, liste) {
         return '<div class="col-span-2 bg-slate-950 p-3 rounded border border-sky-900/60"><span class="block text-[10px] text-sky-400 uppercase tracking-wider mb-1">' + tittel + '</span>' +
@@ -6002,6 +6112,7 @@ Onkel Skrue: Gullgruven" class="w-full bg-slate-900 border border-slate-800 roun
         h += flis('⏱️ Spilletid', spilletidTekst(i) || '-', 'text-sky-300');
         h += flis('🎂 Alder', alderTekst(i) || '-');
         h += flis('Utgivelsesår', i.aar || '-');
+        if (i.spillserie) h += flis('🗂️ Spillserie', i.spillserie, 'text-indigo-300', true);
         if (i.designer) h += flis('✍️ Designer', i.designer);
         if (i.forlag) h += flis('Utgiver / forlag', i.forlag);
         if (i.spraak) h += flis('Språk', i.spraak);
@@ -6014,15 +6125,16 @@ Onkel Skrue: Gullgruven" class="w-full bg-slate-900 border border-slate-800 roun
         } else {
             const u = utvidelserFor(i);
             if (u.length) h += spillLenkeListe('🧩 Utvidelser (' + u.length + ')', u);
+            if (i.eier === innloggetBruker) h += '<button type="button" onclick="registrerUtvidelse(' + i.id + ')" class="col-span-2 bg-indigo-600/25 hover:bg-indigo-600/45 text-indigo-100 border border-indigo-500/50 py-2 rounded-lg text-xs font-black transition">➕ Registrer utvidelse til spillet</button>';
         }
         return h;
     }
     // Nytt navn på grunnspillet: utvidelsene følger med
     async function oppdaterGrunnspillNavn(item, gammel) {
         const n = tittelNorm(gammel);
-        if (!n || erUtvidelse(item) || tittelNorm(item.tittel) === n) return;
-        if (database.some(i => i.id !== item.id && i.kategori === 'brettspill' && i.eier === item.eier && !erUtvidelse(i) && spillNavn(i).includes(n))) return;
-        const utv = database.filter(i => erUtvidelse(i) && i.eier === item.eier && tittelNorm(i.grunnspill) === n);
+        if (erUtvidelse(item) || tittelNorm(item.tittel) === n) return;
+        const annet = n && database.some(i => i.id !== item.id && i.kategori === 'brettspill' && i.eier === item.eier && !erUtvidelse(i) && spillNavn(i).includes(n));
+        const utv = database.filter(i => erUtvidelse(i) && i.eier === item.eier && (String(i.grunnspill_id || '') === String(item.id) || (!i.grunnspill_id && n && !annet && tittelNorm(i.grunnspill) === n)));
         if (!utv.length) return;
         utv.forEach(u => { u.grunnspill = item.tittel; });
         const { error } = await supabaseDb.from('samlerbase_data').update({ grunnspill: item.tittel }).in('id', utv.map(u => u.id));
@@ -6038,9 +6150,10 @@ Onkel Skrue: Gullgruven" class="w-full bg-slate-900 border border-slate-800 roun
     function lukkSpillVelger() { document.getElementById('spillVelgerModal').classList.add('hidden'); }
     // Finner spill som passer. antall/tid/alder = 0 betyr «spiller ingen rolle».
     function finnSpill(antall, tid, alder) {
-        const passer = [], mangler = [], sett = new Set();
-        database.filter(i => i.eier === innloggetBruker && i.kategori === 'brettspill' && i.status !== 'Har ikke' && !erUtvidelse(i) && !i.utlant_til).forEach(i => {
-            const n = [i.tittel, i.aar, i.utgave].map(tittelNorm).join('|');
+        const passer = [], mangler = [], sett = new Set(), nok = i => [i.tittel, i.aar, i.utgave].map(tittelNorm).join('|');
+        const mine = database.filter(i => i.eier === innloggetBruker && i.kategori === 'brettspill' && i.status !== 'Har ikke' && !erUtvidelse(i) && !i.utlant_til);
+        mine.forEach(i => {
+            const n = nok(i);
             if (sett.has(n)) return;   // flere eksemplarer av samme spill
             sett.add(n);
             const aldersgrense = parseInt(String(i.alder || '').replace(/^\D+/, ''), 10) || 0;
@@ -6051,7 +6164,7 @@ Onkel Skrue: Gullgruven" class="w-full bg-slate-900 border border-slate-800 roun
             let med = null;
             if (antall && sMin && (antall < sMin || antall > sMaks)) {
                 // Passer det med en utvidelse du har hjemme?
-                med = utvidelserFor(i).find(u => u.status !== 'Har ikke' && !u.utlant_til && Number(u.spillere_maks || u.spillere_min) >= antall && Math.min(sMin, Number(u.spillere_min) || sMin) <= antall);
+                med = mine.filter(x => nok(x) === n).flatMap(utvidelserFor).find(u => u.status !== 'Har ikke' && !u.utlant_til && Number(u.spillere_maks || u.spillere_min) >= antall && Math.min(sMin, Number(u.spillere_min) || sMin) <= antall);
                 if (!med) return;
             }
             if ((antall && !sMin) || (tid && !tMin)) { mangler.push(i); return; }
@@ -6113,6 +6226,13 @@ Onkel Skrue: Gullgruven" class="w-full bg-slate-900 border border-slate-800 roun
         spillBilder = {}; spillBildeUrl = {}; spillLeser = 0; spillButikkNavn = '';
         ['shTittel', 'shTittelOrig', 'shTittelEng', 'shAar', 'shStrekkode', 'shKommentar', 'shVerdi'].forEach(id => { document.getElementById(id).value = ''; });
         settSpillFelt('sh', {});
+        const grunn = spillTilGrunn && database.find(i => i.id === spillTilGrunn);
+        document.getElementById('shUtvBanner').classList.toggle('hidden', !grunn);
+        if (grunn) {
+            document.getElementById('shUtvTekst').innerText = '🧩 Registreres som utvidelse til «' + grunn.tittel + '»';
+            spillEl('sh', 'mediatype').value = 'Utvidelse'; spillTypeEndret('sh');
+            settGrunnspill('sh', grunn.tittel, grunn.id); grunnspillValgt('sh');
+        }
         if (!beholdPersonlig) {
             document.getElementById('shStatus').value = 'Har'; document.getElementById('shTilstand').value = 'Ok';
             document.getElementById('shLagret').value = hentForrigeLagringsplass('brettspill') || '';
@@ -6125,7 +6245,7 @@ Onkel Skrue: Gullgruven" class="w-full bg-slate-900 border border-slate-800 roun
     }
     function lukkSpillHjelper(spor = true) {
         if (spor && (Object.keys(spillBilder).length || document.getElementById('shTittel').value.trim()) && !confirm("Lukke uten å lagre spillet?")) return;
-        spillOkt++;
+        spillOkt++; spillTilGrunn = null;
         document.getElementById('spillHjelperModal').classList.add('hidden');
     }
     function tegnSpillBilde(type, tekst) {
@@ -6166,7 +6286,7 @@ Onkel Skrue: Gullgruven" class="w-full bg-slate-900 border border-slate-800 roun
         const alder = tall(tekst(d.alder).replace(/^\D+/, ''), 99);
         return {
             tittel: tekst(d.tittel), tittel_orig: tekst(d.tittel_orig), aar: aar ? aar[0] : '', strekkode: gyldigEan(d.strekkode),
-            mediatype: d.er_utvidelse === true || d.er_utvidelse === 'true' ? 'Utvidelse' : 'Grunnspill', grunnspill: tekst(d.grunnspill), utgave: tekst(d.utgave),
+            mediatype: d.er_utvidelse === true || d.er_utvidelse === 'true' ? 'Utvidelse' : 'Grunnspill', grunnspill: tekst(d.grunnspill), utgave: tekst(d.utgave), spillserie: tekst(d.spillserie),
             spillere_min: tall(d.spillere_min, 99), spillere_maks: tall(d.spillere_maks, 99), spilletid_min: tall(d.spilletid_min, 3000), spilletid_maks: tall(d.spilletid_maks, 3000),
             alder: alder ? alder + '+' : '', designer: tekst(d.designer), forlag: tekst(d.forlag), spraak: tekst(d.spraak)
         };
@@ -6178,6 +6298,10 @@ Onkel Skrue: Gullgruven" class="w-full bg-slate-900 border border-slate-800 roun
             if (!erTomVerdi(f[k]) && !el.value.trim()) { el.value = f[k]; fylt.push(navn + ': ' + f[k]); }
         });
         fylt.push(...settSpillFelt('sh', f, true));
+        if (spillEl('sh', 'mediatype').value === 'Utvidelse' && Number(spillEl('sh', 'grunnspill_valg').value)) {   // samme serie som grunnspillet
+            const g = database.find(i => String(i.id) === spillEl('sh', 'grunnspill_valg').value), serie = spillEl('sh', 'spillserie');
+            if (g && g.spillserie && !serie.value.trim()) { serie.value = g.spillserie; fylt.push('Spillserie: ' + g.spillserie); }
+        }
         sjekkSpillFinnes();
         return fylt;
     }
@@ -7015,7 +7139,7 @@ Onkel Skrue: Gullgruven" class="w-full bg-slate-900 border border-slate-800 roun
     // Andres / fellesdatabasen → bare fakta og klassifisering (klassifisering kan overstyres; dine egne valg vinner).
     let kopiMal = null;
     const KOPI_ALDRI = new Set(['id', 'eier', 'eier_id', 'registrert_dato', 'registrert_tid', 'created_at', 'updated_at',
-        'pakke_id', 'pakke_navn', 'pakke_pris', 'disk_nr', 'utlant_til', 'utlant_dato', 'bidratt_av']);
+        'pakke_id', 'pakke_navn', 'pakke_pris', 'disk_nr', 'utlant_til', 'utlant_dato', 'bidratt_av', 'grunnspill_id']);
     function erEgenRegistrering(item) { return !!item && !!item.eier_id && item.eier === innloggetBruker; }
     function settKopiMal(item) { kopiMal = item ? { item, egen: erEgenRegistrering(item), kategori: item.kategori } : null; }
     function kopiTillatt(k, mal) {
@@ -7138,7 +7262,7 @@ Onkel Skrue: Gullgruven" class="w-full bg-slate-900 border border-slate-800 roun
 
     // Slår sammen info fra flere lagrede eksemplarer av samme gjenstand: tomme felt i hovedtreffet fylles fra de andre.
     // Personlig info og eierskap kopieres aldri.
-    const IKKE_FLETT = new Set(['id', 'eier', 'eier_id', 'synlighet', 'kategori', 'pakke_id', 'pakke_navn', 'pakke_pris', 'disk_nr',
+    const IKKE_FLETT = new Set(['id', 'grunnspill_id', 'eier', 'eier_id', 'synlighet', 'kategori', 'pakke_id', 'pakke_navn', 'pakke_pris', 'disk_nr',
         'lagret', 'kommentar', 'status', 'tilstand', 'verdi', 'kjopt_dato', 'utlant_til', 'utlant_dato', 'registrert_dato', 'created_at', 'updated_at']);
     function erTomVerdi(v) { return v == null || v === '' || (Array.isArray(v) && !v.length); }
     function slaaSammenTreff(hoved, andre) {
@@ -8128,7 +8252,7 @@ Onkel Skrue: Gullgruven" class="w-full bg-slate-900 border border-slate-800 roun
         ny.lagret = v('Lagringsplass', 'Lagret', 'Location'); ny.verdi = v('Verdi (kr)', 'Verdi', 'Value').replace(',', '.');
         ny.utlant_til = v('Utlånt til') || null; ny.utlant_dato = ny.utlant_til ? (v('Utlånt dato') || null) : null;
         ny.synlighet = v('Synlighet') || ny.synlighet; ny.registrert_dato = v('Registrert dato') || ny.registrert_dato;
-        BACKUP_FELT.brettspill.midt.forEach(([k, navn]) => { const x = v(navn); if (x) ny[k] = x; });
+        BACKUP_FELT.brettspill.midt.filter(([k]) => k !== 'grunnspill_id').forEach(([k, navn]) => { const x = v(navn); if (x) ny[k] = x; });
         ny.cover = v('Cover-bilde'); ny.bruker_bilde = v('Eget bilde') || null; ny.bakside_bilde = v('Bakside-bilde');
         return ny;
     }
@@ -8190,6 +8314,11 @@ Onkel Skrue: Gullgruven" class="w-full bg-slate-900 border border-slate-800 roun
             ny.min_bladserie = ny.min_bladserie || ny.hovedserie || null;
         }
         return ny;
+    }
+    // Gjenopprettede grunnspill kan få ny ID: la utvidelsene peke på den nye
+    function flyttGrunnspillId(rader) {
+        const ny = new Map(rader.filter(r => r._gmlId).map(r => [r._gmlId, r.id]));
+        rader.forEach(r => { const k = String(r.grunnspill_id || ''); if (ny.has(k)) r.grunnspill_id = ny.get(k); });
     }
     // Fjerner det som allerede ligger i samlingen. Samme ID, eller samme registreringstidspunkt (gjenstanden er gjenopprettet før og har fått ny ID).
     function utenEksisterende(rader, mine) {
@@ -8277,8 +8406,9 @@ Onkel Skrue: Gullgruven" class="w-full bg-slate-900 border border-slate-800 roun
                 if (r._gmlId && !brukt.has(r._gmlId)) r.id = Number(r._gmlId);
                 else { while (brukt.has(String(nesteId))) nesteId++; r.id = nesteId; }
                 brukt.add(String(r.id));
-                Object.keys(r).forEach(k => { if (k.startsWith('_')) delete r[k]; });
             });
+            flyttGrunnspillId(nye);
+            nye.forEach(r => Object.keys(r).forEach(k => { if (k.startsWith('_')) delete r[k]; }));
             rensRader(nye);
             totalt = nye.length;
             // Puljer på maks 200 rader og ca. 3 MB (bilder lagret som tekst kan være store)
@@ -8363,6 +8493,7 @@ Onkel Skrue: Gullgruven" class="w-full bg-slate-900 border border-slate-800 roun
                         if (!nye.length && !nyeItemsArray.length) { skjulLaster(); alert("Ingenting å gjenopprette." + hele); return; }
                         if (nye.length && !confirm("Gjenopprette fra backup?\n\n" + per.map(([n, a]) => n + ": " + a).join("\n") + hele)) { skjulLaster(); return; }
                         const start = baseId + filAntall * 100000;
+                        nye.forEach((r, n) => { r.id = start + n; }); flyttGrunnspillId(nye);
                         nye.forEach((r, n) => { delete r._gmlId; delete r._utenBilde; nyeItemsArray.push({ id: start + n, eier: innloggetBruker, eier_id: minBrukerId, ...r }); });
                     }
                     let feilSjekk = null; const batchSize = 300;
@@ -8742,7 +8873,7 @@ Onkel Skrue: Gullgruven" class="w-full bg-slate-900 border border-slate-800 roun
               if (sett.has(boks.id)) return;
               sett.add(boks.id); ny.push(boks);
           });
-          elementer = ny;
+          elementer = aktivKategori === 'brettspill' ? brettInnUtvidelser(ny) : ny;
       }
       // Samme tittel grupperes som eksemplarer av samme film – men ikke hvis det tydelig er
       // forskjellige verk (ulik IMDb-lenke, film vs serie, ulik regissør eller ulikt årstall)
@@ -8911,7 +9042,7 @@ Onkel Skrue: Gullgruven" class="w-full bg-slate-900 border border-slate-800 roun
                   '<a href="' + linkUrl + '" target="_blank" class="truncate flex-1 group block hover:opacity-80 transition">' + tittelString + tittelSub + '</a>' + eierBadge +
                 '</div>' +
                 (item.kategori === 'tegneserie' && !erBoks(item) ? '<div class="mt-0.5">' + (antallKopier > 1 ? tegneserieUtgaveMerke({ hovedserie: item.hovedserie, bladserie: item.bladserie, utgivelsesserie: item.utgivelsesserie, nr: item.nr }) + ' <span class="text-[11px] text-slate-400">· ' + antallKopier + ' kopier – trykk «Kopier ▼» for å se utgavene</span>' : tegneserieUtgaveMerke(item)) + '</div>' : '') +
-                '<div class="text-[11px] text-slate-400 mt-1">' + metaTekst + '</div>' + spillMerke(item) +
+                '<div class="text-[11px] text-slate-400 mt-1">' + metaTekst + '</div>' + spillMerke(item, gruppe) +
                 utlanKortMerke +
                 pakkeMerke +
               '</div>' +
@@ -8957,7 +9088,7 @@ Onkel Skrue: Gullgruven" class="w-full bg-slate-900 border border-slate-800 roun
             kopierHtml += '</div>';
         }
 
-        rad.innerHTML = hovedKort + kopierHtml + boksHtml;
+        rad.innerHTML = hovedKort + kopierHtml + boksHtml + utvidelseListe(item, gruppe, erMin);
         fragment.appendChild(rad);
       });
       container.appendChild(fragment);
@@ -9110,10 +9241,10 @@ Onkel Skrue: Gullgruven" class="w-full bg-slate-900 border border-slate-800 roun
     const LISTE_VIKTIGST = {
         tegneserie: ['tittel', 'min_bladserie', 'hovedserie', 'bladserie', 'nr', 'utgivelsesserie', 'aar', 'opplag', 'format', 'status', 'lagret', 'tilstand', 'verdi'],
         film: ['tittel', 'aar', 'mediatype', 'format', 'utgave', 'status', 'lagret', 'tilstand', 'sjanger', 'regissor', 'rating', 'verdi'],
-        brettspill: ['tittel', 'mediatype', 'grunnspill', 'utgave', 'aar', 'spillere_min', 'spillere_maks', 'spilletid_min', 'spilletid_maks', 'alder', 'status', 'lagret', 'tilstand', 'verdi'],
+        brettspill: ['tittel', 'mediatype', 'grunnspill', 'spillserie', 'utgave', 'aar', 'spillere_min', 'spillere_maks', 'spilletid_min', 'spilletid_maks', 'alder', 'status', 'lagret', 'tilstand', 'verdi'],
         plante: ['tittel', 'tittel_orig', 'sjanger', 'plassering', 'lagret', 'status', 'vanning', 'sollys']
     };
-    const LISTE_SKJULT = new Set(['id', 'eier_id', 'kategori', 'registrert_tid', 'pakke_id', 'cover', 'bruker_bilde', 'bakside_bilde', 'imdb_bilde', 'ekstra_bilde',
+    const LISTE_SKJULT = new Set(['id', 'grunnspill_id', 'eier_id', 'kategori', 'registrert_tid', 'pakke_id', 'cover', 'bruker_bilde', 'bakside_bilde', 'imdb_bilde', 'ekstra_bilde',
         'kapittel_bilde', 'ekstra_bilder', 'created_at', 'updated_at']);
     function visningsModus() { try { return localStorage.getItem('samler_visning') || 'kort'; } catch (e) { return 'kort'; } }
     function byttVisning() {
@@ -9349,7 +9480,7 @@ Onkel Skrue: Gullgruven" class="w-full bg-slate-900 border border-slate-800 roun
 
     function utforSok() {
       if(!innloggetBruker) return;
-      ugyldiggjorPakkeIndeks();
+      ugyldiggjorPakkeIndeks(); _spillKoblinger = null;
       // Ny søk/filter → start på første side. Etter lagring o.l. beholdes antallet du har bladd frem.
       const signatur = [aktivKategori, document.getElementById('sokeFelt').value, document.getElementById('eieFilter').value,
                         document.getElementById('sorteringFilt').value, (document.getElementById('samlingVisning') || {}).value,
@@ -9381,7 +9512,7 @@ Onkel Skrue: Gullgruven" class="w-full bg-slate-900 border border-slate-800 roun
             if (filt === 'min_mangler' && item.status !== 'Har ikke') return false;
             if (filt === 'min_utlant' && !(item.utlant_til && item.eier === innloggetBruker)) return false;
         }
-        const fritekst = ((item.tittel||'') + ' ' + (item.hovedserie||'') + ' ' + (item.univers||'') + ' ' + (item.min_bladserie||'') + ' ' + (item.utgivelsesserie||'') + (item.nr ? ' #' + item.nr + ' nr ' + item.nr : '') + ' ' + typerFor(item).join(' ') + ' ' + (item.skuespillere||'') + ' ' + (item.regissor||'') + ' ' + (item.produksjonsland||'') + ' ' + (item.pakke_navn||'') + ' ' + (item.imdb_tittel||'') + ' ' + (item.utgave||'') + ' ' + (item.kommentar||'') + ' ' + (item.tittel_eng||'') + ' ' + (item.tittel_orig||'') + ' ' + (item.sjanger||'') + ' ' + (item.bladserie||'') + ' ' + (item.forfatter||'') + ' ' + (item.oversatt_av||'') + ' ' + (item.forlag||'') + ' ' + (item.designer||'') + ' ' + (item.grunnspill||'') + ' ' + (erUtvidelse(item) ? 'utvidelse ' : '') + (item.eier||'')).toLowerCase();
+        const fritekst = ((item.tittel||'') + ' ' + (item.hovedserie||'') + ' ' + (item.univers||'') + ' ' + (item.min_bladserie||'') + ' ' + (item.utgivelsesserie||'') + (item.nr ? ' #' + item.nr + ' nr ' + item.nr : '') + ' ' + typerFor(item).join(' ') + ' ' + (item.skuespillere||'') + ' ' + (item.regissor||'') + ' ' + (item.produksjonsland||'') + ' ' + (item.pakke_navn||'') + ' ' + (item.imdb_tittel||'') + ' ' + (item.utgave||'') + ' ' + (item.kommentar||'') + ' ' + (item.tittel_eng||'') + ' ' + (item.tittel_orig||'') + ' ' + (item.sjanger||'') + ' ' + (item.bladserie||'') + ' ' + (item.forfatter||'') + ' ' + (item.oversatt_av||'') + ' ' + (item.forlag||'') + ' ' + (item.designer||'') + ' ' + (item.grunnspill||'') + ' ' + (item.spillserie||'') + ' ' + (erUtvidelse(item) ? 'utvidelse ' : '') + (item.eier||'')).toLowerCase();
         return sokTreff(fritekst, q);
       });
 
@@ -9444,9 +9575,9 @@ Onkel Skrue: Gullgruven" class="w-full bg-slate-900 border border-slate-800 roun
         } 
         else if (sortFilt === 'sjanger_serie') {
             // Tegneserier: Min bladserie, så tegneserie / bladserie, så utgivelsesserie (bladet), så nummer i serien (2 før 10), så år og opplag.
-            // Andre: sjanger, så tittel.
+            // Brettspill: spillserie. Andre: sjanger, så tittel.
             const erTegne = a.kategori === 'tegneserie' && b.kategori === 'tegneserie';
-            const ga = String((erTegne ? (a.min_bladserie || a.bladserie) : a.sjanger) || '').trim(), gb = String((erTegne ? (b.min_bladserie || b.bladserie) : b.sjanger) || '').trim();
+            const ga = String((erTegne ? (a.min_bladserie || a.bladserie) : (a.spillserie || a.sjanger)) || '').trim(), gb = String((erTegne ? (b.min_bladserie || b.bladserie) : (b.spillserie || b.sjanger)) || '').trim();
             if (!ga !== !gb) return ga ? -1 : 1;   // uten serie/sjanger havner sist
             const r = naturligSortering.compare(ga, gb);
             if (r) return r;
