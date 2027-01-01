@@ -4182,6 +4182,8 @@ Onkel Skrue: Gullgruven" class="w-full bg-slate-900 border border-slate-800 roun
         nyttElement.eid_fra = document.getElementById('feltPlanteEidFra').value;
         nyttElement.plassering = document.getElementById('feltPlantePlassering').value.trim();
         nyttElement.verdi = document.getElementById('feltVerdi').value;
+      } else if (aktivKategori === 'brettspill') {
+        nyttElement.verdi = document.getElementById('feltVerdi').value;
       }
       brukKopiMal(nyttElement);   // 🧬 treff på strekkode: egen kopi = alt, andres = fakta + klassifisering
       brukBoksPaaElement(nyttElement);
@@ -5140,6 +5142,7 @@ Onkel Skrue: Gullgruven" class="w-full bg-slate-900 border border-slate-800 roun
       document.getElementById('endreTittelOrig').value = item.tittel_orig || '';
       document.getElementById('endreAar').value = item.aar || '';
       document.getElementById('endreVerdi').value = item.verdi || '';
+      document.getElementById('endreVerdiStandard').value = String(item.verdi || '').replace(',', '.');   // film, plante og brettspill
       document.getElementById('endreLagret').value = item.lagret || '';
       { const el = document.getElementById('endreLagret'); el.dataset.digital = ''; delete el.dataset.fysisk; }
       document.getElementById('endreTilstand').value = item.tilstand || 'Ok';
@@ -7144,6 +7147,17 @@ Onkel Skrue: Gullgruven" class="w-full bg-slate-900 border border-slate-800 roun
                     const bekreft = prompt("Fant produktet:\n" + produktTittel + "\n\nSøker i filmdatabasen med denne teksten:", renTittel);
                     if (bekreft && bekreft.trim() !== "") simulerApiOppslag(bekreft.trim());
                 }
+            } else if (aktivKategori === 'brettspill') {
+                // Brettspill: bare UPCitemdb (gir tittel) – ikke tegneseriekildene
+                const upcRes = await fetch("https://api.upcitemdb.com/prod/trial/lookup?upc=" + encodeURIComponent(strekkode));
+                const upcData = await upcRes.json();
+                const navn = upcData.items && upcData.items.length ? String(upcData.items[0].title || '').trim() : '';
+                if (navn) {
+                    funnetTreff = true;
+                    if (!document.getElementById('feltTittel').value.trim()) document.getElementById('feltTittel').value = navn;
+                    if (overlay) overlay.classList.add('hidden');
+                    alert("Fant treff! 🎉\n\nTittel: " + navn + "\nKilde: UPCitemdb\n\nSjekk tittelen før du lagrer.");
+                }
             } else {
                 // 1) Nasjonalbiblioteket / GCD, 2) Google Books, 3) UPCitemdb
                 const kilder = [];
@@ -7209,8 +7223,9 @@ Onkel Skrue: Gullgruven" class="w-full bg-slate-900 border border-slate-800 roun
 
         if (!funnetTreff) {
             if (overlay) overlay.classList.add('hidden');
-            let bNavn = aktivKategori === 'film' ? "Platekompaniet" : "Outland";
-            let bUrl = aktivKategori === 'film' ? "https://www.platekompaniet.no/search?q=" + strekkode : "https://www.outland.no/search?q=" + strekkode;
+            const erSpill = aktivKategori === 'brettspill';
+            let bNavn = aktivKategori === 'film' ? "Platekompaniet" : erSpill ? "Google" : "Outland";
+            let bUrl = aktivKategori === 'film' ? "https://www.platekompaniet.no/search?q=" + strekkode : erSpill ? "https://www.google.com/search?q=" + encodeURIComponent(strekkode + ' brettspill') : "https://www.outland.no/search?q=" + strekkode;
             if (confirm("Fant ingen treff på strekkoden. Vil du åpne et manuelt søk hos " + bNavn + " i ny fane?")) {
                 window.open(bUrl, '_blank');
             }
@@ -7534,24 +7549,131 @@ Onkel Skrue: Gullgruven" class="w-full bg-slate-900 border border-slate-800 roun
       alert(melding);
     }
 
-        function importerCSV(event) {
+        // Er raden et brettspill? Kolonnen «Kategori» avgjør, så filnavnet på backupen, ellers fanen du står i
+    function erBrettspillRad(row, filnavn, kategori) {
+        const kat = String(row['Kategori'] || '').trim().toLowerCase();
+        if (kat) return kat === 'brettspill';
+        if (/^samlerbase_/i.test(filnavn)) return /^samlerbase_brettspill_/i.test(filnavn);
+        const andre = ['Disc format', 'Link to IMDb', 'IMDb/Link', 'Bladserie', 'Tegneserie / bladserie', 'Hovedserie', 'Utgivelsesserie', 'nr', 'Nummer'];
+        return kategori === 'brettspill' && !andre.some(k => row[k] !== undefined);
+    }
+    // Leser kolonnenavnene fra backupen (BACKUP_START/BACKUP_SLUTT) og vanlige varianter
+    function fyllBrettspillFraRad(ny, row) {
+        const v = (...k) => { for (const n of k) { const x = String(row[n] ?? '').trim(); if (x && !x.startsWith('[bilde lagret')) return x; } return ''; };
+        ny.kategori = 'brettspill';
+        ny.tittel = v('Cover-tittel', 'Tittel', 'Title', 'Navn') || 'Uten tittel';
+        ny.tittel_orig = v('Originaltittel', 'Original title'); ny.tittel_eng = v('Engelsk tittel', 'Tittel_eng');
+        ny.aar = v('År', 'år', 'Year'); ny.strekkode = v('Strekkode', 'EAN');
+        ny.lagret = v('Lagringsplass', 'Lagret', 'Location'); ny.verdi = v('Verdi (kr)', 'Verdi', 'Value').replace(',', '.');
+        ny.utlant_til = v('Utlånt til') || null; ny.utlant_dato = ny.utlant_til ? (v('Utlånt dato') || null) : null;
+        ny.synlighet = v('Synlighet') || ny.synlighet; ny.registrert_dato = v('Registrert dato') || ny.registrert_dato;
+        ny.cover = v('Cover-bilde'); ny.bruker_bilde = v('Eget bilde') || null; ny.bakside_bilde = v('Bakside-bilde');
+        return ny;
+    }
+    // ---------- Gjenoppretting fra appens egen backup (CSV) ----------
+    const BACKUP_DATOFELT = new Set(['utlant_dato', 'registrert_dato', 'kjopt_dato', 'spiredato', 'eid_fra']);
+    // Hvilken samling er backupfilen fra? Kolonnene avgjør (filnavnet kan være endret). null = ikke en backup fra appen.
+    function backupKategori(kolonner) {
+        const har = k => kolonner.includes(k);
+        if (!har('ID') || !har('Lagringsplass') || !har('Verdi (kr)')) return null;
+        if (har('Vitenskapelig navn')) return 'plante';
+        if (!har('Cover-tittel')) return null;
+        if (har('IMDb-tittel')) return 'film';
+        if (har('Nummer') || har('Bladserie') || har('Tegneserie / bladserie')) return 'tegneserie';
+        return 'brettspill';
+    }
+    // Kolonnenavn i filen → databasekolonne. Tegneserier har byttet kolonnenavn underveis (før v078, v078–v086, v087–v092, v093+).
+    function backupKart(kat, kolonner) {
+        const d = BACKUP_FELT[kat], kart = {};
+        const navn = {};
+        [...(d.start || BACKUP_START), ...d.midt, ...BACKUP_SLUTT, ...d.ekstraSlutt].forEach(([k, n]) => { navn[n] = k; });
+        if (kat === 'tegneserie' && !kolonner.includes('Utgivelsesserie (nummerert)')) {
+            navn['Utgivelsesserie'] = 'utgivelsesserie'; navn['Bladserie'] = 'bladserie';
+            if (kolonner.includes('Underserie')) navn['Underserie'] = 'bladserie';
+            else navn['Tegneserie / bladserie'] = 'bladserie';
+        }
+        const hopp = new Set(['id', 'eier', 'eier_id', 'kategori', 'created_at', 'updated_at', 'ekstra_bilder']);
+        kolonner.forEach(n => {
+            // Ekstra felt ligger i backupen med databasenavnet sitt – tas bare med når kolonnen finnes i databasen
+            const k = navn[n] || (kjenteKolonner && kjenteKolonner.has(n) ? n : null);
+            if (k && !hopp.has(k)) kart[n] = k;
+        });
+        return kart;
+    }
+    const erExcelTall = x => /^\d+([.,]\d+)?E\+?\d+$/i.test(x);   // 1,7E+12: Excel har ødelagt ID/strekkode
+    function backupDato(x) {
+        const m = x.match(/^(\d{1,2})[.\/](\d{1,2})[.\/](\d{4})$/);   // Excel kan ha gjort om datoen til norsk format
+        return m ? m[3] + '-' + m[2].padStart(2, '0') + '-' + m[1].padStart(2, '0') : x;
+    }
+    function radFraBackup(row, kat, kart) {
+        const ny = { kategori: kat };
+        // Disse lagres som tom tekst når de mangler, akkurat som fra skjemaet
+        ['tittel', 'tittel_orig', 'tittel_eng', 'aar', 'strekkode', 'lagret', 'kommentar', 'cover', 'bakside_bilde'].forEach(k => { ny[k] = ''; });
+        Object.entries(kart).forEach(([n, k]) => {
+            let x = String(row[n] ?? '').trim();
+            if (x.startsWith('[bilde lagret i databasen')) { ny._utenBilde = true; x = ''; }
+            if ((k === 'strekkode' || k === 'registrert_tid') && erExcelTall(x)) x = '';
+            if (BACKUP_DATOFELT.has(k)) x = backupDato(x);
+            if (k === 'format') ny.format = x ? x.split(' / ').map(f => f.trim()).filter(Boolean) : [];
+            else if (x) ny[k] = x;
+            else if (!(k in ny)) ny[k] = null;
+        });
+        const gmlId = String(row['ID'] ?? '').trim();
+        ny._gmlId = /^\d+$/.test(gmlId) ? gmlId : '';
+        ny.registrert_tid = Number(ny.registrert_tid) || (Number(ny._gmlId) > 1000000000000 ? Number(ny._gmlId) : null);
+        ny.status = ny.status || 'Har'; ny.tilstand = ny.tilstand || 'Ok'; ny.synlighet = ny.synlighet || 'standard';
+        if (!ny.registrert_dato) ny.registrert_dato = new Date().toISOString().split('T')[0];
+        if (kat === 'tegneserie') {
+            ny.hovedserie = ny.hovedserie || ny.bladserie || null;
+            ny.min_bladserie = ny.min_bladserie || ny.hovedserie || null;
+        }
+        return ny;
+    }
+    // Fjerner det som allerede ligger i samlingen. Samme ID, eller samme registreringstidspunkt (gjenstanden er gjenopprettet før og har fått ny ID).
+    function utenEksisterende(rader, mine) {
+        const ider = new Set(mine.map(i => String(i.id))), antall = {}, sett = new Set();
+        const nokkel = i => i.registrert_tid ? i.kategori + '|' + i.registrert_tid : '';
+        mine.forEach(i => { const n = nokkel(i); if (n) antall[n] = (antall[n] || 0) + 1; });
+        const rest = rader.filter(r => {
+            if (r._gmlId && sett.has(r._gmlId)) return false;   // samme fil valgt to ganger
+            if (r._gmlId) sett.add(r._gmlId);
+            if (!r._gmlId || !ider.has(r._gmlId)) return true;
+            const n = nokkel(mine.find(i => String(i.id) === r._gmlId)); if (n) antall[n]--;
+            return false;
+        });
+        return rest.filter(r => { const n = nokkel(r); if (n && antall[n] > 0) { antall[n]--; return false; } return true; });
+    }
+
+    function importerCSV(event) {
       const filer = event.target.files;
       if (!filer.length) return;
       if (medBibliotek('papa', () => importerCSV(event))) return;
       document.getElementById('loadingOverlay').classList.remove('hidden');
       document.querySelector('#loadingInnhold h2').innerText = "Leser filen din...";
       let nyeItemsArray = [], filAntall = filer.length, fullførteFiler = 0, baseId = Date.now();
+      let backupRader = [], andresRader = 0;
 
       Array.from(filer).forEach(fil => {
         Papa.parse(fil, {
           header: true, skipEmptyLines: true,
           complete: function(results) {
-            results.data.forEach((row, index) => {
+            const kolonner = (results.meta && results.meta.fields) || Object.keys(results.data[0] || {});
+            const backupKat = backupKategori(kolonner);
+            if (backupKat) {
+                const kart = backupKart(backupKat, kolonner);
+                results.data.forEach(row => {
+                    // Admin-backup: bare dine egne rader, ikke andres eller fellesdatabasen
+                    if (row['Eier'] !== undefined && String(row['Eier']).trim() !== innloggetBruker) { andresRader++; return; }
+                    backupRader.push(radFraBackup(row, backupKat, kart));
+                });
+            } else results.data.forEach((row, index) => {
               const erFilm = row.hasOwnProperty('Disc format') || row.hasOwnProperty('Title') || (row['Kategori'] && row['Kategori'].toLowerCase() === 'film');
               let nyItem = { 
                 id: baseId + index + (fullførteFiler * 100000), eier: innloggetBruker, eier_id: minBrukerId, registrert_dato: new Date().toISOString().split('T')[0], synlighet: 'standard', status: row['Status'] || row['status'] || 'Har', lagret: row['Location'] || row['Lagret'] || '', tilstand: row['Tilstand'] || row['Condition'] || 'Ok', kommentar: row['Comment'] || row['Commentar'] || row['Kommentar'] || '', verdi: row['Verdi'] || row['Value'] || ''
               };
-              if (erFilm) {
+              if (erBrettspillRad(row, fil.name, aktivKategori)) {
+                fyllBrettspillFraRad(nyItem, row);
+              } else if (erFilm) {
                 nyItem.kategori = 'film'; nyItem.tittel = row['Title'] || row['Tittel'] || 'Ukjent'; nyItem.tittel_eng = row['Orignal title'] || row['Tittel_eng'] || row['Original title'] || ''; nyItem.sjanger = row['Genre'] || row['Sjanger'] || ''; nyItem.aar = row['Year'] || row['År'] || ''; nyItem.imdb = row['Link to IMDb'] || row['IMDb/Link'] || row['imdb'] || '';
                 let fmt = row['Disc format'] || row['Format'] || ''; nyItem.format = fmt ? fmt.split('/').map(f => f.trim()) : [];
               } else {
@@ -7568,6 +7690,21 @@ Onkel Skrue: Gullgruven" class="w-full bg-slate-900 border border-slate-800 roun
             fullførteFiler++;
             if (fullførteFiler === filAntall) {
                 async function lastOppIbolker() {
+                    if (backupRader.length || andresRader) {
+                        const nye = utenEksisterende(backupRader, database.filter(i => i.eier === innloggetBruker));
+                        const per = Object.keys(BACKUP_FELT).map(k => [BACKUP_FELT[k].navn, nye.filter(r => r.kategori === k).length]).filter(([, n]) => n);
+                        const info = [];
+                        if (backupRader.length > nye.length) info.push((backupRader.length - nye.length) + " finnes allerede og hoppes over.");
+                        if (andresRader) info.push(andresRader + " tilhører andre brukere eller fellesdatabasen og hoppes over.");
+                        const utenBilde = nye.filter(r => r._utenBilde).length, utenId = nye.filter(r => !r._gmlId).length;
+                        if (utenBilde) info.push(utenBilde + " mangler bilder i backupen.");
+                        if (utenId) info.push("⚠️ " + utenId + " har ødelagt eller manglende ID (kan skje når filen er lagret i Excel). De kan bli doble hvis du allerede har dem.");
+                        const hele = info.length ? "\n\n" + info.join("\n") : "";
+                        if (!nye.length && !nyeItemsArray.length) { skjulLaster(); alert("Ingenting å gjenopprette." + hele); return; }
+                        if (nye.length && !confirm("Gjenopprette fra backup?\n\n" + per.map(([n, a]) => n + ": " + a).join("\n") + hele)) { skjulLaster(); return; }
+                        const start = baseId + filAntall * 100000;
+                        nye.forEach((r, n) => { delete r._gmlId; delete r._utenBilde; nyeItemsArray.push({ id: start + n, eier: innloggetBruker, eier_id: minBrukerId, ...r }); });
+                    }
                     let feilSjekk = null; const batchSize = 300;
                     for (let i = 0; i < nyeItemsArray.length; i += batchSize) {
                         const batch = nyeItemsArray.slice(i, i + batchSize);
