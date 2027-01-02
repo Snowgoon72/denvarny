@@ -452,6 +452,7 @@
 Donald Duck: Med luft under vingene (s. 5)
 Onkel Skrue: Gullgruven" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-white"></textarea></div>
                 <div class="col-span-2 text-[11px] text-slate-400" id="endreBidrattAvRad">👥 Info bidratt av: <span id="endreBidrattAv" class="text-slate-200 font-bold">–</span></div>
+                <button type="button" onclick="apneNettside('endre')" class="col-span-2 w-full mt-1 py-2 rounded-lg text-xs bg-sky-600/20 border border-sky-500/50 text-sky-200 hover:bg-sky-600/40 font-bold transition">🌐 Hent info fra en nettside</button>
                 <button type="button" onclick="sokTegneserieInteraktiv('endre')" class="col-span-2 w-full mt-1 bg-sky-600/20 border border-sky-500/50 text-sky-200 hover:bg-sky-600/40 py-2 rounded-lg font-bold text-xs transition">🔎 Søk opp info (Nasjonalbiblioteket / GCD)</button>
             </div>
 
@@ -961,6 +962,10 @@ Onkel Skrue: Gullgruven" class="w-full bg-slate-900 border border-slate-700 roun
             </div>
           </div>
           <p id="wizStrekkodeResultat" class="text-emerald-400 text-sm font-bold mt-3"></p>
+          <div id="wizNettBoks" class="mt-5 pt-4 border-t border-slate-800">
+            <p class="text-xs text-slate-400 mb-2">Har du en nettside med info om tegneserien, for eksempel en nettbutikk?</p>
+            <button type="button" onclick="apneNettside('wiz')" class="w-full py-3 rounded-xl bg-sky-600/20 border border-sky-500/50 text-sky-200 hover:bg-sky-600/40 font-bold transition">🌐 Hent info fra en nettside</button>
+          </div>
        </div>
 
        <!-- Steg 2: Forside -->
@@ -1066,6 +1071,7 @@ Onkel Skrue: Gullgruven" class="w-full bg-slate-900 border border-slate-700 roun
                   <textarea id="wizKapitler" rows="4" placeholder="Én historie/kapittel per linje, f.eks.
 Donald Duck: Med luft under vingene (s. 5)
 Onkel Skrue: Gullgruven" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white text-sm focus:border-indigo-500 outline-none"></textarea></div>
+              <button type="button" onclick="apneNettside('wiz')" class="w-full mt-3 py-2.5 rounded-lg text-sm bg-sky-600/20 border border-sky-500/50 text-sky-200 hover:bg-sky-600/40 font-bold transition">🌐 Hent info fra en nettside</button>
               <button type="button" onclick="sokTegneserieInteraktiv('wiz')" class="w-full mt-3 bg-sky-600/20 border border-sky-500/50 text-sky-200 hover:bg-sky-600/40 py-2.5 rounded-lg font-bold text-sm transition">🔎 Søk opp info (Nasjonalbiblioteket / GCD)</button>
               <p id="wizSokInfoResultat" class="text-sky-300 text-xs font-bold mt-2 whitespace-pre-line"></p>
               <p class="text-[10px] text-slate-500 mt-1">Data fra Grand Comics Database (comics.org) er lisensiert CC BY-SA 4.0.</p>
@@ -1294,7 +1300,7 @@ Onkel Skrue: Gullgruven" class="w-full bg-slate-950 border border-slate-700 roun
         <h2 class="text-xl font-black text-sky-300">🌐 Hent info fra en nettside</h2>
         <button type="button" onclick="lukkNettside()" aria-label="Lukk" class="text-slate-400 hover:text-white font-bold text-xl px-2">✕</button>
       </div>
-      <label for="nettUrl" class="block text-xs font-semibold text-slate-400 mb-1">Adressen til siden om spillet</label>
+      <label for="nettUrl" id="nettUrlEtikett" class="block text-xs font-semibold text-slate-400 mb-1">Adressen til siden om spillet</label>
       <div class="flex gap-2">
         <input type="url" id="nettUrl" inputmode="url" autocomplete="off" placeholder="https://..." onkeydown="if(event.key==='Enter'){event.preventDefault();hentNettside(false);}" class="min-w-0 flex-1 bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white text-base">
         <button type="button" onclick="hentNettside(false)" class="nettHent shrink-0 bg-sky-600 hover:bg-sky-500 disabled:opacity-40 text-white font-bold px-4 rounded-lg transition">Hent</button>
@@ -1586,6 +1592,7 @@ Onkel Skrue: Gullgruven" class="w-full bg-slate-950 border border-slate-700 roun
 
             <!-- TEGNESERIE FELTER -->
             <div id="tegneserieFelter" class="hidden space-y-3 p-3 bg-slate-900/50 rounded-lg border border-slate-800/50">
+               <button type="button" onclick="apneNettside('felt')" class="w-full py-2.5 rounded-lg text-sm bg-sky-600/20 border border-sky-500/50 text-sky-200 hover:bg-sky-600/40 font-bold transition">🌐 Hent info fra en nettside</button>
                <div class="grid grid-cols-2 gap-2">
                  <div><label class="block font-semibold text-slate-400 uppercase tracking-wider mb-1">Univers</label><input type="text" id="feltUnivers" onfocus="hierarkiHint('felt')" placeholder="f.eks. Disney, Marvel" class="w-full bg-slate-900 border border-slate-800 rounded-lg px-3 py-2 text-white" /></div>
                  <div><label class="block font-semibold text-slate-400 uppercase tracking-wider mb-1">Tegneserie / bladserie</label><input type="text" id="feltHovedserie" onfocus="hierarkiHint('felt')" oninput="hierarkiHint('felt')" placeholder="f.eks. Donald Duck" class="w-full bg-slate-900 border border-slate-800 rounded-lg px-3 py-2 text-white" /></div>
@@ -1890,7 +1897,7 @@ Onkel Skrue: Gullgruven" class="w-full bg-slate-900 border border-slate-800 roun
     const tmdbToken = "eyJhbGciOiJIUzI1NiJ9.eyJhdWQiOiI0M2NhNDRmZTU1ODMxMTc1ZTVlMDdjNTQyYjIzZmI1NyIsIm5iZiI6MTc5MTExNjQ3Mi4zNDA5OTk4LCJzdWIiOiI2YWMyNDRiODg5ZDIzZWIzMzY1YWQ2MDQiLCJzY29wZXMiOlsiYXBpX3JlYWQiXSwidmVyc2lvbiI6MX0.fxTQiASGDiRj4ibLHYP_rc9KSWbT3xZJS1pkFy11jLw"; 
     const supabaseUrl = "https://wlmeevxwzrxvvcpchfyh.supabase.co";
     const supabaseKey = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6IndsbWVldnh3enJ4dnZjcGNoZnloIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTExMjY4MjQsImV4cCI6MjEwNjcwMjgyNH0.8DF7iBxqvKm0WNzmiVzwfSSLjS7XdYFwr5Aq4oKdOgE";
-    const APP_VERSJON = 'v123';   // oppdateres ved hver ny versjon
+    const APP_VERSJON = 'v124';   // oppdateres ved hver ny versjon
     document.getElementById('appVersjon').innerText = APP_VERSJON;
     const supabaseDb = window.supabase.createClient(supabaseUrl, supabaseKey);
 
@@ -6483,16 +6490,29 @@ Onkel Skrue: Gullgruven" class="w-full bg-slate-900 border border-slate-800 roun
         } finally { spillLagrer = false; }
     }
     // ---------- 🌐 Hent info fra en nettside (f.eks. en nettbutikk) ----------
-    // Felt utenfor SPILL_FELT: [nøkkel, etikett, id-ene i veiviseren / skjemaet / redigeringen]
-    const NETT_FELT = [['tittel', 'Tittel', { sh: 'shTittel', felt: 'feltTittel', endre: 'endreTittel' }], ['tittel_orig', 'Originaltittel', { sh: 'shTittelOrig', felt: 'feltTittelOrig', endre: 'endreTittelOrig' }],
+    // p = 'sh' (spill-veiviseren) | 'wiz' (tegneserie-veiviseren) | 'felt' (skjemaet) | 'endre' (redigeringen)
+    // Felles felt: [nøkkel, etikett, id per sted]
+    const NETT_SPILL = [['tittel', 'Tittel', { sh: 'shTittel', felt: 'feltTittel', endre: 'endreTittel' }], ['tittel_orig', 'Originaltittel', { sh: 'shTittelOrig', felt: 'feltTittelOrig', endre: 'endreTittelOrig' }],
         ['aar', 'Utgivelsesår', { sh: 'shAar', felt: 'feltAar', endre: 'endreAar' }], ['strekkode', 'Strekkode', { sh: 'shStrekkode', felt: 'feltStrekkode', endre: 'endreStrekkode' }],
         ['verdi', 'Pris / verdi (kr)', { sh: 'shVerdi', felt: 'feltVerdi', endre: 'endreVerdiStandard' }]];
-    let nettPrefiks = 'sh', nettForslag = [], nettBilde = '', nettNr = 0;
+    const likeId = suf => ({ wiz: 'wiz' + suf, felt: 'felt' + suf, endre: 'endre' + suf });
+    const NETT_TEGNE = [['tittel', 'Tittel', likeId('Tittel')], ['tittel_orig', 'Originaltittel', likeId('TittelOrig')], ['hovedserie', 'Tegneserie / bladserie', likeId('Hovedserie')],
+        ['bladserie', 'Utgivelsesserie', likeId('Bladserie')], ['utgivelsesserie', 'Underserie', likeId('Utgivelsesserie')], ['univers', 'Univers', likeId('Univers')], ['nr', 'Nummer', likeId('Nummer')],
+        ['aar', 'Utgivelsesår', likeId('Aar')], ['format', 'Format', { wiz: 'wizFormat', felt: 'feltTegneserieFormat', endre: 'endreTegneserieFormat' }], ['antall_sider', 'Antall sider', { wiz: 'wizSider', felt: 'feltAntallSider', endre: 'endreAntallSider' }],
+        ['forfatter', 'Skrevet av', likeId('Forfatter')], ['oversatt_av', 'Oversatt av', likeId('OversattAv')], ['forlag', 'Utgiver / forlag', likeId('Forlag')], ['opplag', 'Opplag', likeId('Opplag')],
+        ['spraak', 'Språk', likeId('Spraak')], ['land', 'Utgitt i land', likeId('Land')], ['strekkode', 'Strekkode', likeId('Strekkode')], ['beskrivelse', 'Beskrivelse', likeId('Beskrivelse')], ['kapitler', 'Kapitler / historier', likeId('Kapitler')],
+        ['verdi', 'Pris / verdi (kr)', { wiz: 'wizKjopsPris', felt: 'feltVerdiTegne', endre: 'endreVerdi' }]];
+    let nettPrefiks = 'sh', nettKat = 'brettspill', nettForslag = [], nettBilde = '', nettNr = 0;
     function apneNettside(p) {
         nettPrefiks = p; nettNr++; nettForslag = []; nettBilde = '';
+        nettKat = p === 'wiz' ? 'tegneserie' : p === 'sh' ? 'brettspill' : p === 'felt' ? aktivKategori : (database.find(i => i.id === Number(document.getElementById('endreId').value)) || {}).kategori;
+        const hva = nettKat === 'tegneserie' ? 'tegneserien' : 'spillet';
+        document.getElementById('nettUrlEtikett').innerText = 'Adressen til siden om ' + hva;
+        document.getElementById('nettTekst').placeholder = 'Merk og kopier teksten om ' + hva + ' på nettsiden, og lim den inn her';
         document.getElementById('nettUrl').value = ''; document.getElementById('nettTekst').value = '';
         document.getElementById('nettTekstBoks').open = false;
         document.getElementById('nettFeil').innerText = '';
+        document.getElementById('nettVent').classList.add('hidden');
         document.getElementById('nettResultat').classList.add('hidden');
         document.getElementById('nettsideModal').classList.remove('hidden');
         document.getElementById('nettUrl').focus();
@@ -6500,9 +6520,23 @@ Onkel Skrue: Gullgruven" class="w-full bg-slate-900 border border-slate-800 roun
     function lukkNettside() { nettNr++; document.getElementById('nettsideModal').classList.add('hidden'); }
     function nettHarBilde(p) {
         if (p === 'sh') return !!(spillBilder.forside || spillBildeUrl.forside);
+        if (p === 'wiz') return !!document.getElementById('wizBildePreview').getAttribute('src');
         if (p === 'felt') return !!(document.getElementById('feltBrukerBilde').value || document.getElementById('feltCover').value);
         const i = database.find(x => x.id === Number(document.getElementById('endreId').value));
         return !!(document.getElementById('endreNyttBildeBase64').value || (i && (i.bruker_bilde || i.cover)));
+    }
+    // AI-svaret om en tegneserie → feltene i appen. Alt som ikke ser riktig ut, forkastes.
+    function tegneserieFraNett(d) {
+        const tekst = (v, skille = ', ') => Array.isArray(v) ? v.map(x => String(x || '').trim()).filter(Boolean).join(skille) : String(v == null ? '' : v).trim();
+        const aar = tekst(d.aar).match(/^(1[89]|20)\d\d$/), sider = parseInt(d.antall_sider, 10), fmt = tekst(d.format).toLowerCase();
+        const bladserie = tekst(d.bladserie), under = tekst(d.underserie);
+        return {
+            tittel: tekst(d.tittel), tittel_orig: tekst(d.tittel_orig), hovedserie: tekst(d.hovedserie), bladserie, univers: tekst(d.univers),
+            utgivelsesserie: minBladserieNokkel(under) === minBladserieNokkel(bladserie) ? '' : under, nr: tekst(d.nr).replace(/^(nr\.?|#)\s*/i, ''), aar: aar ? aar[0] : '',
+            format: TEGNESERIE_FORMATER.find(f => f.toLowerCase() === fmt) || '', antall_sider: sider > 0 && sider < 5000 ? sider : '',
+            forfatter: tekst(d.forfatter), oversatt_av: tekst(d.oversatt_av), forlag: tekst(d.forlag), opplag: velgSisteOpplag(tekst(d.opplag)) || '', spraak: tekst(d.spraak), land: tekst(d.land),
+            strekkode: gyldigEan(d.strekkode), beskrivelse: tekst(d.beskrivelse).slice(0, 600), kapitler: tekst(d.kapitler, '\n')
+        };
     }
     async function hentNettside(fraTekst) {
         const feil = document.getElementById('nettFeil'), knapper = document.querySelectorAll('#nettsideModal .nettHent'), nr = ++nettNr;
@@ -6515,7 +6549,7 @@ Onkel Skrue: Gullgruven" class="w-full bg-slate-900 border border-slate-800 roun
         knapper.forEach(k => { k.disabled = true; });
         document.getElementById('nettVent').classList.remove('hidden');
         try {
-            const svar = await apiKall('/api/nettside', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(fraTekst ? { tekst } : { url }) });
+            const svar = await apiKall('/api/nettside', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ kategori: nettKat, ...(fraTekst ? { tekst } : { url }) }) });
             const d = await svar.json().catch(() => ({}));
             if (nr !== nettNr) return;
             if (!svar.ok) {
@@ -6524,7 +6558,8 @@ Onkel Skrue: Gullgruven" class="w-full bg-slate-900 border border-slate-800 roun
                 return;
             }
             const pris = Number(d.info && d.info.pris);
-            visNettForslag({ ...spillFraAi(d.info || {}), verdi: pris > 0 && pris < 100000 ? pris : '' }, d.bilde, d.kilde, !!(d.info && d.info.er_spill === false));
+            const funn = nettKat === 'tegneserie' ? tegneserieFraNett(d.info || {}) : spillFraAi(d.info || {});
+            visNettForslag({ ...funn, verdi: pris > 0 && pris < 100000 ? pris : '' }, d.bilde, d.kilde, !!(d.info && d.info.er_treff === false));
         } catch (e) {
             console.error(e);
             if (nr === nettNr) feil.innerText = '⚠️ Klarte ikke å lese siden. Sjekk nettforbindelsen og prøv igjen.';
@@ -6537,18 +6572,19 @@ Onkel Skrue: Gullgruven" class="w-full bg-slate-900 border border-slate-800 roun
     function visNettForslag(f, bilde, kilde, ikkeSpill) {
         const p = nettPrefiks, norm = v => String(v == null ? '' : v).trim();
         nettForslag = [];
-        NETT_FELT.forEach(([k, navn, id]) => nettForslag.push({ k, navn, ny: norm(f[k]), naa: norm(document.getElementById(id[p]).value) }));
-        SPILL_FELT.forEach(([k, navn]) => {
+        const tegne = nettKat === 'tegneserie';
+        (tegne ? NETT_TEGNE : NETT_SPILL).forEach(([k, navn, id]) => nettForslag.push({ k, navn, ny: norm(f[k]), naa: norm(document.getElementById(id[p]).value) }));
+        if (!tegne) SPILL_FELT.forEach(([k, navn]) => {
             if (k === 'mediatype' && f[k] !== 'Utvidelse') return;   // «Grunnspill» er standarden, ikke et funn
             nettForslag.push({ k, navn, ny: norm(f[k]), naa: norm(spillEl(p, k).value), spill: true });
         });
         nettForslag = nettForslag.filter(x => x.ny && x.ny.toLowerCase() !== x.naa.toLowerCase());
         nettBilde = /^data:image\/(jpeg|png|webp);base64,/.test(bilde || '') ? bilde : '';
         const rad = (i, paa, innhold) => '<label class="flex gap-3 items-start bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 cursor-pointer"><input type="checkbox" class="nettValg mt-1 w-4 h-4 shrink-0" value="' + i + '"' + (paa ? ' checked' : '') + '><span class="min-w-0 flex-1 text-sm">' + innhold + '</span></label>';
-        document.getElementById('nettListe').innerHTML = (ikkeSpill ? '<p class="text-xs text-amber-300">⚠️ Siden ser ikke ut til å handle om ett bestemt spill. Se ekstra nøye over.</p>' : '') +
+        document.getElementById('nettListe').innerHTML = (ikkeSpill ? '<p class="text-xs text-amber-300">⚠️ Siden ser ikke ut til å handle om ' + (tegne ? 'én bestemt tegneserie' : 'ett bestemt spill') + '. Se ekstra nøye over.</p>' : '') +
             (nettBilde ? rad('bilde', !nettHarBilde(p), '<span class="block text-[11px] text-slate-400">' + (nettHarBilde(p) ? 'Bilde (bytter ut det du har)' : 'Bilde av forsiden') + '</span><img src="' + nettBilde + '" alt="Bilde fra siden" class="h-24 mt-1 rounded border border-slate-700 pointer-events-none">') : '') +
-            nettForslag.map((x, i) => rad(i, !x.naa && x.k !== 'verdi' || (x.k === 'mediatype'), '<span class="block text-[11px] text-slate-400">' + esc(x.navn) + '</span><span class="text-white break-words">' + esc(x.ny) + '</span>' +
-                (x.naa && x.k !== 'mediatype' ? '<span class="block text-[11px] text-amber-300 break-words">Du har: ' + esc(x.naa) + '</span>' : ''))).join('');
+            nettForslag.map((x, i) => rad(i, !x.naa && x.k !== 'verdi' || (x.k === 'mediatype'), '<span class="block text-[11px] text-slate-400">' + esc(x.navn) + '</span><span class="text-white break-words whitespace-pre-line">' + esc(x.ny) + '</span>' +
+                (x.naa && x.k !== 'mediatype' ? '<span class="block text-[11px] text-amber-300 break-words whitespace-pre-line">Du har: ' + esc(x.naa) + '</span>' : ''))).join('');
         const tomt = !nettForslag.length && !nettBilde;
         document.getElementById('nettKilde').innerText = tomt ? 'Fant ingen ny info.' : 'Fant dette' + (kilde ? ' på ' + kilde : '') + '. Kryss av for det du vil bruke:';
         document.getElementById('nettBruk').classList.toggle('hidden', tomt);
@@ -6557,22 +6593,33 @@ Onkel Skrue: Gullgruven" class="w-full bg-slate-900 border border-slate-800 roun
     async function brukNettForslag() {
         const p = nettPrefiks, valgt = [...document.querySelectorAll('#nettListe .nettValg:checked')].map(b => b.value);
         const felt = valgt.filter(v => v !== 'bilde').map(v => nettForslag[Number(v)]);
-        felt.filter(x => !x.spill).forEach(x => { document.getElementById(NETT_FELT.find(n => n[0] === x.k)[2][p]).value = x.ny; });
-        felt.filter(x => x.spill && x.k !== 'grunnspill').forEach(x => { spillEl(p, x.k).value = x.ny; });
-        spillTypeEndret(p);
-        const g = felt.find(x => x.k === 'grunnspill');
-        if (g) settGrunnspill(p, g.ny, null);
+        const tegne = nettKat === 'tegneserie';
+        felt.filter(x => !x.spill).forEach(x => {
+            const el = document.getElementById((tegne ? NETT_TEGNE : NETT_SPILL).find(n => n[0] === x.k)[2][p]);
+            if (x.k === 'format') { settTegneserieFormat(el, x.ny); return; }
+            el.value = x.ny;
+            delete el.dataset.standardOpplag;
+        });
+        if (tegne) { if (felt.length) try { hierarkiHint(p); } catch (e) { console.warn(e); } }
+        else {
+            felt.filter(x => x.spill && x.k !== 'grunnspill').forEach(x => { spillEl(p, x.k).value = x.ny; });
+            spillTypeEndret(p);
+            const g = felt.find(x => x.k === 'grunnspill');
+            if (g) settGrunnspill(p, g.ny, null);
+        }
         if (valgt.includes('bilde')) try {
             const img = new Image(); img.src = nettBilde; await img.decode();
             const c = document.createElement('canvas'); c.width = img.naturalWidth; c.height = img.naturalHeight;
             const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(img, 0, 0);   // gjennomsiktig PNG får hvit bakgrunn
             const liten = lagLagringsBilde(c);
             if (p === 'sh') { spillBilder.forside = liten; tegnSpillBilde('forside', '✅ Bilde hentet fra nettsiden'); }
+            else if (p === 'wiz') { document.getElementById('wizBildePreview').src = liten; document.getElementById('wizBildePreviewBoks').classList.remove('hidden'); document.getElementById('wizAiResultat').innerText = '✅ Bilde hentet fra nettsiden'; }
             else if (p === 'felt') { document.getElementById('feltBrukerBilde').value = liten; document.getElementById('regBildeForhandsvisning').src = liten; document.getElementById('regBildeBoks').classList.remove('hidden'); }
             else { document.getElementById('endreNyttBildeBase64').value = liten; const t = document.getElementById('endreBildeTag'); t.src = liten; t.classList.remove('hidden'); }
         } catch (e) { console.error(e); alert("Bildet kunne ikke brukes, men resten er fylt ut."); }
         lukkNettside();
         if (p === 'sh') { if (spillSteg < 3) visSpillSteg(3); else sjekkSpillFinnes(); }
+        if (p === 'wiz' && wizAktivtSteg < 3) { wizAktivtSteg = 3; oppdaterWizardUI(); }
     }
 
     ['felt', 'endre', 'sh'].forEach(byggSpillFelt);
@@ -7015,6 +7062,7 @@ Onkel Skrue: Gullgruven" class="w-full bg-slate-900 border border-slate-800 roun
         document.getElementById('wizHovedTittel').innerText = aktivKategori === 'film' ? '🎬 Film-Hjelper' : '✨ Tegneserie-Hjelper';
         document.getElementById('wizSeksjonFilm').classList.toggle('hidden', aktivKategori !== 'film');
         document.getElementById('wizSeksjonTegneserie').classList.toggle('hidden', aktivKategori !== 'tegneserie');
+        document.getElementById('wizNettBoks').classList.toggle('hidden', aktivKategori !== 'tegneserie');
         document.getElementById('wizSiderBoks').classList.toggle('hidden', aktivKategori !== 'tegneserie');
         
         let formatValg = '<option value="">Ikke spesifisert</option>';
