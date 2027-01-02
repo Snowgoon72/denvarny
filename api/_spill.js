@@ -1,0 +1,4 @@
+// Faste valg for brettspill, brukt av bilde.js og nettside.js. Samme lister står i index.html (SPILL_VALG).
+export const SPILLTYPER = ['Brettspill', 'Kortspill', 'Samlekortspill', 'Terningspill', 'Brikkespill', 'Partyspill', 'Quizspill', 'Ordspill', 'Ferdighetsspill', 'Escape- og mysteriespill', 'Rollespill', 'Miniatyrspill', 'Puslespill', 'Annet'];
+export const VANSKELIGHET = ['Svært lett', 'Lett', 'Middels', 'Krevende', 'Svært krevende'];
+export const VANSKELIGHET_REGEL = `- "vanskelighetsgrad": KUN hvis det står noe om det, NØYAKTIG en av disse: ${VANSKELIGHET.join(', ')}. Skala 1–5: 1 = Svært lett, 2 = Lett, 3 = Middels, 4 = Krevende, 5 = Svært krevende (rund av til nærmeste). "Lett å lære" eller nybegynner = Lett, ekspertspill = Krevende. Alder og spilletid sier ikke noe om vanskelighetsgraden. Ellers "".`;
