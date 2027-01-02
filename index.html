@@ -154,6 +154,7 @@
         <p id="modalUndertekst" class="text-slate-400 text-sm mt-1">Logg inn for å se din og venners samling</p>
       </div>
 
+        <p id="loginInvitasjon" class="hidden mb-4 bg-sky-500/10 border border-sky-500/50 text-sky-100 rounded-lg px-3 py-2 text-sm">👥 Du er invitert til å se en samling. Logg inn eller registrer deg, så får du tilgang. Nye kontoer må godkjennes først.</p>
       <form id="skjemaLoggInn" onsubmit="loggInn(event)" class="space-y-4">
         <div>
           <label class="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-1">Brukernavn eller e-post</label>
@@ -216,7 +217,7 @@
         <div>
           <label class="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-1">Synlighet</label>
           <select id="regSynlighet" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-4 py-2 text-white focus:border-amber-500 focus:outline-none">
-<option value="offentlig">Alle brukere kan se samlingen min</option><option value="utvalgte">Bare brukere jeg velger (kun lesetilgang)</option><option value="privat">Ingen – bare jeg</option>
+<option value="utvalgte" selected>Bare dem jeg velger</option><option value="privat">Ingen – bare jeg</option><option value="offentlig">Alle godkjente brukere</option>
           </select>
         </div>
         <button type="submit" class="w-full bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black py-3 rounded-lg mt-2 transition">Registrer meg</button>
@@ -259,18 +260,7 @@
           <div><label class="block text-slate-400 mb-1 font-semibold">Mitt Land</label><input type="text" id="profilLand" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white focus:border-amber-500 outline-none" /></div>
           <div><label class="block text-slate-400 mb-1 font-semibold">Foretrukket språk</label><select id="profilSpraak" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white focus:border-amber-500 outline-none"><option value="Norsk">Norsk</option><option value="Svensk">Svensk</option><option value="Dansk">Dansk</option><option value="Engelsk">Engelsk</option></select></div>
         </div>
-        <div><label class="block text-slate-400 mb-1 font-semibold">Deling av samlingen min</label><select id="profilSynlighet" onchange="tegnDelingsliste()" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white focus:border-amber-500 outline-none"><option value="offentlig">Alle brukere kan se samlingen min</option><option value="utvalgte">Bare brukere jeg velger (kun lesetilgang)</option><option value="privat">Ingen – bare jeg</option></select></div>
-        <div class="bg-slate-800 p-3 rounded-lg border border-sky-900/60 space-y-2">
-          <h3 class="font-bold text-sky-300 text-xs uppercase tracking-wider">👥 Lesetilgang for bestemte brukere</h3>
-          <p id="profilDelingInfo" class="text-[11px] text-slate-400"></p>
-          <div id="profilTilgangListe" class="space-y-1"></div>
-          <div class="flex gap-2">
-            <input type="text" id="profilTilgangNavn" list="andreBrukereListe" placeholder="Brukernavn..." class="flex-1 bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white focus:border-sky-500 outline-none" />
-            <button type="button" onclick="giLesetilgang()" class="shrink-0 bg-sky-600 hover:bg-sky-500 text-white font-bold px-3 py-2 rounded-lg transition">+ Gi tilgang</button>
-          </div>
-          <datalist id="andreBrukereListe"></datalist>
-          <p id="profilHarTilgang" class="text-[11px] text-emerald-400"></p>
-        </div>
+        <button type="button" onclick="apneDeling()" class="delingKnapp w-full bg-sky-600/20 hover:bg-sky-600/40 text-sky-200 border border-sky-500/50 font-bold py-2.5 rounded-lg transition">👥 Deling</button>
         <div class="flex gap-3 pt-2 pb-4">
           <button type="button" onclick="document.getElementById('profilModal').classList.add('hidden')" class="flex-1 bg-slate-800 text-slate-300 py-2.5 rounded-lg border border-slate-700 hover:bg-slate-700 transition">Avbryt</button>
           <button type="submit" class="flex-1 bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold py-2.5 rounded-lg transition">Lagre endringer</button>
@@ -1164,10 +1154,12 @@ Onkel Skrue: Gullgruven" class="w-full bg-slate-950 border border-slate-700 roun
           <p class="text-sm text-slate-400 mt-1">Hei, <span id="startMenyNavn" class="text-emerald-400 font-bold"></span>! Hvilken samling vil du se på?</p>
         </div>
         <div class="flex flex-col sm:flex-row gap-2 shrink-0">
+          <button type="button" onclick="apneDeling()" class="delingKnapp bg-slate-800 hover:bg-slate-700 text-sky-300 font-semibold text-xs px-3 py-1.5 rounded border border-slate-700 transition ring-sky-400">👥 Deling</button>
           <button onclick="aapneProfil()" class="bg-slate-800 hover:bg-slate-700 text-amber-400 font-semibold text-xs px-3 py-1.5 rounded border border-slate-700 transition">⚙️ Profil</button>
           <button onclick="loggUt()" class="bg-slate-800 hover:bg-rose-900 hover:text-rose-400 text-slate-300 text-xs px-3 py-1.5 rounded border border-slate-700 transition">Logg ut</button>
         </div>
       </div>
+      <div id="startMenyDeling" class="hidden mb-4 bg-sky-500/10 border border-sky-500/50 text-sky-100 rounded-xl px-4 py-3 flex flex-wrap items-center justify-between gap-3"><span id="startMenyDelingTekst" class="text-sm font-bold whitespace-pre-line"></span><button type="button" onclick="document.getElementById('startMenyDeling').classList.add('hidden'); apneDeling()" class="bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold px-3 py-2 rounded-lg transition">Åpne Deling</button></div>
       <div id="startMenyKort" class="grid grid-cols-1 sm:grid-cols-2 gap-4"></div>
       <p class="text-xs text-slate-500 mt-6 text-center">Vil du ha andre samlinger her? <button onclick="aapneProfil()" class="text-amber-400 hover:text-amber-300 underline font-bold">Velg samlinger i profilen</button></p>
     </div>
@@ -1293,6 +1285,48 @@ Onkel Skrue: Gullgruven" class="w-full bg-slate-950 border border-slate-700 roun
        </div>
     </div>
   </div>
+  <!-- 👥 DELING -->
+  <div id="delingModal" class="hidden fixed inset-0 bg-slate-950/95 backdrop-blur z-[62] flex flex-col items-center justify-start p-4 overflow-y-auto">
+    <div class="bg-slate-900 p-5 rounded-2xl border border-sky-500/50 max-w-lg w-full shadow-2xl mt-6 space-y-5">
+      <div class="flex justify-between items-center">
+        <h2 class="text-xl font-black text-sky-300">👥 Deling</h2>
+        <button type="button" onclick="lukkDeling()" aria-label="Lukk" class="text-slate-400 hover:text-white font-bold text-xl px-2">✕</button>
+      </div>
+      <p id="delingMangler" class="hidden text-sm text-amber-200 bg-amber-500/10 border border-amber-500/40 rounded-lg px-3 py-2">Forespørsler og lenker er ikke klare ennå. Administrator må kjøre supabase_v125_deling.sql i Supabase.</p>
+      <div id="delingTilMegBoks" class="hidden bg-sky-500/10 border border-sky-500/50 rounded-xl p-3">
+        <h3 class="font-bold text-sky-200 text-sm mb-2">Vil se samlingen din</h3>
+        <div id="delingTilMeg" class="space-y-2"></div>
+      </div>
+      <div>
+        <label for="delingModus" class="block font-bold text-slate-200 text-sm mb-1">Hvem kan se samlingene mine?</label>
+        <select id="delingModus" onchange="byttDelingsmodus()" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white text-base"><option value="utvalgte">Bare dem jeg velger</option><option value="privat">Ingen – bare jeg</option><option value="offentlig">Alle godkjente brukere</option></select>
+        <p id="delingInfo" class="text-xs text-slate-400 mt-1.5"></p>
+      </div>
+      <div>
+        <label for="delingNavn" class="block font-bold text-slate-200 text-sm mb-1">Del med en bruker</label>
+        <input type="text" id="delingNavn" list="andreBrukereListe" autocomplete="off" autocapitalize="off" placeholder="Brukernavn" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white text-base">
+        <datalist id="andreBrukereListe"></datalist>
+        <div class="flex flex-col sm:flex-row gap-2 mt-2">
+          <button type="button" onclick="giLesetilgang()" class="flex-1 bg-sky-600 hover:bg-sky-500 text-white text-sm font-bold py-2.5 rounded-lg transition">La brukeren se min samling</button>
+          <button type="button" id="delingBeKnapp" onclick="beOmTilgang()" class="flex-1 bg-slate-800 hover:bg-slate-700 text-sky-200 border border-sky-500/50 text-sm font-bold py-2.5 rounded-lg transition">Be om å se brukerens samling</button>
+        </div>
+      </div>
+      <div id="delingLenkeBoks">
+        <h3 class="font-bold text-slate-200 text-sm mb-1">Invitasjonslenke</h3>
+        <p class="text-xs text-slate-400 mb-2">Send lenken til den du vil dele med. Den virker for én person, i 14 dager. Personen må ha en konto, eller lage en.</p>
+        <button type="button" onclick="lagInvitasjon()" class="w-full bg-slate-800 hover:bg-slate-700 text-sky-200 border border-sky-500/50 text-sm font-bold py-2.5 rounded-lg transition">🔗 Lag ny lenke</button>
+        <div id="delingNyLenke" class="hidden mt-2">
+          <div class="flex gap-2"><input type="text" id="delingLenke" readonly aria-label="Invitasjonslenke" onclick="this.select()" class="min-w-0 flex-1 bg-slate-950 border border-emerald-500/50 rounded-lg px-3 py-2 text-emerald-200 text-xs"><button type="button" onclick="delInvitasjon()" class="shrink-0 bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-bold px-4 rounded-lg transition">Del</button></div>
+          <p id="delingKopiert" class="text-xs text-emerald-300 mt-1"></p>
+        </div>
+        <div id="delingLenker" class="space-y-1.5 mt-2"></div>
+      </div>
+      <div><h3 class="font-bold text-slate-200 text-sm mb-2">Kan se min samling</h3><div id="delingKanSe" class="space-y-2"></div></div>
+      <div><h3 class="font-bold text-slate-200 text-sm mb-2">Samlinger jeg kan se</h3><div id="delingJegSer" class="space-y-2"></div></div>
+      <div id="delingSendtBoks" class="hidden"><h3 class="font-bold text-slate-200 text-sm mb-2">Venter på svar</h3><div id="delingSendt" class="space-y-2"></div></div>
+    </div>
+  </div>
+
   <!-- 🌐 HENT INFO FRA NETTSIDE -->
   <div id="nettsideModal" class="hidden fixed inset-0 bg-slate-950/95 backdrop-blur z-[175] flex flex-col items-center justify-start p-4 overflow-y-auto">
     <div class="bg-slate-900 p-5 rounded-2xl border border-sky-500/50 max-w-md w-full shadow-2xl mt-10">
@@ -1348,6 +1382,7 @@ Onkel Skrue: Gullgruven" class="w-full bg-slate-950 border border-slate-700 roun
             <p class="text-sm font-bold text-emerald-400 leading-none mt-0.5" id="innloggetBrukerNavn">Gjest</p>
           </div>
           <button id="btnInstallerApp" onclick="installerApp()" class="hidden bg-indigo-700 hover:bg-indigo-600 text-white font-semibold text-xs px-3 py-1.5 rounded border border-indigo-500 transition" title="Legg Samlerbasen på hjemskjermen eller skrivebordet som en app">📲 Installer app</button>
+          <button type="button" onclick="apneDeling()" class="delingKnapp bg-slate-800 hover:bg-slate-700 text-sky-300 font-semibold text-xs px-3 py-1.5 rounded border border-slate-700 transition ring-sky-400">👥 Deling</button>
           <button onclick="aapneProfil()" class="bg-slate-800 hover:bg-slate-700 text-amber-400 font-semibold text-xs px-3 py-1.5 rounded border border-slate-700 transition">⚙️ Profil</button>
           <button onclick="loggUt()" class="bg-slate-800 hover:bg-rose-900 hover:text-rose-400 text-slate-300 text-xs px-3 py-1.5 rounded border border-slate-700 transition">Logg ut</button>
         </div>
@@ -1897,7 +1932,7 @@ Onkel Skrue: Gullgruven" class="w-full bg-slate-900 border border-slate-800 roun
     const tmdbToken = "eyJhbGciOiJIUzI1NiJ9.eyJhdWQiOiI0M2NhNDRmZTU1ODMxMTc1ZTVlMDdjNTQyYjIzZmI1NyIsIm5iZiI6MTc5MTExNjQ3Mi4zNDA5OTk4LCJzdWIiOiI2YWMyNDRiODg5ZDIzZWIzMzY1YWQ2MDQiLCJzY29wZXMiOlsiYXBpX3JlYWQiXSwidmVyc2lvbiI6MX0.fxTQiASGDiRj4ibLHYP_rc9KSWbT3xZJS1pkFy11jLw"; 
     const supabaseUrl = "https://wlmeevxwzrxvvcpchfyh.supabase.co";
     const supabaseKey = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6IndsbWVldnh3enJ4dnZjcGNoZnloIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTExMjY4MjQsImV4cCI6MjEwNjcwMjgyNH0.8DF7iBxqvKm0WNzmiVzwfSSLjS7XdYFwr5Aq4oKdOgE";
-    const APP_VERSJON = 'v124';   // oppdateres ved hver ny versjon
+    const APP_VERSJON = 'v125';   // oppdateres ved hver ny versjon
     document.getElementById('appVersjon').innerText = APP_VERSJON;
     const supabaseDb = window.supabase.createClient(supabaseUrl, supabaseKey);
 
@@ -3311,6 +3346,8 @@ Onkel Skrue: Gullgruven" class="w-full bg-slate-900 border border-slate-800 roun
     function appUrl() { return location.origin + location.pathname; }
 
     async function startApp() {
+        fangInvitasjon();
+        window.addEventListener('hashchange', () => { if (/^#invitasjon=/.test(location.hash)) { fangInvitasjon(); behandleInvitasjon(); } });
         try {
             // Lenke fra "Glemt passord"-e-posten: be om nytt passord
             supabaseDb.auth.onAuthStateChange((hendelse) => {
@@ -3377,6 +3414,8 @@ Onkel Skrue: Gullgruven" class="w-full bg-slate-900 border border-slate-800 roun
       sjekkInnlogging();
       try { byggLagringsplasserListe(); } catch (e) {}
       visStartMeny();
+      visDelingNytt();
+      behandleInvitasjon().catch(e => console.warn(e));
       // Når appen er klar: forhåndslast verktøy i bakgrunnen og tilby å flytte bilder til rask lagring
       setTimeout(() => {
           ['cropper', 'qr', 'papa'].forEach(n => lastBibliotek(n).catch(() => {}));
@@ -3613,14 +3652,9 @@ Onkel Skrue: Gullgruven" class="w-full bg-slate-900 border border-slate-800 roun
         document.getElementById('profilInfo').value = pr.info || '';
         document.getElementById('profilLand').value = pr.land || '';
         document.getElementById('profilSpraak').value = pr.spraak || 'Norsk';
-        document.getElementById('profilSynlighet').value = ['offentlig', 'utvalgte', 'privat'].includes(pr.standardSynlighet) ? pr.standardSynlighet : 'offentlig';
         const kat = Array.isArray(pr.kategorier) ? pr.kategorier : ['film', 'tegneserie', 'plante', 'brettspill'];
         [['film', 'profilKatFilm'], ['tegneserie', 'profilKatTegneserie'], ['plante', 'profilKatPlante'], ['brettspill', 'profilKatBrettspill']]
             .forEach(([k, id]) => document.getElementById(id).checked = kat.includes(k));
-        document.getElementById('andreBrukereListe').innerHTML = Object.values(profiler)
-            .filter(p2 => p2.user_id && p2.user_id !== minBrukerId && p2.godkjent !== false)
-            .map(p2 => '<option value="' + esc(p2.brukernavn) + '">').join('');
-        tegnDelingsliste();
         document.getElementById('profilModal').classList.remove('hidden');
     }
     async function lagreProfil(e) {
@@ -3645,7 +3679,7 @@ Onkel Skrue: Gullgruven" class="w-full bg-slate-900 border border-slate-800 roun
             if (ledig.data === false) { skjulLaster(); alert("Brukernavnet «" + nyttNavn + "» er tatt."); return; }
         }
         const endring = { brukernavn: nyttNavn, info: document.getElementById('profilInfo').value.trim(), land: document.getElementById('profilLand').value.trim(),
-            spraak: document.getElementById('profilSpraak').value, standardSynlighet: document.getElementById('profilSynlighet').value, kategorier };
+            spraak: document.getElementById('profilSpraak').value, kategorier };
         const { error } = await supabaseDb.from('samlerbase_profiler').update(endring).eq('user_id', minBrukerId);
         if (error) { skjulLaster(); alert("🚨 Kunne ikke lagre profilen: " + supabaseFeil(error)); return; }
         // Nytt brukernavn: samlingen følger med
@@ -3678,52 +3712,238 @@ Onkel Skrue: Gullgruven" class="w-full bg-slate-900 border border-slate-800 roun
         alert(["✅ Profilen er lagret."].concat(meldinger).join("\n\n"));
     }
 
-    // ---------- Lesetilgang for bestemte brukere ----------
+    // ==========================================
+    // 👥 DELING: be om tilgang, gi tilgang, invitasjonslenke
+    // ==========================================
+    let foresporslerTilMeg = [], foresporslerFraMeg = [], delingKlar = true;   // delingKlar = supabase_v125_deling.sql er kjørt
     async function hentTilganger() {
-        tilgangTilMeg = new Set(); minDelingsliste = [];
-        const { data, error } = await supabaseDb.from('samlerbase_tilgang').select('eier_id,leser_id');
-        if (error) { console.warn("Tilganger:", error.message); return; }
-        (data || []).forEach(t => {
-            if (t.leser_id === minBrukerId) tilgangTilMeg.add(t.eier_id);
-            if (t.eier_id === minBrukerId) minDelingsliste.push(t.leser_id);
+        tilgangTilMeg = new Set(); minDelingsliste = []; foresporslerTilMeg = []; foresporslerFraMeg = [];
+        const [t, f] = await Promise.all([supabaseDb.from('samlerbase_tilgang').select('eier_id,leser_id'), supabaseDb.from('samlerbase_foresporsler').select('fra,til')]);
+        if (t.error) console.warn("Tilganger:", t.error.message);
+        (t.data || []).forEach(x => {
+            if (x.leser_id === minBrukerId) tilgangTilMeg.add(x.eier_id);
+            if (x.eier_id === minBrukerId) minDelingsliste.push(x.leser_id);
         });
+        delingKlar = !f.error;
+        (f.data || []).forEach(x => {
+            if (x.til === minBrukerId) foresporslerTilMeg.push(x.fra);
+            if (x.fra === minBrukerId) foresporslerFraMeg.push(x.til);
+        });
+        oppdaterDelingKnapper();
     }
     function navnForId(id) { const pr = Object.values(profiler).find(p2 => p2.user_id === id); return pr ? pr.brukernavn : 'Ukjent bruker'; }
-    function tegnDelingsliste() {
-        const modus = document.getElementById('profilSynlighet').value;
-        document.getElementById('profilDelingInfo').innerText =
-            modus === 'utvalgte' ? 'Bare brukerne under kan se samlingen din. De kan se, men ikke endre noe.' :
-            modus === 'offentlig' ? 'Alle godkjente brukere kan se samlingen din nå. Brukerne under beholder tilgangen hvis du bytter til «Bare brukere jeg velger».' :
-            'Ingen kan se samlingen din nå. Bytt til «Bare brukere jeg velger» for å gi brukerne under lesetilgang.';
-        document.getElementById('profilTilgangListe').innerHTML = minDelingsliste.length
-            ? minDelingsliste.map(id => '<div class="flex justify-between items-center bg-slate-950 px-3 py-1.5 rounded border border-slate-700">' +
-                '<span class="text-sm text-white">👁️ ' + esc(navnForId(id)) + ' <span class="text-[10px] text-slate-500">kan se</span></span>' +
-                '<button type="button" onclick="fjernLesetilgang(\'' + id + '\')" class="text-[11px] text-rose-400 hover:text-rose-300 font-bold">Fjern</button></div>').join('')
-            : '<p class="text-[11px] text-slate-500 italic">Du har ikke gitt noen lesetilgang ennå.</p>';
-        const fraAndre = [...tilgangTilMeg].map(navnForId);
-        document.getElementById('profilHarTilgang').innerText = fraAndre.length ? '✅ Du kan se samlingen til: ' + fraAndre.join(', ') : '';
+    function oppdaterDelingKnapper() {
+        const n = foresporslerTilMeg.length;
+        document.querySelectorAll('.delingKnapp').forEach(k => { k.innerText = n ? '👥 Deling (' + n + ')' : '👥 Deling'; k.classList.toggle('ring-2', n > 0); });
+    }
+    const minDelingsmodus = () => { const m = (profiler[innloggetBruker] || {}).standardSynlighet; return ['offentlig', 'utvalgte', 'privat'].includes(m) ? m : 'offentlig'; };
+    async function apneDeling() {
+        document.getElementById('profilModal').classList.add('hidden');
+        document.getElementById('delingNavn').value = '';
+        document.getElementById('delingNyLenke').classList.add('hidden');
+        document.getElementById('delingModal').classList.remove('hidden');
+        document.getElementById('andreBrukereListe').innerHTML = Object.values(profiler)
+            .filter(p2 => p2.user_id && p2.user_id !== minBrukerId && p2.godkjent !== false).map(p2 => '<option value="' + esc(p2.brukernavn) + '">').join('');
+        tegnDeling();
+        await hentTilganger();
+        tegnDeling();
+        tegnLenker();
+    }
+    function lukkDeling() { document.getElementById('delingModal').classList.add('hidden'); }
+    function tegnDeling() {
+        const modus = minDelingsmodus();
+        document.getElementById('delingModus').value = modus;
+        document.getElementById('delingInfo').innerText =
+            modus === 'utvalgte' ? 'Bare de som står under «Kan se min samling», ser samlingene dine.' :
+            modus === 'offentlig' ? '⚠️ Alle godkjente brukere kan se alle samlingene dine nå. Velg «Bare dem jeg velger» for å stoppe det.' :
+            'Ingen ser samlingene dine nå, heller ikke de du har gitt tilgang. Velg «Bare dem jeg velger» for å slippe dem til.';
+        document.getElementById('delingMangler').classList.toggle('hidden', delingKlar);
+        document.getElementById('delingLenkeBoks').classList.toggle('hidden', !delingKlar);
+        document.getElementById('delingBeKnapp').classList.toggle('hidden', !delingKlar);
+        const knapp = (kall, tekst, farge) => '<button type="button" onclick="' + kall + '" class="text-xs font-bold px-2.5 py-1.5 rounded border ' + farge + '">' + tekst + '</button>';
+        const rad = (id, ikon, knapper) => '<div class="flex flex-wrap justify-between items-center gap-2 bg-slate-950 px-3 py-2 rounded-lg border border-slate-800"><span class="text-sm text-white font-bold min-w-0 break-words">' + ikon + ' ' + esc(navnForId(id)) + '</span><span class="flex gap-1.5">' + knapper + '</span></div>';
+        const gra = 'border-slate-700 text-slate-300 hover:bg-slate-800', rod = 'border-slate-700 text-rose-300 hover:bg-rose-950', gronn = 'border-emerald-500/60 bg-emerald-600/30 text-emerald-200 hover:bg-emerald-600/50';
+        const liste = (id, ider, ikon, knapper, tom) => { document.getElementById(id).innerHTML = ider.length ? ider.slice().sort((a, b) => navnForId(a).localeCompare(navnForId(b), 'nb')).map(x => rad(x, ikon, knapper(x))).join('') : '<p class="text-xs text-slate-500">' + tom + '</p>'; };
+        document.getElementById('delingTilMegBoks').classList.toggle('hidden', !foresporslerTilMeg.length);
+        liste('delingTilMeg', foresporslerTilMeg, '🙋', x => knapp("svarForesporsel('" + x + "',true)", 'Godta', gronn) + knapp("svarForesporsel('" + x + "',false)", 'Avslå', rod), '');
+        liste('delingKanSe', minDelingsliste, '👁️', x => knapp("fjernLesetilgang('" + x + "')", 'Fjern', rod), 'Du har ikke gitt noen tilgang ennå.');
+        liste('delingJegSer', [...tilgangTilMeg], '📚', x => knapp("sluttAaSe('" + x + "')", 'Slutt å se', gra), 'Ingen har gitt deg tilgang ennå.');
+        document.getElementById('delingSendtBoks').classList.toggle('hidden', !foresporslerFraMeg.length);
+        liste('delingSendt', foresporslerFraMeg, '⏳', x => knapp("trekkForesporsel('" + x + "')", 'Trekk tilbake', gra), '');
+    }
+    async function lagreDelingsmodus(modus) {
+        const { error } = await supabaseDb.from('samlerbase_profiler').update({ standardSynlighet: modus }).eq('user_id', minBrukerId);
+        if (error) { alert("🚨 Kunne ikke lagre: " + supabaseFeil(error)); tegnDeling(); return false; }
+        profiler[innloggetBruker].standardSynlighet = modus;
+        tegnDeling();
+        return true;
+    }
+    async function byttDelingsmodus() {
+        const modus = document.getElementById('delingModus').value;
+        if (modus === 'offentlig' && !confirm("Dele alle samlingene dine med ALLE godkjente brukere?\n\nDet gjelder også pris, lagringsplass og kommentarer.")) { tegnDeling(); return; }
+        await lagreDelingsmodus(modus);
+    }
+    // Tilgang hjelper ikke når samlingen er satt til «Ingen»: spør om å bytte først
+    async function klarForDeling(navn) {
+        if (minDelingsmodus() !== 'privat') return true;
+        return confirm("Samlingen din er satt til «Ingen».\n\nVil du bytte til «Bare dem jeg velger», så " + navn + " kan se den?") && lagreDelingsmodus('utvalgte');
+    }
+    function finnDelingsbruker() {
+        const navn = document.getElementById('delingNavn').value.trim();
+        if (!navn) { alert("Skriv brukernavnet først."); return null; }
+        const pr = Object.values(profiler).find(p2 => (p2.brukernavn || '').toLowerCase() === navn.toLowerCase());
+        if (!pr || !pr.user_id || pr.godkjent === false) { alert("Fant ingen aktiv bruker som heter «" + navn + "».\n\nHar personen ikke konto, kan du sende en invitasjonslenke."); return null; }
+        if (pr.user_id === minBrukerId) { alert("Det er deg selv 🙂"); return null; }
+        return pr;
+    }
+    async function giTilgangTil(id) {
+        if (minDelingsliste.includes(id)) return true;
+        const { error } = await supabaseDb.from('samlerbase_tilgang').insert([{ eier_id: minBrukerId, leser_id: id }]);
+        if (error && error.code !== '23505') { alert("🚨 Kunne ikke gi tilgang: " + supabaseFeil(error)); return false; }
+        minDelingsliste.push(id);
+        foresporslerTilMeg = foresporslerTilMeg.filter(x => x !== id);
+        oppdaterDelingKnapper(); tegnDeling();
+        return true;
     }
     async function giLesetilgang() {
-        const navn = document.getElementById('profilTilgangNavn').value.trim();
-        if (!navn) return;
-        const pr = Object.values(profiler).find(p2 => (p2.brukernavn || '').toLowerCase() === navn.toLowerCase());
-        if (!pr || !pr.user_id) { alert("Fant ingen aktiv bruker som heter «" + navn + "».\n(Brukeren må ha logget inn etter oppgraderingen.)"); return; }
-        if (pr.user_id === minBrukerId) { alert("Du har alltid tilgang til din egen samling 🙂"); return; }
-        if (minDelingsliste.includes(pr.user_id)) { alert(pr.brukernavn + " har allerede lesetilgang."); return; }
-        const { error } = await supabaseDb.from('samlerbase_tilgang').insert([{ eier_id: minBrukerId, leser_id: pr.user_id }]);
-        if (error) { alert("🚨 Kunne ikke gi tilgang: " + supabaseFeil(error)); return; }
-        minDelingsliste.push(pr.user_id);
-        document.getElementById('profilTilgangNavn').value = '';
-        const sel = document.getElementById('profilSynlighet');
-        if (sel.value === 'privat' && confirm(pr.brukernavn + " har fått lesetilgang.\n\nSamlingen din er satt til «Ingen». Vil du bytte til «Bare brukere jeg velger», så " + pr.brukernavn + " faktisk kan se den?\n(Husk å trykke «Lagre endringer».)")) sel.value = 'utvalgte';
-        tegnDelingsliste();
+        const pr = finnDelingsbruker();
+        if (!pr) return;
+        if (minDelingsliste.includes(pr.user_id)) { alert(pr.brukernavn + " har allerede tilgang."); return; }
+        if (!await klarForDeling(pr.brukernavn) || !await giTilgangTil(pr.user_id)) return;
+        document.getElementById('delingNavn').value = '';
+        alert("✅ " + pr.brukernavn + " kan nå se alle samlingene dine.");
+    }
+    async function beOmTilgang(id = null) {
+        const pr = id ? { user_id: id, brukernavn: navnForId(id) } : finnDelingsbruker();
+        if (!pr) return;
+        if (tilgangTilMeg.has(pr.user_id)) { alert("Du har allerede tilgang til samlingen til " + pr.brukernavn + "."); return; }
+        if (foresporslerFraMeg.includes(pr.user_id)) { alert("Du har allerede spurt " + pr.brukernavn + ", og venter på svar."); return; }
+        const { error } = await supabaseDb.from('samlerbase_foresporsler').insert([{ fra: minBrukerId, til: pr.user_id }]);
+        if (error && error.code !== '23505') { alert("🚨 Kunne ikke sende forespørselen: " + supabaseFeil(error)); return; }
+        foresporslerFraMeg.push(pr.user_id);
+        document.getElementById('delingNavn').value = '';
+        tegnDeling();
+        alert("✅ Forespørselen er sendt til " + pr.brukernavn + ". Den vises neste gang " + pr.brukernavn + " åpner appen.");
+    }
+    async function svarForesporsel(id, godta) {
+        const navn = navnForId(id);
+        if (godta) {
+            if (!await klarForDeling(navn) || !await giTilgangTil(id)) return;
+            if (!tilgangTilMeg.has(id) && !foresporslerFraMeg.includes(id)) { if (confirm("✅ " + navn + " kan nå se samlingene dine.\n\nVil du også be om å få se samlingen til " + navn + "?")) await beOmTilgang(id); }
+            return;
+        }
+        if (!confirm("Avslå forespørselen fra " + navn + "?")) return;
+        const { error } = await supabaseDb.from('samlerbase_foresporsler').delete().eq('fra', id).eq('til', minBrukerId);
+        if (error) { alert("🚨 Kunne ikke avslå: " + supabaseFeil(error)); return; }
+        foresporslerTilMeg = foresporslerTilMeg.filter(x => x !== id);
+        oppdaterDelingKnapper(); tegnDeling();
+    }
+    async function trekkForesporsel(id) {
+        const { error } = await supabaseDb.from('samlerbase_foresporsler').delete().eq('fra', minBrukerId).eq('til', id);
+        if (error) { alert("🚨 Kunne ikke trekke tilbake: " + supabaseFeil(error)); return; }
+        foresporslerFraMeg = foresporslerFraMeg.filter(x => x !== id);
+        tegnDeling();
     }
     async function fjernLesetilgang(leserId) {
-        if (!confirm("Fjerne lesetilgangen til " + navnForId(leserId) + "?")) return;
+        if (!confirm("Fjerne tilgangen til " + navnForId(leserId) + "?")) return;
         const { error } = await supabaseDb.from('samlerbase_tilgang').delete().eq('eier_id', minBrukerId).eq('leser_id', leserId);
         if (error) { alert("🚨 Kunne ikke fjerne tilgang: " + supabaseFeil(error)); return; }
         minDelingsliste = minDelingsliste.filter(x => x !== leserId);
-        tegnDelingsliste();
+        tegnDeling();
+    }
+    async function sluttAaSe(eierId) {
+        if (!confirm("Slutte å se samlingen til " + navnForId(eierId) + "?\n\nVil du se den igjen, må du be om tilgang på nytt.")) return;
+        const { error } = await supabaseDb.from('samlerbase_tilgang').delete().eq('leser_id', minBrukerId).eq('eier_id', eierId);
+        if (error) { alert("🚨 Kunne ikke avslutte: " + supabaseFeil(error)); return; }
+        await hentTilganger();
+        await lastSamlingerPaaNytt();
+        tegnDeling();
+    }
+    async function lastSamlingerPaaNytt() {
+        visLaster("Henter samlingene...");
+        try {
+            await oppdaterProfilerFraSkyen();
+            database = oppdaterGamleFormater(await hentAlleFraSkyen('samlerbase_data'));
+            samlingVisningKat = null;
+            ugyldiggjorPakkeIndeks(); utforSok();
+        } finally { skjulLaster(); }
+    }
+
+    // ---------- Invitasjonslenke ----------
+    async function lagInvitasjon() {
+        if (!await klarForDeling('den du inviterer')) return;
+        const { data, error } = await supabaseDb.rpc('lag_invitasjon');
+        if (error || !data) { alert("🚨 Kunne ikke lage lenken: " + supabaseFeil(error)); return; }
+        document.getElementById('delingLenke').value = appUrl() + '#invitasjon=' + data;
+        document.getElementById('delingNyLenke').classList.remove('hidden');
+        document.getElementById('delingKopiert').innerText = '';
+        tegnLenker();
+    }
+    async function delInvitasjon() {
+        const url = document.getElementById('delingLenke').value, info = document.getElementById('delingKopiert');
+        if (navigator.share) { try { await navigator.share({ title: 'Samlerbasen', text: innloggetBruker + ' vil vise deg samlingen sin i Samlerbasen:', url }); info.innerText = '✅ Delt'; return; } catch (e) { if (e.name === 'AbortError') return; } }
+        try { await navigator.clipboard.writeText(url); info.innerText = '✅ Lenken er kopiert'; }
+        catch (e) { document.getElementById('delingLenke').select(); info.innerText = 'Marker lenken og kopier den.'; }
+    }
+    async function tegnLenker() {
+        const el = document.getElementById('delingLenker');
+        if (!delingKlar) { el.innerHTML = ''; return; }
+        const { data, error } = await supabaseDb.rpc('mine_invitasjoner');
+        if (error) { console.warn(error); return; }
+        const dato = d => new Date(d).toLocaleDateString('nb-NO', { day: 'numeric', month: 'long' });
+        el.innerHTML = (data || []).map(l => '<div class="flex justify-between items-center gap-2 text-xs text-slate-300 bg-slate-950 border border-slate-800 rounded-lg px-3 py-2"><span>🔗 Laget ' + dato(l.opprettet) + ', virker til ' + dato(l.utloper) + '</span><button type="button" onclick="slettInvitasjon(' + Number(l.id) + ')" class="font-bold text-rose-300 hover:text-rose-200 shrink-0">Slå av</button></div>').join('');
+    }
+    async function slettInvitasjon(id) {
+        const { error } = await supabaseDb.rpc('slett_invitasjon', { p_id: id });
+        if (error) { alert("🚨 Kunne ikke slå av lenken: " + supabaseFeil(error)); return; }
+        document.getElementById('delingNyLenke').classList.add('hidden');
+        tegnLenker();
+    }
+    // Lenken åpnes: koden gjemmes til personen er innlogget og godkjent (det kan ta tid for nye brukere)
+    const INVITASJON_NOKKEL = 'samler_invitasjon';
+    function fangInvitasjon() {
+        const m = location.hash.match(/^#invitasjon=([0-9a-f]{64})$/);
+        try {
+            if (m) { localStorage.setItem(INVITASJON_NOKKEL, m[1]); history.replaceState(null, '', location.pathname + location.search); }
+            document.getElementById('loginInvitasjon').classList.toggle('hidden', !localStorage.getItem(INVITASJON_NOKKEL));
+        } catch (e) { console.warn(e); }
+    }
+    async function behandleInvitasjon() {
+        let kode = null;
+        try { kode = localStorage.getItem(INVITASJON_NOKKEL); } catch (e) {}
+        if (!kode || !innloggetBruker) return;
+        const glem = () => { try { localStorage.removeItem(INVITASJON_NOKKEL); } catch (e) {} document.getElementById('loginInvitasjon').classList.add('hidden'); };
+        const { data: eier, error } = await supabaseDb.rpc('se_invitasjon', { p_kode: kode });
+        if (error) { console.warn(error); return; }   // prøves igjen neste gang
+        if (!eier) { glem(); alert("Invitasjonslenken virker ikke lenger. Den er brukt, slått av eller utløpt.\n\nBe om en ny lenke."); return; }
+        if (eier === minBrukerId) { glem(); alert("Dette er din egen invitasjonslenke. Send den til den du vil dele med."); return; }
+        const navn = navnForId(eier);
+        if (!confirm("👥 " + navn + " vil vise deg samlingen sin.\n\nVil du godta?")) { glem(); return; }
+        let tilbake = false;
+        if (!minDelingsliste.includes(eier)) tilbake = confirm("Vil du la " + navn + " se samlingene dine også?\n\nOK = ja, Avbryt = nei") && await klarForDeling(navn);
+        const svar = await supabaseDb.rpc('bruk_invitasjon', { p_kode: kode, p_del_tilbake: tilbake });
+        if (svar.error) { alert("🚨 Kunne ikke bruke lenken: " + supabaseFeil(svar.error)); return; }
+        glem();
+        if (!svar.data) { alert("Invitasjonslenken virker ikke lenger. Be om en ny."); return; }
+        await hentTilganger();
+        huskTilganger();
+        await lastSamlingerPaaNytt();
+        alert("✅ Du kan nå se samlingen til " + navn + ".\n\nVelg " + navn + " i listen «Min samling» over samlingen." + (tilbake ? "\n" + navn + " kan også se dine." : ''));
+    }
+    // Beskjed ved innlogging om nye tilganger og forespørsler
+    const tilgangNokkel = () => 'samler_tilganger_' + minBrukerId;
+    function huskTilganger() { try { localStorage.setItem(tilgangNokkel(), JSON.stringify([...tilgangTilMeg])); } catch (e) {} }
+    function visDelingNytt() {
+        let kjent = null;
+        try { kjent = JSON.parse(localStorage.getItem(tilgangNokkel()) || 'null'); } catch (e) {}
+        const nye = Array.isArray(kjent) ? [...tilgangTilMeg].filter(x => !kjent.includes(x)) : [];
+        huskTilganger();
+        const linjer = [];
+        if (foresporslerTilMeg.length) linjer.push('🙋 ' + foresporslerTilMeg.map(navnForId).join(', ') + ' vil se samlingen din.');
+        if (nye.length) linjer.push('✅ Du kan nå se samlingen til ' + nye.map(navnForId).join(', ') + '.');
+        const el = document.getElementById('startMenyDeling');
+        el.classList.toggle('hidden', !linjer.length);
+        document.getElementById('startMenyDelingTekst').innerText = linjer.join('\n');
     }
 
     async function slettMinSamling() {
