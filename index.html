@@ -1932,7 +1932,7 @@ Onkel Skrue: Gullgruven" class="w-full bg-slate-900 border border-slate-800 roun
     const tmdbToken = "eyJhbGciOiJIUzI1NiJ9.eyJhdWQiOiI0M2NhNDRmZTU1ODMxMTc1ZTVlMDdjNTQyYjIzZmI1NyIsIm5iZiI6MTc5MTExNjQ3Mi4zNDA5OTk4LCJzdWIiOiI2YWMyNDRiODg5ZDIzZWIzMzY1YWQ2MDQiLCJzY29wZXMiOlsiYXBpX3JlYWQiXSwidmVyc2lvbiI6MX0.fxTQiASGDiRj4ibLHYP_rc9KSWbT3xZJS1pkFy11jLw"; 
     const supabaseUrl = "https://wlmeevxwzrxvvcpchfyh.supabase.co";
     const supabaseKey = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6IndsbWVldnh3enJ4dnZjcGNoZnloIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTExMjY4MjQsImV4cCI6MjEwNjcwMjgyNH0.8DF7iBxqvKm0WNzmiVzwfSSLjS7XdYFwr5Aq4oKdOgE";
-    const APP_VERSJON = 'v125';   // oppdateres ved hver ny versjon
+    const APP_VERSJON = 'v126';   // oppdateres ved hver ny versjon
     document.getElementById('appVersjon').innerText = APP_VERSJON;
     const supabaseDb = window.supabase.createClient(supabaseUrl, supabaseKey);
 
@@ -6338,8 +6338,15 @@ Onkel Skrue: Gullgruven" class="w-full bg-slate-900 border border-slate-800 roun
         });
         return ny;
     }
-    function spillMetaTekst(i) {
-        const d = [];
+    // Språkene i gruppen uten gjentakelser (flere eksemplarer kan ha ulike språk)
+    function spillSpraakTekst(gruppe) {
+        const ut = new Map();
+        gruppe.forEach(x => String(x.spraak || '').split(/[,;\/]+/).map(t => t.trim()).filter(Boolean).forEach(t => { if (!ut.has(t.toLowerCase())) ut.set(t.toLowerCase(), t[0].toUpperCase() + t.slice(1)); }));
+        return [...ut.values()].join(', ');
+    }
+    function spillMetaTekst(i, gruppe = [i]) {
+        const d = [], spraak = spillSpraakTekst(gruppe);
+        if (spraak) d.push('🌐 ' + spraak);
         if (i.spilltype) d.push('🎲 ' + i.spilltype);
         if (i.aar) d.push('År: ' + i.aar);
         if (i.utgave) d.push('🏷️ ' + i.utgave);
@@ -6372,7 +6379,7 @@ Onkel Skrue: Gullgruven" class="w-full bg-slate-900 border border-slate-800 roun
         return '<div id="utv_' + i.id + '" class="' + (gruppe.some(g => spillApne.has(g.id)) ? '' : 'hidden ') + 'mt-3 pt-3 border-t border-indigo-900/60 space-y-2">' +
             liste.map(u => {
                 const bilde = u.bruker_bilde || u.cover;
-                const info = [u.aar, spillereTekst(u) && '👥 ' + spillereTekst(u), spilletidTekst(u) && '⏱️ ' + spilletidTekst(u), u.lagret && '📦 ' + u.lagret].filter(Boolean).join(' · ');
+                const info = [u.spraak && '🌐 ' + spillSpraakTekst([u]), u.aar, spillereTekst(u) && '👥 ' + spillereTekst(u), spilletidTekst(u) && '⏱️ ' + spilletidTekst(u), u.lagret && '📦 ' + u.lagret].filter(Boolean).join(' · ');
                 return '<div class="bg-slate-900 p-2.5 rounded border border-slate-800/50 flex gap-3 items-center">' +
                     (bilde ? '<a href="' + esc(bilde) + '" target="_blank" class="shrink-0"><img src="' + esc(bilde) + '" loading="lazy" class="w-12 h-[72px] object-cover rounded border border-slate-700"></a>'
                            : '<div class="w-12 h-[72px] bg-slate-800 rounded border border-dashed border-slate-600 flex items-center justify-center text-lg shrink-0">🧩</div>') +
@@ -9446,7 +9453,7 @@ Onkel Skrue: Gullgruven" class="w-full bg-slate-900 border border-slate-800 roun
             deler.push(item.lagret ? '📦 ' + item.lagret : '📦 Uspesifisert plass');
             metaTekst = esc(deler.join(' | '));
         } else {
-            metaTekst = esc(spillMetaTekst(item));
+            metaTekst = esc(spillMetaTekst(item, gruppe));
         }
 
         // Utlån: ett eksemplar → merke med navn/dato, flere → "1 av 3 utlånt"
@@ -9520,6 +9527,7 @@ Onkel Skrue: Gullgruven" class="w-full bg-slate-900 border border-slate-800 roun
                 if (kopi.utgave) formatTags += ` <span class="bg-purple-500/20 text-purple-300 px-1.5 py-0.5 rounded font-bold">${esc(kopi.utgave)}</span>`;
                 if (kopi.bildeformat) formatTags += ` <span class="bg-slate-700/40 text-slate-300 px-1.5 py-0.5 rounded">${esc(kopi.bildeformat)}</span>`;
                 
+                if (kopi.kategori === 'brettspill' && kopi.spraak) formatTags += ` <span class="bg-sky-500/15 text-sky-300 px-1.5 py-0.5 rounded">🌐 ${esc(spillSpraakTekst([kopi]))}</span>`;
                 const erTegne = kopi.kategori === 'tegneserie';
                 if (erTegne && kopi.forlag) formatTags += ` <span class="bg-sky-500/15 text-sky-300 px-1.5 py-0.5 rounded">🏢 ${esc(kopi.forlag)}</span>`;
                 const kopiBildeUrl = erTegne ? (kopi.bruker_bilde || kopi.cover) : '';
